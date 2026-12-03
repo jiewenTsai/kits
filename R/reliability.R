@@ -1,0 +1,119 @@
+#' Marginal reliability of the abilities (corrected for the ability variance)
+#'
+#' The reliability of the WLE in one group, averaged over its ability distribution: at each theta,
+#' the conditional reliability sigma^2 I(theta) / (sigma^2 I(theta) + 1), where I(theta) is the
+#' test information of the items answered, then its mean over theta ~ N(mu, sigma^2):
+#'
+#' rho_m = integral of sigma^2 I(theta) / (sigma^2 I(theta) + 1) * phi(theta; mu, sigma^2) d theta.
+#'
+#' mu and sigma are estimated from the data by marginal maximum likelihood with the item parameters
+#' fixed (a normal ability distribution, 121 quadrature points). Persons who answered different
+#' items (missing answers, other item patterns) are handled pattern by pattern: rho_m is the mean
+#' over the patterns, weighted by their numbers of persons.
+#'
+#' This is the marginal reliability (Green et al., 1984) with sigma^2 in its place:
+#' `mirt::marginal_rxx()` integrates I / (I + sigma^2) over N(0, 1), which is the same only when
+#' mu = 0 and sigma^2 = 1; with fixed item parameters and a free ability distribution it
+#' overestimates when sigma^2 < 1 and underestimates when sigma^2 > 1. Averaging the conditional
+#' reliability (rather than taking sigma^2 / (sigma^2 + E(1 / I(theta)))) keeps the large errors
+#' of zero and perfect scores from pulling it down. With more than 15% zero or perfect scores the
+#' normal distribution fits badly; the diagnostics say so.
+#'
+#' For a single-indicator reliability correction (SI) in a structural equation model, fix the error
+#' variance of the ability to `error_var` = (1 - rho_m) Var(WLE).
+#'
+#' @param data Responses of one group (for example one wave), as in [kits_subj()].
+#' @param item The item parameters: a [kits_item()] result (or its `fit`), a [kits()], or a
+#'   data.frame with `item_id`, `item_score`, `beta`.
+#' @param ... Not used: an argument the function does not have stops with an error (class
+#'   `kits_error_input`).
+#' @return A one-row data.frame (class `kits_marginal_rel`):
+#'   * `n`: persons; `n_items`: items answered by anyone; `n_patterns`: item patterns;
+#'   * `mean`, `sd`: the estimated ability distribution (logits, the scale of `item`);
+#'   * `marginal`: the marginal reliability rho_m;
+#'   * `var_wle`: the variance of the WLE; `error_var`: (1 - rho_m) `var_wle`, for SI;
+#'   * `zero`, `perfect`: the shares of zero and perfect scores (on the items answered);
+#'   * `converged`: whether the estimate of mu and sigma converged.
+#'
+#'   `attr(, "diagnostics")` notes more than 15% zero or perfect scores and no convergence.
+#' @references
+#' Green, B. F., Bock, R. D., Humphreys, L. G., Linn, R. L., & Reckase, M. D. (1984). Technical
+#' guidelines for assessing computerized adaptive tests. *Journal of Educational Measurement,
+#' 21*(4), 347-360. \doi{10.1111/j.1745-3984.1984.tb01039.x}
+#'
+#' Kim, S. (2012). A note on the reliability coefficients for item response model-based ability
+#' estimates. *Psychometrika, 77*(1), 153-162. \doi{10.1007/s11336-011-9238-0}
+#'
+#' Savalei, V. (2019). A comparison of several approaches for controlling measurement error in
+#' small samples. *Psychological Methods, 24*(3), 352-370. \doi{10.1037/met0000181}
+#' @seealso [kits_information()] (I(theta)), [kits_subj()] (the WLE and its SE).
+#' @examples
+#' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-0.5, 0.5))
+#' X <- kits_sim(rnorm(500, 0.5, 0.8), betas, seed = 1)
+#' item <- kits_item(X)
+#' kits_marginal_rel(X, item)
+#'
+#' # One row per wave
+#' library(dplyr)
+#' library(purrr)
+#' resp <- kitm03$responses |>
+#'   filter(domain == "lan", wave_m <= 12) |>
+#'   kits_resp()
+#' item_lan <- kits_item(resp, scale = "lan M03")
+#' resp |>
+#'   split(~wave_m) |>
+#'   map(\(r) kits_marginal_rel(r, item_lan)) |>
+#'   list_rbind(names_to = "wave_m")
+#' @export
+kits_marginal_rel <- function(data, item, ...) {
+  no_extra_args(..., fun = "kits_marginal_rel")
+  call <- call_text(sys.call())
+  resp <- resp_long(data, gaps = FALSE)
+  parms <- param_frame(item)
+  need_items(resp, parms)
+  persons <- add_wle(person_sets(resp, parms), parms)
+  abort_if(nrow(persons) < 3, "`data` needs at least 3 persons for a marginal reliability.")
+  dist <- latent_normal(resp, parms)
+  mu <- dist[["mean"]]
+  sigma <- dist[["sd"]]
+  patterns <- summarise(persons, n = n(), .by = set)
+  rel <- map_dbl(patterns$set, \(s) marginal_rel_of(mu, sigma, parms, set_items(s)))
+  marginal <- sum(patterns$n * rel) / sum(patterns$n)
+  var_wle <- stats::var(persons$theta)
+  out <- data.frame(n = nrow(persons), n_items = length(unique(resp$item_id)), n_patterns = nrow(patterns),
+                    mean = mu, sd = sigma, marginal = marginal, var_wle = var_wle,
+                    error_var = (1 - marginal) * var_wle,
+                    zero = mean(persons$raw == 0), perfect = mean(persons$raw == persons$raw_max),
+                    converged = dist[["convergence"]] == 0)
+  out <- kits_table(out, "kits_marginal_rel")
+  attr(out, "scale") <- beta_scale_of(item)
+  attr(out, "diagnostics") <- marginal_rel_diagnostics(out)
+  attr(out, "info") <- make_info(call, list(scale = beta_scale_of(item)), data_fingerprint(resp),
+                                 item_data = source_of(item))
+  out
+}
+
+# 一個題目組合的邊際信度：sigma^2 I / (sigma^2 I + 1) 在 N(mu, sigma^2) 上的積分（I 是這些題的測驗訊息）
+marginal_rel_of <- function(mu, sigma, parms, items) {
+  s2 <- sigma^2
+  f <- function(theta) {
+    info <- tcc(theta, parms, items)$slope
+    s2 * info / (s2 * info + 1) * stats::dnorm(theta, mu, sigma)
+  }
+  stats::integrate(f, mu - 10 * sigma, mu + 10 * sigma, rel.tol = 1e-10)$value
+}
+
+# 診斷：0 分、滿分超過 15%（常態的能力分配不合），以及 mu、sigma 沒有收斂
+marginal_rel_diagnostics <- function(x) {
+  share <- function(v, what) {
+    diag_flag(paste("share of", what), 100 * v, v > 0.15, "note",
+              sprintf("%.1f%% %s scores (above 15%%): the normal ability distribution fits badly, so the marginal reliability is rough",
+                      100 * v, what),
+              sprintf("%.1f%% %s scores", 100 * v, what))
+  }
+  diag_table(list(
+    share(x$zero, "zero"), share(x$perfect, "perfect"),
+    diag_flag("convergence", as.numeric(x$converged), !x$converged, "warn",
+              "the estimate of the ability mean and SD did not converge", "converged")
+  ))
+}

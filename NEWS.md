@@ -1,3 +1,15 @@
+# kits 0.27.0
+
+* `kits_marginal_rel()`: the marginal reliability of the WLE in one group (Green et al., 1984),
+  with the ability variance in its place: the conditional reliability
+  sigma^2 I(theta) / (sigma^2 I(theta) + 1) averaged over N(mu, sigma^2), where mu and sigma are
+  estimated by marginal maximum likelihood with the item parameters fixed. `mirt::marginal_rxx()`
+  integrates I / (I + sigma^2) over N(0, 1), which agrees only when mu = 0 and sigma^2 = 1.
+  Persons with different item patterns are averaged pattern by pattern. It also returns the
+  shares of zero and perfect scores (noted above 15%) and `error_var` = (1 - rho_m) Var(WLE) for a
+  single-indicator reliability correction. Checked against mirt 1.46 with fixed item parameters
+  (agree to 1e-4) and against cor(WLE, theta)^2 in simulations.
+
 # kits 0.26.2
 
 Teaching code only; the package functions do not change and every result is identical (checked
