@@ -12,31 +12,50 @@ library(purrr)
 # ==== inputs ====
 # Replace with your own data. X: one row per person-wave (row names = visit_id), one column per
 # item, scores 0, 1, 2, ...; NA = not given. Here: the language items of the demo data kitm03.
-lan <- filter(kits::kitm03$responses, domain == "lan")
-wide <- pivot_wider(lan, id_cols = visit_id, names_from = item_id, values_from = item_score)
-X <- as.matrix(wide[-1])
-rownames(X) <- wide$visit_id
+X <- kits::kitm03$responses |>
+  filter(domain == "lan") |>
+  pivot_wider(id_cols = visit_id, names_from = item_id, values_from = item_score) |>
+  tibble::column_to_rownames("visit_id") |>
+  as.matrix()
 
 # ==== part: stats ====
 # 1 Long data: one row per answer (visit_id, item_id, x); the items in the order of sort()
-long <- as_tibble(X, rownames = "visit_id") |>
+long <- X |>
+  as_tibble(rownames = "visit_id") |>
   pivot_longer(-visit_id, names_to = "item_id", values_to = "x", values_drop_na = TRUE)
-items <- sort(unique(long$item_id))
-m <- map_dbl(items, \(i) max(long$x[long$item_id == i]))     # m_i: the top score of item i
+items <- long |>
+  distinct(item_id) |>
+  pull(item_id) |>
+  sort()
+
+# m_i: the top score of item i, in the order of items
+tops <- long |>
+  summarise(m = max(x), .by = item_id)
+m <- tibble(item_id = items) |>
+  left_join(tops, by = "item_id") |>
+  pull(m)
 
 # n_ig: the persons with a score of at least g on item i, one per step g = 1, ..., m_i
 step_item <- rep(items, m)
 step_k <- sequence(m)
-n_ge <- map2_dbl(step_item, step_k, \(i, g) sum(long$x[long$item_id == i] >= g))
+n_ge <- tibble(item_id = step_item, g = step_k) |>
+  left_join(long, by = "item_id", relationship = "many-to-many") |>
+  summarise(n = sum(x >= g), .by = c(item_id, g)) |>
+  pull(n)
 
 # n_br: the persons with raw score r = 0, 1, ... in each item pattern b (the items answered)
 persons <- long |>
-  summarise(pattern = paste(sort(match(item_id, items)), collapse = " "), raw = sum(x),
-            .by = visit_id)
+  summarise(
+    pattern = paste(sort(match(item_id, items)), collapse = " "),
+    raw = sum(x),
+    .by = visit_id
+  )
 patterns <- persons |>
   summarise(raws = list(raw), .by = pattern) |>
-  mutate(book_items = map(strsplit(pattern, " "), as.integer),
-         n_raw = map2(raws, book_items, \(r, its) tabulate(r + 1, nbins = sum(m[its]) + 1)))
+  mutate(
+    book_items = map(strsplit(pattern, " "), as.integer),
+    n_raw = map2(raws, book_items, \(r, its) tabulate(r + 1, nbins = sum(m[its]) + 1))
+  )
 
 # ==== part: cml ====
 # 2 gamma_r: the coefficient of z^r in prod_i (1 + exp(-beta_i1) z + exp(-beta_i1 - beta_i2) z^2
@@ -109,36 +128,42 @@ pcm <- function(theta, beta_i) {
   exp(log_num - max(log_num)) / sum(exp(log_num - max(log_num)))
 }
 p_ge <- function(theta, beta_i, k) sum(pcm(theta, beta_i)[-(1:k)])
-thr <- map_dbl(seq_len(nrow(cf)), \(row) {
-  beta_i <- cf$beta[cf$item_id == cf$item_id[row]]
-  uniroot(\(t) p_ge(t, beta_i, cf$item_score[row]) - 0.5, c(-40, 40), tol = 1e-10)$root
-})
+thr_of <- function(beta_i, k) {
+  uniroot(\(t) p_ge(t, beta_i, k) - 0.5, c(-40, 40), tol = 1e-10)$root
+}
+
+# Each step of an item: inside .by = item_id, beta holds the betas of that item
+thresholds <- cf |>
+  mutate(thr = map_dbl(item_score, \(k) thr_of(beta, k)), .by = item_id)
+thr <- pull(thresholds, thr)
 
 # 6 SE of thr by the delta method, sqrt(J V t(J)), J = d thr / d beta from RTMB: the thresholds of
 #   an item minimize sum_k (P(X >= k | theta_k) - 0.5)^2; tape$newton() turns this into the map
 #   beta -> thr (started at the thresholds above), and its jacobian is J
-thr_se <- numeric(nrow(cf))
+thr_se <- numeric(length(thr))
 for (i in items) {
-  idx <- which(cf$item_id == i)
+  idx <- which(step_item == i)
   m_i <- length(idx)
   gap <- function(p) {                                         # p = (theta_1..m_i, beta_1..m_i)
     total <- 0
     for (k in seq_len(m_i)) total <- total + (p_ge(p[k], p[m_i + seq_len(m_i)], k) - 0.5)^2
     total
   }
-  solve_thr <- MakeTape(gap, c(thr[idx], cf$beta[idx]))$newton(seq_len(m_i), grad_tol = 1e-14)
-  J <- matrix(solve_thr$jacobian(cf$beta[idx]), m_i, m_i)
+  solve_thr <- MakeTape(gap, c(thr[idx], beta[idx]))$newton(seq_len(m_i), grad_tol = 1e-14)
+  J <- matrix(solve_thr$jacobian(beta[idx]), m_i, m_i)
   thr_se[idx] <- sqrt(diag(J %*% V[idx, idx] %*% t(J)))
 }
-thresholds <- mutate(cf, thr = thr, thr_se = thr_se)
+thresholds <- thresholds |>
+  mutate(thr_se = thr_se)
 thresholds
 
 # ==== compare ====
 # The same numbers as kits_item(), within the tolerance of the optimizer (below 1e-6)
 item <- kits::kits_item(X, scale = "lan M03")
 want <- coef(item)
-diffs <- map_dbl(set_names(c("beta", "beta_se", "thr", "thr_se")),
-                 \(v) max(abs(thresholds[[v]] - want[[v]])))
+diffs <- c("beta", "beta_se", "thr", "thr_se") |>
+  set_names() |>
+  map_dbl(\(v) max(abs(thresholds[[v]] - want[[v]])))
 diffs
 
 # ==== part: fixed ====
@@ -149,30 +174,34 @@ diffs
 fixed <- cf |>
   filter(item_id %in% c("lana01", "lanb01")) |>
   transmute(item_id, item_score, beta = round(beta, 1) + 0.5)
-key <- paste(step_item, step_k)
-fixed_key <- paste(fixed$item_id, fixed$item_score)
-beta0 <- if_else(key %in% fixed_key, fixed$beta[match(key, fixed_key)], 0)
-A <- diag(length(key))[, !key %in% fixed_key, drop = FALSE]
+steps_fixed <- tibble(item_id = step_item, item_score = step_k) |>
+  left_join(fixed, by = c("item_id", "item_score")) |>
+  mutate(free = is.na(beta), beta = coalesce(beta, 0))
+beta0 <- pull(steps_fixed, beta)
+A <- diag(length(beta0))[, pull(steps_fixed, free), drop = FALSE]
 
 # The fit of part cml; the fixed steps get SE 0 (their rows of A are 0)
 obj_fixed <- MakeADFun(nll, list(eta = numeric(ncol(A))), silent = TRUE)
 eta_fixed <- fit_ad(obj_fixed)
 V_fixed <- A %*% solve(obj_fixed$he(eta_fixed)) %*% t(A)
-cf_fixed <- tibble(item_id = step_item, item_score = step_k, beta = beta0 + drop(A %*% eta_fixed),
-                   beta_se = sqrt(diag(V_fixed)))
+cf_fixed <- tibble(
+  item_id = step_item,
+  item_score = step_k,
+  beta = beta0 + drop(A %*% eta_fixed),
+  beta_se = sqrt(diag(V_fixed))
+)
 
 # The thresholds of part thr on the new betas (their SE: the delta method of part thr, V_fixed)
-thr_fixed <- map_dbl(seq_len(nrow(cf_fixed)), \(row) {
-  beta_i <- cf_fixed$beta[cf_fixed$item_id == cf_fixed$item_id[row]]
-  uniroot(\(t) p_ge(t, beta_i, cf_fixed$item_score[row]) - 0.5, c(-40, 40), tol = 1e-10)$root
-})
-thresholds_fixed <- mutate(cf_fixed, thr = thr_fixed)
+thresholds_fixed <- cf_fixed |>
+  mutate(thr = map_dbl(item_score, \(k) thr_of(beta, k)), .by = item_id)
 thresholds_fixed
 
 # With kits: the same calibration (below 1e-6)
-want_fixed <- coef(kits::kits_item(X, scale = "lan M03", fixed_params = fixed))
-diffs_fixed <- map_dbl(set_names(c("beta", "beta_se", "thr")),
-                       \(v) max(abs(thresholds_fixed[[v]] - want_fixed[[v]])))
+item_fixed <- kits::kits_item(X, scale = "lan M03", fixed_params = fixed)
+want_fixed <- coef(item_fixed)
+diffs_fixed <- c("beta", "beta_se", "thr") |>
+  set_names() |>
+  map_dbl(\(v) max(abs(thresholds_fixed[[v]] - want_fixed[[v]])))
 diffs_fixed
 
 # ==== part: fixed_out ====
@@ -183,17 +212,22 @@ diffs_fixed
 #   that every child passed with its top score
 easy <- tibble(item_id = "lana00", item_score = 1:2, beta = c(-7, -6))
 X_easy <- cbind(lana00 = 2, X)
-thr_easy <- map_dbl(easy$item_score, \(k) {
-  uniroot(\(t) p_ge(t, easy$beta, k) - 0.5, c(-40, 40), tol = 1e-10)$root
-})
-thresholds_easy <- bind_rows(mutate(easy, beta_se = 0, thr = thr_easy, thr_se = 0),
-                             thresholds_fixed)
+thresholds_easy <- easy |>
+  mutate(
+    beta_se = 0,
+    thr = map_dbl(item_score, \(k) thr_of(beta, k)),
+    thr_se = 0,
+    .by = item_id
+  ) |>
+  bind_rows(thresholds_fixed)
 head(thresholds_easy)
 
 # With kits: lana00 is left out (with a message) and keeps its fixed betas (below 1e-6)
-item_easy <- kits::kits_item(X_easy, scale = "lan M03", fixed_params = bind_rows(easy, fixed))
+fixed_easy <- bind_rows(easy, fixed)
+item_easy <- kits::kits_item(X_easy, scale = "lan M03", fixed_params = fixed_easy)
 item_easy$left_out
 want_easy <- coef(item_easy)
-diffs_easy <- map_dbl(set_names(c("beta", "beta_se", "thr")),
-                      \(v) max(abs(thresholds_easy[[v]] - want_easy[[v]])))
+diffs_easy <- c("beta", "beta_se", "thr") |>
+  set_names() |>
+  map_dbl(\(v) max(abs(thresholds_easy[[v]] - want_easy[[v]])))
 diffs_easy

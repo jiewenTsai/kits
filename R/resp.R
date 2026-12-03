@@ -38,11 +38,12 @@ RESP_PERSON_COLS <- c("visit_id", "subj_id", "cohort", "sex", "wave_m", "age_m")
 #' # The information of the child goes along
 #' item <- kits_item(resp, scale = "lan M03")
 #' scores <- kits_subj(resp, item)
-#' head(scores)
+#' scores |>
+#'   head()
 #'
 #' # A matrix with the information given separately
 #' X <- kits_sim(rnorm(200), list(a1 = 0, a2 = c(-1, 1), a3 = 0.5), seed = 1)
-#' persons <- data.frame(visit_id = rownames(X), wave_m = rep(c(6, 12), each = 100))
+#' persons <- tibble(visit_id = rownames(X), wave_m = rep(c(6, 12), each = 100))
 #' kits_resp(X, persons = persons)
 #' @export
 kits_resp <- function(data, persons = NULL) {

@@ -47,7 +47,8 @@ betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
 k <- kits(X)
 k
-head(k$subj)
+k$subj |>
+  head()
 p <- plot(k)
 if (interactive()) p
 }

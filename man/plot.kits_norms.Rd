@@ -46,8 +46,17 @@ A norm by group (\code{kits_norms(..., by = )}): one panel per domain x group, e
 colour.
 }
 \examples{
-norm <- data.frame(age_m = c(6, 12, 18), mu = c(40, 55, 62), sigma = 5, epsilon = 0, delta = 1,
-                   P3 = c(31, 46, 53), P50 = c(40, 55, 62), P97 = c(49, 64, 71))
+library(dplyr)
+norm <- data.frame(
+  age_m = c(6, 12, 18),
+  mu = c(40, 55, 62),
+  sigma = 5,
+  epsilon = 0,
+  delta = 1,
+  P3 = c(31, 46, 53),
+  P50 = c(40, 55, 62),
+  P97 = c(49, 64, 71)
+)
 class(norm) <- c("kits_norms", "kits_table", "data.frame")
 p <- plot(norm, pct = c(3, 50, 97))
 if (interactive()) p
@@ -56,8 +65,8 @@ if (interactive()) p
 set.seed(1)
 age <- runif(1200, 3, 24)
 sex <- rep(c("boy", "girl"), 600)
-D <- 20 + 15 * log(age) + ifelse(sex == "girl", 1, 0) + rnorm(1200, 0, 3)
-by_sex <- kits_norms(D, age, ages = 3:24, degrees = c(3, 2, 1, 1), by = data.frame(sex = sex))
+D <- 20 + 15 * log(age) + as.integer(sex == "girl") + rnorm(1200, 0, 3)
+by_sex <- kits_norms(D, age, ages = 3:24, degrees = c(3, 2, 1, 1), by = tibble(sex = sex))
 p <- plot(by_sex)
 if (interactive()) p
 }

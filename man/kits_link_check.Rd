@@ -67,15 +67,18 @@ Details: the models tutorial (tutorial_models/kits_models.html), section 7, and
 \code{vignette("kits-advanced", package = "kits")}, section 10.7.
 }
 \examples{
+library(dplyr)
+library(purrr)
 # Two cohorts measured at 36 months; items a4 to a7 are common
-betas <- lapply(seq(-3, 3, length.out = 10), function(b) b + c(-0.5, 0.5))
-names(betas) <- paste0("a", 1:10)
+betas <- seq(-3, 3, length.out = 10) |>
+  map(\(b) b + c(-0.5, 0.5)) |>
+  set_names(paste0("a", 1:10))
 set.seed(1)
 wave <- rep(c(24, 36, 36, 48), each = 400)
 theta <- 2 * log(wave / 24) + rnorm(1600)
 young <- kits_sim(theta[1:800], betas[1:7], prefix = "y", seed = 1)
 old <- kits_sim(theta[801:1600], betas[4:10], prefix = "o", seed = 2)
-persons <- data.frame(visit_id = c(rownames(young), rownames(old)), wave_m = wave)
+persons <- tibble(visit_id = c(rownames(young), rownames(old)), wave_m = wave)
 item_young <- kits_item(young, scale = "young")
 item_old <- kits_item(old, scale = "old")
 link <- kits_linking(item_old, item_young, n_boot = 100)

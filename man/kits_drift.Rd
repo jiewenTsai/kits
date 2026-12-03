@@ -66,7 +66,8 @@ betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-0.5, 0.5
 old <- kits_sim(seq(-3, 3, length.out = 400), betas, seed = 1)
 item_old <- kits_item(old)
 
-drifted <- modifyList(betas, list(a3 = 2))   # a3 became harder in the new data
+# a3 became harder in the new data
+drifted <- modifyList(betas, list(a3 = 2))
 new <- kits_sim(seq(-2, 4, length.out = 400), drifted, prefix = "n", seed = 2)
 drift <- kits_drift(new, item_old)
 drift$items

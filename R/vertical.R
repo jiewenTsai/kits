@@ -60,9 +60,12 @@ mean_link_se <- function(theta, se_link, links = NULL) {
 #' *Journal of Educational Measurement, 23*(4), 299-325. \doi{10.1111/j.1745-3984.1986.tb00252.x}
 #' @examples
 #' library(dplyr)
+#' library(purrr)
 #' set.seed(1)
-#' s <- tibble(cohort = rep(c("M03", "M36"), c(600, 400)),
-#'             wave_m = c(rep(c(12, 24, 36), each = 200), rep(c(36, 48), each = 200))) |>
+#' s <- tibble(
+#'   cohort = rep(c("M03", "M36"), c(600, 400)),
+#'   wave_m = c(rep(c(12, 24, 36), each = 200), rep(c(36, 48), each = 200))
+#' ) |>
 #'   mutate(theta = 40 + 8 * log(wave_m) + rnorm(n(), 0, 4), se = 2)
 #' v <- kits_vertical(s)
 #' v
@@ -71,8 +74,11 @@ mean_link_se <- function(theta, se_link, links = NULL) {
 #' if (interactive()) p
 #'
 #' # Two domains stacked: one panel per domain
-#' both <- list(lan = v, motor = kits_vertical(mutate(s, theta = theta + 5))) |>
-#'   purrr::list_rbind(names_to = "domain")
+#' motor <- s |>
+#'   mutate(theta = theta + 5) |>
+#'   kits_vertical()
+#' both <- list(lan = v, motor = motor) |>
+#'   list_rbind(names_to = "domain")
 #' p <- plot(both)
 #' @export
 kits_vertical <- function(s, extremes = TRUE) {

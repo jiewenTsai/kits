@@ -1,34 +1,39 @@
 # kits
 
-kits 把不同年齡、答不同題目的孩子放到同一把尺上，並做出同齡常模。
-它是 KIT（Kids in Taiwan，台灣幼兒發展調查）發展量尺的估計流程：校準、世代連結、接到 GSED 的 D 分數、計分、常模、檢查。
-模型只寫一次，導數都由 RTMB 自動微分（校準 CML、計分 WLE、門檻的 SE、常模 shash）；封閉解用 base R；整理資料用 tidyverse 的 dplyr、tidyr、purrr。
+English | [中文](README.zh-TW.md)
 
-第一次用：照下面裝好，跑「第一個例子」，再讀入門篇 `vignette("kits-flow", package = "kits")`。
+kits puts children of different ages, who answered different items, on one scale, and builds same-age norms.
+It is the estimation pipeline of the KIT (Kids in Taiwan) developmental scales: calibration, cohort linking, linking to the GSED D-score, scoring, norms, and checks.
+Each model is written once, and RTMB automatic differentiation gives all derivatives (CML calibration, WLE scoring, threshold SEs, shash norms).
+Closed-form steps use base R.
+Data handling uses dplyr, tidyr and purrr from the tidyverse.
 
-## 安裝
+First time: install as below, run "A first example", then read the getting-started vignette `vignette("kits-flow", package = "kits")`.
 
-先裝需要的套件：
+## Installation
+
+First install the packages kits needs:
 
 ```r
 install.packages(c("RTMB", "dplyr", "tidyr", "purrr", "plotly", "htmlwidgets"))
 ```
 
-RTMB 在 Linux 上要編譯，第一次可能要好幾分鐘。
+On Linux, RTMB compiles from source.
+The first install can take several minutes.
 
-再裝 kits，從 GitHub：
+Then install kits from GitHub:
 
 ```r
 remotes::install_github("jiewenTsai/kits")
 ```
 
-或用下載的原始碼套件：
+Or install a downloaded source package:
 
 ```r
 install.packages("kits_0.25.2.tar.gz", repos = NULL, type = "source")
 ```
 
-不能寫系統的 library 時（例如學校的電腦），裝到自己的資料夾：
+If you cannot write to the system library (for example, on a school computer), install into your own folder:
 
 ```r
 dir.create("~/R/mylib", recursive = TRUE)
@@ -37,263 +42,284 @@ install.packages("kits_0.25.2.tar.gz", repos = NULL, type = "source", lib = "~/R
 library(kits)
 ```
 
-tar.gz 裡已經有建好的教學。
-從原始碼的資料夾安裝、又沒有建好的教學時，才需要先 `R CMD build kits`。
+The tar.gz already contains the built vignettes.
+You need `R CMD build kits` first only when you install from the source folder and it has no built vignettes.
 
-存圖（`kits_save_plot()`）另外需要：
+Saving plots (`kits_save_plot()`) needs more:
 
-* html：pandoc。RStudio 和 Quarto 都附了 pandoc；在 RStudio 外面用時，設 `Sys.setenv(RSTUDIO_PANDOC = "<pandoc 所在的資料夾>")`。
-* png：webshot2，和一個 Chromium 系的瀏覽器（Chrome、Edge、Chromium）。
+* html: pandoc. RStudio and Quarto both ship pandoc. Outside RStudio, set `Sys.setenv(RSTUDIO_PANDOC = "<folder that contains pandoc>")`.
+* png: webshot2, and a Chromium-based browser (Chrome, Edge, Chromium).
 
-## 第一個例子
+## A first example
 
-兩個世代、一條連結；可以直接貼上執行，最後是 `Checks: OK`。
+Two cohorts and one link.
+You can paste and run it as is.
+The last line printed is `Checks: OK`.
 
 ```r
 library(kits)
 set.seed(1)
 betas <- list(i1 = -2, i2 = -1, i3 = c(-0.5, 0.5), i4 = 0, i5 = c(0.5, 1.5), i6 = 2, i7 = 3)
-young <- kits_sim(rnorm(500, 0), betas[1:5], prefix = "y")   # 0 資料：年幼世代答 i1–i5
-old   <- kits_sim(rnorm(500, 2), betas[3:7], prefix = "o")   #   年長世代答 i3–i7；i3–i5 是共同題
-item_y <- kits_item(young, scale = "young")                  # 1 校準：每個世代各一次
+# 0 data: the young cohort answers i1–i5, the old cohort answers i3–i7; i3–i5 are common items
+young <- kits_sim(rnorm(500, 0), betas[1:5], prefix = "y")
+old <- kits_sim(rnorm(500, 2), betas[3:7], prefix = "o")
+# 1 calibration: once per cohort
+item_y <- kits_item(young, scale = "young")
 item_o <- kits_item(old, scale = "old")
-link <- kits_linking(item_o, item_y)                         # 2 世代連結：old 的量尺 → young 的量尺
-s_old <- kits_subj(old, item_o) |>                           # 4 計分與換算
-  kits_convert(link)                                         #   old 先換到 young
-s <- rbind(kits_subj(young, item_y), s_old)                  #   再疊
-attr(s, "scale")                                             # "young"
-kits_check(item_y, item_o, link)                             # 6 檢查
+# 2 cohort link: the old scale -> the young scale
+link <- kits_linking(item_o, item_y)
+# 4 scoring and conversion: convert old to young first, then stack
+s_young <- kits_subj(young, item_y)
+s_old <- kits_subj(old, item_o) |>
+  kits_convert(link)
+s <- rbind(s_young, s_old)
+# the stacked scale is still "young"
+attr(s, "scale")
+# 6 checks
+kits_check(item_y, item_o, link)
 plot(link)
 ```
 
-註解的數字是流程的步驟（見「流程」）；這個例子沒有 3 接到 D 和 5 常模。
+The numbers in the comments are the steps of the pipeline (see "Pipeline").
+This example has no step 3 (link to D) and no step 5 (norms).
 
-怎麼讀：
+How to read the results:
 
-* `item_y`：每一列是一題的一步；`thr` 是門檻。
-* `link`：`a`、`b` 是一條直線；`dropped` 是篩掉的點。
-* `s`：`theta` 是能力，`se` 是標準誤，`flag` 是 0 分、滿分或不適配。
+* `item_y`: each row is one step of one item; `thr` is the threshold.
+* `link`: `a` and `b` define a line; `dropped` lists the points the screen removed.
+* `s`: `theta` is the ability, `se` is the standard error, and `flag` marks a zero score, a perfect score or misfit.
 
-下一步：
+Next steps:
 
-* 接到 D、做常模：入門篇第 3、5 節，`vignette("kits-flow", package = "kits")`。
-* 加新的波次：進階篇第 8 節，`vignette("kits-advanced", package = "kits")`。
-* 寫論文的方法段：`kits_algorithm(link)` 列出步驟、公式和文獻；可以複製的 LaTeX 在 `tutorial_algorithms/03_linking.html`。
+* Link to D and build norms: sections 3 and 5 of the getting-started vignette, `vignette("kits-flow", package = "kits")`.
+* Add a new wave: section 8 of the advanced vignette, `vignette("kits-advanced", package = "kits")`.
+* Write the methods section of a paper: `kits_algorithm(link)` lists the steps, formulas and references. LaTeX you can copy is in `tutorial_algorithms/03_linking.html`.
 
-## 速查表
+## Quick reference
 
-| 步驟 | 我想要…… | 函數 | 最少要給 | 得到 | 注意 |
+| Step | I want to … | Function | Minimum input | Output | Notes |
 |---|---|---|---|---|---|
-| 0 | 模擬作答 | `kits_sim(theta, betas, prefix)` | 能力、每題的步驟參數 | 矩陣 | 兩次呼叫的 id 不會撞名；要好讀的 id 時給 `prefix` |
-| 0 | 作答表（選用） | `kits_resp(long)` | 長格式的作答＋孩子的欄 | 一列一個人次 | 一次一個領域；之後 `kits_item(resp)`、`kits_subj(resp, item)` 不用再對齊 |
-| 1 | 一個世代一步做完 | `kits(X, scale = )` | 作答、量尺名 | `$item`、`$subj` | 不能直接 `kits_convert()`，用 `$subj` |
-| 1 | 校準 | `kits_item(X, scale = )` | 作答、量尺名 | 門檻表（`coef()`） | 分數要從 0 開始、不跳號 |
-| 2 | 世代連結 | `kits_linking(from, to)` | 兩個校準 | 直線 intercept + slope × θ | `from` 是要被換的，`to` 是目標 |
-| 2 | 連結誤差 | `kits_linking(..., n_boot = 200)` | 同上 | `intercept_error`、`slope_error` | 每條都要有，才有 `se_link` |
-| 2 | 連結一步一步 | `kits_link_points()` → `kits_link_screen()` → `kits_link_line()` → `kits_link_error()` | 同上 | 每一步的結果 | 除了 `info`（呼叫紀錄），和 `kits_linking()` 完全相同 |
-| 3 | 接到 D | `kits_linking(item, kits_anchors())` | 校準、錨題表（`item_id`、`tau`） | 直線 | 至少 3 題錨題；一條連結只用一個 key |
-| 4 | 能力 | `kits_subj(X, item, persons)` | 作答、校準 | 每人次一列 | `persons` 欄名：`visit_id`、`wave_m`、`age_m`、`sex`、`cohort` |
-| 4 | 換量尺 | `x \|> kits_convert(link1) \|> kits_convert(link2)` | 分數或門檻、連結 | 同樣的表，新量尺 | 一行一條連結，照順序 |
-| 4 | 疊表 | `rbind(a, b)` 或 `list_rbind(list(a, b))` | 同量尺的表 | 一張表 | 量尺不同會停；先換算，再疊；`bind_rows()` 會警告 |
-| 4 | 原始分換算表 | `s \|> kits_subj_table()` | 分數（有 `wave_m`） | 每波次每原始分一列 | 只算答了完整題本的孩子；`filter()` 之後人數照樣對 |
-| 4 | 每個作答組合的換算表 | `kits_subj_table(item)` | 校準 | 每個作答組合每原始分一列 | 不用資料 |
-| 5 | 常模 | `kits_norm_screen()` → `kits_norms()` → `kits_norm_z()` | 分數＋`wave_m`、`age_m` | 百分位表；分數表多 `z`、`pct` | 不給 `ages` 時用 `kits_norm_ages()` 的規則；波次少時用 `degrees = c(3, 2, 1, 1)` |
-| 5 | 照組的常模 | `kits_norms(s, by = "sex")` | 分數＋組的欄 | 一張表，組的欄在前 | 每組和只用這組的孩子配的常模相同；`plot(norm, scores = s)` 一組一格 |
-| 5 | 常模一步一步 | `kits_norm_data()` → `kits_norm_fit()` → `kits_norm_table()` | 分數、月齡 | 每一步的結果 | 數字和 `kits_norms()` 相同；但沒有量尺標籤，`kits_norm_z()` 無法檢查量尺 |
-| 6 | 題目適配 | `kits_itemfit(X, item)` | 作答、校準 | infit、outfit、flag | 預設是條件的（給定題本內的原始分），題數少時也不偏低；`type = "wle"` 在題數少時會小於 1 |
-| 6 | 全部檢查 | `kits_check(...)` | 多個結果 | 警告和註記 | 疊過的表也可以給 |
-| 6 | 來源 | `kits_info(x)` | 任何結果 | 呼叫、版本、md5 | |
-| 6 | 一列的摘要 | `as.data.frame(x)` | 連結、校準、drift、info 等 | 一列（或每波次一列）的 data.frame | 幾個結果用 `bind_rows()` 疊起來比較 |
-| 6 | 步驟在各組相同嗎 | `kits_dif(X, "raw")`、`kits_dif(resp, "wave")` | 作答、分組 | `print(d)` 印出 LR 檢定，`attr(d, "diff")` 是每步的 Wald z | `"raw"` 是 Andersen 的中位數分組；`plot(d, type = "steps")` |
-| 7 | 性別 DIF | `kits_dif(X, sex, ref = )` | 作答、性別 | 每題的差 | 性別不是 boy/girl 時給 `ref`；作答表用 `kits_dif(resp, by = "sex")` |
-| 7 | 題目表、成長曲線、階梯 | `kits_item_table(thr, norm, data = resp, dif = , stems = )` | D 上的門檻、常模 | 一題一列；給 `data` 時有通過月齡 `age50` | `plot(tab)` 畫成長曲線，`plot(tab, type = "ladder")` 畫階梯 |
-| 8 | 偏移檢查 | `kits_drift(X_new, item_old)` | 新作答、舊校準（或只有 `item_id`、`item_score`、`beta` 的表） | `$fix`、`$items` | 新題不判斷；最高分比舊校準高的題不判斷，但建議固定 |
-| 8 | 新波次固定參數 | `kits_item(X_new, fixed_params = drift$fix)` | `kits_drift()` 的結果 | 在原量尺上的校準 | 對**原本的**校準做 drift；一波接一波的題庫見 `?kits_item` |
-| 9 | 演算法 | `kits_algorithm(x)` | 任何結果，或主題（`"cml"`、`"link"` 等） | 大約 30 行：步驟和公式、函數、文獻、教學和腳本 | 可以複製的 LaTeX 在 `tutorial_algorithms/` |
-| 9 | 拆開的演算法 | `kits_stats(X) \|> algo_cml() \|> algo_thresholds()` | 數字 | 數字 | `algo_` 函數不記量尺、不檢查輸入 |
-| — | 畫圖 | `plot(x)`、`plot(x, type = )`、`plot(x, items = )` | 校準、連結、常模、DIF、適配、題目表、偏移、篩波次等 | plotly 圖 | `type` 換一種圖（第一個是預設），`items` 選題號 |
-| — | 存圖 | `kits_save_plot(p, "a.html", "a.png")` | plotly 圖 | 檔案 | html 要 pandoc，png 要 webshot2 |
-| — | 信賴區間等 | `confint()`、`vcov()`、`logLik()`、`AIC()`、`nobs()`、`update()`、`simulate()` | 校準、連結、DIF、常模 | R 內建的結果 | `?kits_methods` |
+| 0 | Simulate responses | `kits_sim(theta, betas, prefix)` | Abilities, step parameters per item | Matrix | ids from two calls do not clash; give `prefix` for readable ids |
+| 0 | Response table (optional) | `kits_resp(long)` | Long-format responses + child columns | One row per person-wave | One domain at a time; afterwards `kits_item(resp)` and `kits_subj(resp, item)` need no alignment |
+| 1 | One cohort in one step | `kits(X, scale = )` | Responses, scale name | `$item`, `$subj` | Cannot go straight into `kits_convert()`; use `$subj` |
+| 1 | Calibrate | `kits_item(X, scale = )` | Responses, scale name | Threshold table (`coef()`) | Scores must start at 0 with no gaps |
+| 2 | Cohort link | `kits_linking(from, to)` | Two calibrations | Line intercept + slope × θ | `from` is converted, `to` is the target |
+| 2 | Link error | `kits_linking(..., n_boot = 200)` | Same as above | `intercept_error`, `slope_error` | Every link needs it to get `se_link` |
+| 2 | Link step by step | `kits_link_points()` → `kits_link_screen()` → `kits_link_line()` → `kits_link_error()` | Same as above | The result of each step | Identical to `kits_linking()` except `info` (the call record) |
+| 3 | Link to D | `kits_linking(item, kits_anchors())` | Calibration, anchor table (`item_id`, `tau`) | Line | At least 3 anchor items; one key per link |
+| 4 | Ability | `kits_subj(X, item, persons)` | Responses, calibration | One row per person-wave | `persons` column names: `visit_id`, `wave_m`, `age_m`, `sex`, `cohort` |
+| 4 | Change scale | `x \|> kits_convert(link1) \|> kits_convert(link2)` | Scores or thresholds, links | Same table, new scale | One link per line, in order |
+| 4 | Stack tables | `rbind(a, b)` or `list_rbind(list(a, b))` | Tables on the same scale | One table | Stops if the scales differ; convert first, then stack; `bind_rows()` warns |
+| 4 | Raw-score table | `s \|> kits_subj_table()` | Scores (with `wave_m`) | One row per wave per raw score | Uses only children who answered the full booklet; counts stay correct after `filter()` |
+| 4 | Raw-score table per response combination | `kits_subj_table(item)` | Calibration | One row per response combination per raw score | Needs no data |
+| 5 | Norms | `kits_norm_screen()` → `kits_norms()` → `kits_norm_z()` | Scores + `wave_m`, `age_m` | Percentile table; the score table gets `z`, `pct` | Without `ages`, the rules of `kits_norm_ages()` apply; with few waves use `degrees = c(3, 2, 1, 1)` |
+| 5 | Norms by group | `kits_norms(s, by = "sex")` | Scores + group column | One table, group column first | Each group equals norms fitted to that group alone; `plot(norm, scores = s)` draws one panel per group |
+| 5 | Norms step by step | `kits_norm_data()` → `kits_norm_fit()` → `kits_norm_table()` | Scores, ages | The result of each step | Same numbers as `kits_norms()`, but no scale label, so `kits_norm_z()` cannot check the scale |
+| 6 | Item fit | `kits_itemfit(X, item)` | Responses, calibration | infit, outfit, flag | Conditional by default (on the raw score within the booklet), so it is not too low with few items; `type = "wle"` falls below 1 with few items |
+| 6 | All checks | `kits_check(...)` | Several results | Warnings and notes | Stacked tables work too |
+| 6 | Provenance | `kits_info(x)` | Any result | Call, version, md5 | |
+| 6 | One-row summary | `as.data.frame(x)` | Link, calibration, drift, info, etc. | A one-row (or one row per wave) data.frame | Stack several results with `bind_rows()` to compare |
+| 6 | Are the steps equal across groups? | `kits_dif(X, "raw")`, `kits_dif(resp, "wave")` | Responses, grouping | `print(d)` prints the LR test; `attr(d, "diff")` holds the Wald z per step | `"raw"` is Andersen's median split; `plot(d, type = "steps")` |
+| 7 | Sex DIF | `kits_dif(X, sex, ref = )` | Responses, sex | Difference per item | Give `ref` when sex is not boy/girl; for a response table use `kits_dif(resp, by = "sex")` |
+| 7 | Item table, growth curves, ladder | `kits_item_table(thr, norm, data = resp, dif = , stems = )` | Thresholds on D, norms | One row per item; with `data`, the pass age `age50` | `plot(tab)` draws growth curves, `plot(tab, type = "ladder")` draws the ladder |
+| 8 | Drift check | `kits_drift(X_new, item_old)` | New responses, old calibration (or a table with only `item_id`, `item_score`, `beta`) | `$fix`, `$items` | New items are not judged; items whose top score exceeds the old calibration are not judged, but fixing them is advised |
+| 8 | Fixed parameters for a new wave | `kits_item(X_new, fixed_params = drift$fix)` | Result of `kits_drift()` | Calibration on the original scale | Run drift against the **original** calibration; for an item bank built wave after wave see `?kits_item` |
+| 9 | Algorithm | `kits_algorithm(x)` | Any result, or a topic (`"cml"`, `"link"`, etc.) | About 30 lines: steps and formulas, functions, references, tutorials and scripts | LaTeX you can copy is in `tutorial_algorithms/` |
+| 9 | Algorithm in pieces | `kits_stats(X) \|> algo_cml() \|> algo_thresholds()` | Numbers | Numbers | `algo_` functions keep no scale label and do not check input |
+| — | Plot | `plot(x)`, `plot(x, type = )`, `plot(x, items = )` | Calibration, link, norms, DIF, fit, item table, drift, wave screen, etc. | plotly figure | `type` picks another plot (the first is the default); `items` picks item ids |
+| — | Save a plot | `kits_save_plot(p, "a.html", "a.png")` | plotly figure | Files | html needs pandoc, png needs webshot2 |
+| — | Confidence intervals, etc. | `confint()`, `vcov()`, `logLik()`, `AIC()`, `nobs()`, `update()`, `simulate()` | Calibration, link, DIF, norms | Standard R results | `?kits_methods` |
 
-## 流程
+## Pipeline
 
 ```text
-0 資料    1 校準                       2 世代連結、3 接到 D
-X03 ──kits_item()──▶ item03 ──kits_linking(item03, anchors)──▶ d_link：lan M03 → D
-X36 ──kits_item()──▶ item36 ──kits_linking(item36, item03)───▶ co：    lan M36 → lan M03
+0 data    1 calibration                2 cohort link, 3 link to D
+X03 ──kits_item()──▶ item03 ──kits_linking(item03, anchors)──▶ d_link: lan M03 → D
+X36 ──kits_item()──▶ item36 ──kits_linking(item36, item03)───▶ co:     lan M36 → lan M03
 
-4 計分與換算
-kits_subj(X36, item36, persons) ──kits_convert(co)──▶ ──kits_convert(d_link)──▶ s36（D）
+4 scoring and conversion
+kits_subj(X36, item36, persons) ──kits_convert(co)──▶ ──kits_convert(d_link)──▶ s36 (D)
 
-5 常模
+5 norms
 kits_norm_screen() ──▶ kits_norms() ──▶ kits_norm_z()
 
-6 檢查
+6 checks
 kits_check(item03, item36, co, d_link, s36, ...)
 ```
 
-M36 的分數要經過兩條連結，因為只有 M03 的量尺直接接到 D。
+M36 scores pass through two links, because only the M03 scale links directly to D.
 
-| 步驟 | 函數 | 在哪裡讀 |
+| Step | Functions | Where to read |
 |---|---|---|
-| 0 資料 | 作答矩陣或 data.frame、`persons`；`kits_sim()`；`kits_resp()` | 入門篇第 0 節 |
-| 1 校準 | `kits_item()`；一個世代時 `kits()` | 入門篇第 1 節 |
-| 2 世代連結 | `kits_linking(item36, item03)` | 入門篇第 2 節 |
-| 3 接到 D | `kits_linking(item03, anchors)`（`to` 是錨題表；KIT 的錨題 `kits_anchors()`） | 入門篇第 3 節 |
-| 4 計分與換算 | `kits_subj()`、`kits_convert()`、`kits_subj_table()` | 入門篇第 4 節 |
-| 5 常模 | `kits_norm_screen()`、`kits_norm_ages()`、`kits_norms()`、`kits_norm_z()` | 入門篇第 5 節 |
-| 6 檢查 | `kits_check()`、`summary()`、`kits_itemfit()`、`kits_info()`、`plot()` | 入門篇第 6 節 |
-| 7 題目分析與報告的圖 | `kits_dif()`、`kits_dif_combine()`、`kits_item_table(data = )` 和它的 `plot()` | 進階篇第 7 節 |
-| 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )`、`plot(kits_vertical(s))` | 進階篇第 8 節 |
-| 9 演算法和程式 | `kits_algorithm()`、`algo_` 函數、`system.file("scripts", package = "kits")` | 進階篇第 9 節 |
-| 10 量尺的性質（Kolen & Brennan） | `kits_convert()` 的 `se_link`、`kits_vertical()`、`kits_precision()`、`kits_expected_score()`、`kits_link_check()`、`summary(link, theta = )` | 進階篇第 10 節 |
+| 0 Data | Response matrix or data.frame, `persons`; `kits_sim()`; `kits_resp()` | Getting started, section 0 |
+| 1 Calibration | `kits_item()`; `kits()` for a single cohort | Getting started, section 1 |
+| 2 Cohort link | `kits_linking(item36, item03)` | Getting started, section 2 |
+| 3 Link to D | `kits_linking(item03, anchors)` (`to` is the anchor table; KIT anchor items: `kits_anchors()`) | Getting started, section 3 |
+| 4 Scoring and conversion | `kits_subj()`, `kits_convert()`, `kits_subj_table()` | Getting started, section 4 |
+| 5 Norms | `kits_norm_screen()`, `kits_norm_ages()`, `kits_norms()`, `kits_norm_z()` | Getting started, section 5 |
+| 6 Checks | `kits_check()`, `summary()`, `kits_itemfit()`, `kits_info()`, `plot()` | Getting started, section 6 |
+| 7 Item analysis and report figures | `kits_dif()`, `kits_dif_combine()`, `kits_item_table(data = )` and its `plot()` | Advanced, section 7 |
+| 8 New waves | `kits_drift()`, `kits_item(fixed_params = )`, `plot(kits_vertical(s))` | Advanced, section 8 |
+| 9 Algorithms and code | `kits_algorithm()`, `algo_` functions, `system.file("scripts", package = "kits")` | Advanced, section 9 |
+| 10 Scale properties (Kolen & Brennan) | `se_link` from `kits_convert()`, `kits_vertical()`, `kits_precision()`, `kits_expected_score()`, `kits_link_check()`, `summary(link, theta = )` | Advanced, section 10 |
 
-入門篇是 `vignette("kits-flow", package = "kits")`，進階篇是 `vignette("kits-advanced", package = "kits")`。
-每個函數的說明頁（例如 `?kits_linking`）都有可以直接跑的例子。
+The getting-started vignette is `vignette("kits-flow", package = "kits")`.
+The advanced vignette is `vignette("kits-advanced", package = "kits")`.
+Every help page (for example `?kits_linking`) has examples you can run as is.
 
-## 名詞表
+## Glossary
 
-| 中文 | English | 欄名／函數 | 一句話 |
+| English | 中文 | Column / function | In one sentence |
 |---|---|---|---|
-| 部分給分模型 | PCM (partial credit model) | `kits_item()` | 每題的分數是 0、1、…、m，每一步有一個步驟參數；只有 0、1 分時就是 Rasch 模型。 |
-| 步驟參數 | step parameter | `beta` | PCM 裡從 k − 1 分到 k 分的參數；同一題的 `beta` 不一定由小到大。 |
-| 條件最大概似 | CML (conditional maximum likelihood) | `kits_item()` | 以原始分為條件估題目參數，不用假設孩子能力的分佈。 |
-| ENORM | ENORM | — | dexter 對同一個模型的名字。 |
-| 能力、logit | ability, logit | `theta` | 孩子在量尺上的位置；一個校準自己的量尺用 logit 當單位。 |
-| 加權概似估計 | WLE (weighted likelihood estimate) | `kits_subj()` 的 `theta` | 每個孩子的能力估計；0 分和滿分也有有限的值。對 PCM，它就是 Jeffreys 眾數估計：log L + ½ log I 的最大值。 |
-| WLE 的標準誤 | SE of the WLE | `se` | 1/√I(θ̂)，I 是測驗訊息（Warm, 1989 的漸近 SE）。 |
-| 門檻 | threshold | `thr`（公式寫成 thr_ik） | 能力在這裡時，得到 k 分以上的機率是 .5。 |
-| Thurstonian 門檻 | Thurstonian threshold | `thr` | 門檻在文獻上的名字：累積機率（k 分以上）是 .5 的能力。 |
-| RP50 | response probability 50 | `coef(item, rp = )` | 門檻用的機率是 .5；RP80 用 .8，題目會放得更高。 |
-| milestone step | milestone step | `item_score == 1`、`step = 1` | 每題的第 1 步，也就是「通過」（分數至少 1）；通過一題就像達到一個發展里程碑。 |
-| 世代 | cohort: M03, M36 | `cohort` | KIT 的兩個樣本：從 3 個月開始追蹤，和從 36 個月開始追蹤。 |
-| 波次、月齡 | wave, age in months | `wave_m`、`age_m` | 波次是預定的施測月齡，月齡是實際的月齡；`_m` 是月。 |
-| 人次 | person-wave | 表的一列 | 一個孩子在一個波次是一個人次。 |
-| 作答組合 | item pattern | `pattern_id` | 一個孩子實際答的那組題（哪幾題有作答）。 |
-| 題本 | standard form（簡稱 form） | `kits_subj_table()`、`form_pct` | 一個波次大多數孩子答的那組題。 |
-| 量尺標籤 | scale label | `scale`、`attr(x, "scale")` | 每個校準定義一條量尺，標籤跟著結果走，換算時用來檢查。 |
-| 世代連結 | cohort link | `co`、`kits_linking(item36, item03)` | 用共同題把一個世代的量尺換到另一個世代；變數習慣叫 `co`。 |
-| mean/sigma | mean/sigma | `kits_linking()` | 用共同題門檻的平均和 SD 求一條直線 intercept + slope × θ。 |
-| 錨題 | anchor item | `anchors`（`item_id`、`tau`）；`kits_anchors()` | 和 GSED 相同的題，用來接到 D。 |
-| GSED | Global Scales for Early Development | — | WHO 的嬰幼兒發展量表，D 分數的來源。 |
-| D 分數 | D-score | 換算後的 `theta` | GSED 的發展分數；接到 D，KIT 的分數就可以和其他國家比。 |
-| GSED 難度 | tau | 錨題表的 `tau` | 錨題在 GSED 的難度，單位是 D；它不是 KIT 的門檻 `thr`。 |
-| shash | sinh-arcsinh distribution | `kits_norms()` 的 `mu`、`sigma`、`epsilon`、`delta` | 可以偏態、厚尾的分佈；四個參數各是月齡的多項式。 |
-| 同齡 z | same-age z | `kits_norm_z()` | 孩子在同月齡常模裡的位置；百分等級是 `100 * pnorm(z)`。 |
-| md5 | md5 | `kits_info()` | 資料的指紋：資料改了，md5 就不同。 |
-| Lord-Wingersky 遞迴 | Lord-Wingersky recursion | `kits_precision()`、`algo_lw()` | 給定能力時，算原始分分佈的方法。 |
-| 演算法函數 | algorithm functions | `algo_cml()` 等 12 個 | 演算法本身：給數字、回數字，不記量尺；`kits_` 的函數呼叫它們。 |
+| PCM (partial credit model) | 部分給分模型 | `kits_item()` | Each item scores 0, 1, …, m, with one step parameter per step; with only scores 0 and 1 it is the Rasch model. |
+| step parameter | 步驟參數 | `beta` | The PCM parameter for moving from score k − 1 to score k; the `beta` values of one item need not increase. |
+| CML (conditional maximum likelihood) | 條件最大概似 | `kits_item()` | Estimates item parameters conditional on the raw score, with no assumption about the ability distribution. |
+| ENORM | ENORM | — | dexter's name for the same model. |
+| ability, logit | 能力、logit | `theta` | The child's position on the scale; each calibration's own scale uses the logit as its unit. |
+| WLE (weighted likelihood estimate) | 加權概似估計 | `theta` from `kits_subj()` | The ability estimate of each child; zero and perfect scores also get finite values. For the PCM it equals the Jeffreys modal estimate: the maximum of log L + ½ log I. |
+| SE of the WLE | WLE 的標準誤 | `se` | 1/√I(θ̂), where I is the test information (the asymptotic SE of Warm, 1989). |
+| threshold | 門檻 | `thr` (thr_ik in formulas) | At this ability, the probability of scoring k or higher is .5. |
+| Thurstonian threshold | Thurstonian 門檻 | `thr` | The literature's name for the threshold: the ability where the cumulative probability (k or higher) is .5. |
+| RP50 | RP50 | `coef(item, rp = )` | The threshold uses probability .5; RP80 uses .8 and places items higher. |
+| milestone step | milestone step | `item_score == 1`, `step = 1` | The first step of each item, that is, a "pass" (score at least 1); passing an item is like reaching a developmental milestone. |
+| cohort: M03, M36 | 世代 | `cohort` | The two KIT samples: one followed from 3 months, one followed from 36 months. |
+| wave, age in months | 波次、月齡 | `wave_m`, `age_m` | The wave is the planned test age in months; the age is the actual age in months; `_m` means months. |
+| person-wave | 人次 | A row of a table | One child at one wave is one person-wave. |
+| response combination (item pattern) | 作答組合 | `pattern_id` | The set of items a child actually answered (which items have responses). |
+| booklet (standard form, "form" for short) | 題本 | `kits_subj_table()`, `form_pct` | The set of items most children in a wave answered. |
+| scale label | 量尺標籤 | `scale`, `attr(x, "scale")` | Each calibration defines a scale; the label travels with the results and is checked during conversion. |
+| cohort link | 世代連結 | `co`, `kits_linking(item36, item03)` | Uses common items to convert one cohort's scale to another's; the variable is usually called `co`. |
+| mean/sigma | mean/sigma | `kits_linking()` | Finds the line intercept + slope × θ from the mean and SD of the common-item thresholds. |
+| anchor item | 錨題 | `anchors` (`item_id`, `tau`); `kits_anchors()` | An item shared with the GSED, used to link to D. |
+| GSED | GSED | — | Global Scales for Early Development: the WHO scales of early child development and the source of the D-score. |
+| D-score | D 分數 | `theta` after conversion | The GSED developmental score; after linking to D, KIT scores can be compared with other countries. |
+| GSED difficulty | GSED 難度 | `tau` in the anchor table | The difficulty of an anchor item in the GSED, in D units; it is not the KIT threshold `thr`. |
+| shash | sinh-arcsinh distribution | `mu`, `sigma`, `epsilon`, `delta` from `kits_norms()` | A distribution that can be skewed and heavy-tailed; each of the four parameters is a polynomial in age. |
+| same-age z | 同齡 z | `kits_norm_z()` | The child's position in the norms for the same age in months; the percentile rank is `100 * pnorm(z)`. |
+| md5 | md5 | `kits_info()` | A fingerprint of the data: if the data change, the md5 changes. |
+| Lord-Wingersky recursion | Lord-Wingersky 遞迴 | `kits_precision()`, `algo_lw()` | Computes the raw-score distribution at a given ability. |
+| algorithm functions | 演算法函數 | `algo_cml()` and 11 others | The algorithms themselves: numbers in, numbers out, no scale label; the `kits_` functions call them. |
 
-## 常見錯誤
+## Common errors
 
-* **分數從 1 開始**（例如 1、2、3）：kits 要分數從 0 開始。先減 1：`X <- X - 1`。
-* **分數中間有缺**（例如只有 0 和 2）：先重新編碼成 0、1。
-* **錨題表的欄名**：錨題表要 `item_id` 和 `tau`；門檻表才是 `item_id`、`item_score`、`thr`。
-* **連結的方向**：`kits_linking(from, to)` 的 `from` 是要被換算的校準，`to` 是目標；給反了不會停，看印出來的 `scales:` 那一行。
-* **量尺不同**（`kits_error_scale`）：先用 `kits_convert()` 換到同一個量尺，再疊表；連結照順序給。
-* **`persons` 的欄名**：要叫 `visit_id`、`wave_m`、`age_m`、`sex`、`cohort`；別的名字會被忽略，到常模那一步才停下來。
-* **沒給 `scale`**：量尺用資料物件的名字；資料不是一個有名字的物件時，叫 `"scale 1"`，並說一聲。一定要給 `scale`。
-* **性別不是 boy、girl**：`kits_dif(X, sex, ref = "M")`；錯誤訊息會列出資料裡的值。
-* **常模不收斂、百分位亂跳**：波次少時降低多項式的次數，`kits_norms(..., degrees = c(3, 2, 1, 1))`。
-  `nlminb()` 差一點收斂就停下時，常模和 `kits_item()` 一樣，在自由的係數上再走幾步 Newton；已經收斂的結果不變。
-* **存 html 失敗**：沒有 pandoc；設 `RSTUDIO_PANDOC`（見「安裝」）。
-* **訊息沒有列出 id**：訊息和錯誤只給數目，不給 person id；要看 id 時，設 `options(kits.show_ids = TRUE)`。
-* **`Checks: 1 note`**：不一定是錯；`summary(x)` 看是哪一項。`note` 是知道就好，`warn` 要處理或在報告中說明。
-* **`nlminb code 1 (singular convergence)`**：狀態是 `ok` 時是正常的；它的停止標準很嚴，梯度已經夠小。
-* **某一波的信度很低或是負的**：通常是題本對這一波太容易或太難；看 `summary()` 裡 `perfect` 和 `zero` 的比例。
+* **Scores start at 1** (for example 1, 2, 3): kits needs scores that start at 0. Subtract 1 first: `X <- X - 1`.
+* **Scores have gaps** (for example only 0 and 2): recode them to 0, 1 first.
+* **Column names of the anchor table**: the anchor table needs `item_id` and `tau`; the threshold table is the one with `item_id`, `item_score`, `thr`.
+* **Direction of the link**: in `kits_linking(from, to)`, `from` is the calibration to convert and `to` is the target. A reversed call does not stop; check the printed `scales:` line.
+* **Different scales** (`kits_error_scale`): convert to the same scale with `kits_convert()` first, then stack the tables; give the links in order.
+* **Column names of `persons`**: they must be `visit_id`, `wave_m`, `age_m`, `sex`, `cohort`. Other names are ignored, and the error appears only at the norms step.
+* **No `scale` given**: the scale takes the name of the data object. If the data are not a named object, the scale is called `"scale 1"` and kits tells you. Always give `scale`.
+* **Sex is not coded boy, girl**: use `kits_dif(X, sex, ref = "M")`; the error message lists the values in the data.
+* **Norms do not converge, or percentiles jump**: with few waves, lower the polynomial degrees: `kits_norms(..., degrees = c(3, 2, 1, 1))`.
+  When `nlminb()` stops just short of convergence, the norms (like `kits_item()`) take a few more Newton steps on the free coefficients; results that already converged do not change.
+* **Saving html fails**: pandoc is missing; set `RSTUDIO_PANDOC` (see "Installation").
+* **Messages do not list ids**: messages and errors give counts only, not person ids. To see the ids, set `options(kits.show_ids = TRUE)`.
+* **`Checks: 1 note`**: this is not necessarily an error; `summary(x)` shows which check it is. A `note` is for your information; a `warn` needs action or a remark in your report.
+* **`nlminb code 1 (singular convergence)`**: this is normal when the status is `ok`; its stopping rule is strict, and the gradient is already small enough.
+* **Reliability of one wave is very low or negative**: usually the booklet is too easy or too hard for that wave; check the share of `perfect` and `zero` in `summary()`.
 
-## 我的資料不是 KIT
+## My data are not KIT data
 
-* **分數從 1 開始**：先減 1。
-* **性別的寫法不同**：`kits_dif(..., ref = )` 指定參照組。
-  `kits_norms(s, ages, by = "sex")` 照 `sex` 欄的值分組，代碼用什麼都可以。
-* **世代不叫 M03、M36**：`kits_dif_combine(d1, d2, cohorts = c("A", "B"))`（沒給時用參數的名字）。
-  `plot(v, type = "median", cohorts = c("A", "B"))` 選要畫的世代；`v` 是 `kits_vertical()` 的結果。
-* **只有一個世代**：不需要連結；`kits(X, scale = "my scale")` 一步做完校準和計分。
-* **沒有錨題**：跳過「接到 D」，留在 logit 的量尺上；常模的函數也可以用 logit 的分數（會說一聲分數不在 D 上）。
-* **波次少**：`kits_norms(..., degrees = c(3, 2, 1, 1))`；預設的 `c(5, 4, 3, 2)` 是給 KIT 的 3 到 72 個月、十幾個波次。
-* **月齡範圍不同**：`kits_norm_ages()` 從資料定範圍，不用改；圖的刻度用 `age_ticks`（預設是匯出的常數 `AGE_TICKS`）。
-* **要別的百分位**：`kits_norms(..., pct = )`、`kits_norm_table(..., pct = )`；預設是匯出的常數 `NORM_PCT`（3、5、10、…、97）。
+* **Scores start at 1**: subtract 1 first.
+* **Sex is coded differently**: give the reference group with `kits_dif(..., ref = )`.
+  `kits_norms(s, ages, by = "sex")` groups by the values of the `sex` column; any codes work.
+* **Cohorts are not called M03, M36**: `kits_dif_combine(d1, d2, cohorts = c("A", "B"))` (without `cohorts`, the argument names are used).
+  `plot(v, type = "median", cohorts = c("A", "B"))` picks the cohorts to plot; `v` is the result of `kits_vertical()`.
+* **Only one cohort**: no link is needed; `kits(X, scale = "my scale")` calibrates and scores in one step.
+* **No anchor items**: skip "link to D" and stay on the logit scale. The norm functions also accept logit scores (kits tells you the scores are not on D).
+* **Few waves**: `kits_norms(..., degrees = c(3, 2, 1, 1))`. The default `c(5, 4, 3, 2)` is for KIT: 3 to 72 months, more than ten waves.
+* **A different age range**: `kits_norm_ages()` sets the range from the data, so nothing changes. Plot ticks use `age_ticks` (default: the exported constant `AGE_TICKS`).
+* **Other percentiles**: `kits_norms(..., pct = )`, `kits_norm_table(..., pct = )`; the default is the exported constant `NORM_PCT` (3, 5, 10, …, 97).
 
-## 細節
+## Details
 
-### 資料：直接給
+### Data: pass it directly
 
-像 mirt、TAM 一樣，資料直接交給函數；模型是固定的（PCM），不用先包裝。
-每個收作答的函數都收三種形式：
+As in mirt and TAM, you pass the data straight to the function.
+The model is fixed (PCM), so there is no wrapper object to build first.
+Every function that takes responses accepts three forms:
 
-* 矩陣：一列一個人次，列名是 visit_id；一欄一題；NA 是沒施測。
-* 寬的 data.frame：同樣的形狀；visit_id 是叫 `visit_id` 的欄（沒有時用列名），其他欄都是題。
-* 長的 data.frame：`visit_id`、`item_id`、`item_score`。
+* Matrix: one row per person-wave, with visit_id as the row name; one column per item; NA means not administered.
+* Wide data.frame: the same shape. visit_id is the column named `visit_id` (or the row names if there is none); all other columns are items.
+* Long data.frame: `visit_id`, `item_id`, `item_score`.
 
-人次、題號重複，分數不是 0 以上的整數，分數中間有缺，都會停下來（`kits_error_data`）。
-作答組合分成幾群、群和群之間沒有共同題時，也會停下來：這樣的資料不在同一把尺上。
-沒有作答的題和人次拿掉，並說一聲。
+kits stops (`kits_error_data`) on duplicated person-waves or item ids, on scores that are not non-negative integers, and on scores with gaps.
+It also stops when the response combinations fall into groups with no common items between them: such data are not on one scale.
+Items and person-waves with no responses are removed, and kits tells you.
 
-沒有 visit_id（矩陣沒有列名、data.frame 沒有 `visit_id` 欄）時，照列的順序編號 1、2、3……，並說一聲。
+Without visit_id (a matrix without row names, a data.frame without a `visit_id` column), rows are numbered 1, 2, 3, … in order, and kits tells you.
 
-編號的欄（0.23.0 改名）：
+Id columns (renamed in 0.23.0):
 
-| 欄 | 意思 | 0.22.0 以前 |
+| Column | Meaning | Before 0.22.0 |
 |---|---|---|
-| `visit_id` | 一個孩子的一次施測（人次）；長格式裡同一個人次有很多列 | `person_id` |
-| `subj_id` | 孩子；每一波都一樣 | `pid` |
-| `pattern_id` | 作答組合（item pattern）：一個人次答了哪幾題 | `booklet_id` |
-| `raw`、`raw_max` | 原始分、這個作答組合的滿分 | `booklet_score`、`booklet_max` |
+| `visit_id` | One test session of one child (a person-wave); in long format, one person-wave has many rows | `person_id` |
+| `subj_id` | The child; the same at every wave | `pid` |
+| `pattern_id` | Response combination (item pattern): which items a person-wave answered | `booklet_id` |
+| `raw`, `raw_max` | Raw score, maximum score of this response combination | `booklet_score`, `booklet_max` |
 
-資料裡還是舊的欄名 `person_id`、`pid` 時，這一版照常認得，並說一聲（`kits_message_data`）；下一版拿掉。
+If the data still use the old names `person_id` or `pid`, this version still accepts them and tells you (`kits_message_data`); the next version removes this.
 
-人的資料用參數給：
+Child data come in through arguments:
 
-* `kits_subj(X, item, persons = persons)`：`persons` 有 `visit_id`，和 `subj_id`、`wave_m`、`age_m`、`sex`、`cohort` 中的幾欄，照 `visit_id` 接上。
-  `subj_id` 是孩子的編號，每一波都一樣。
-  其他的欄不留；要用時自己 `left_join()`。
-  之後常模的函數直接用：`kits_norm_screen(s)`、`kits_norms(s)`、`kits_norm_z(s, norm)`。
-* `kits_item_table(thr, norm, data = )`：`data` 是有 `age_m`、`wave_m` 的作答；分數至少 1 算通過，`age50` 欄是 50% 通過的月齡。
-  每題的通過不同時用 `step =`，例如反向的 0–4 題至少 3 分算通過：`step = c(cogD01 = 3)`（沒列的題用 1）。
-  每題實際的通過率對 θ̂（一組一條線，灰線是模型）：`plot(item, type = "observed", data = X, group = "wave")`。
-* `kits_dif(X, sex)`：每一列一個性別。
+* `kits_subj(X, item, persons = persons)`: `persons` has `visit_id` and some of `subj_id`, `wave_m`, `age_m`, `sex`, `cohort`, joined by `visit_id`.
+  `subj_id` is the child's id, the same at every wave.
+  Other columns are dropped; use `left_join()` yourself when you need them.
+  The norm functions then use the result directly: `kits_norm_screen(s)`, `kits_norms(s)`, `kits_norm_z(s, norm)`.
+* `kits_item_table(thr, norm, data = )`: `data` holds responses with `age_m` and `wave_m`. A score of at least 1 counts as a pass; the `age50` column is the age at which 50% pass.
+  When the pass differs by item, use `step =`. For example, a reversed 0–4 item that passes at 3 or more: `step = c(cogD01 = 3)` (items not listed use 1).
+  Observed pass rates of each item against θ̂ (one line per group, the grey line is the model): `plot(item, type = "observed", data = X, group = "wave")`.
+* `kits_dif(X, sex)`: one sex per row.
 
-也可以先把作答和孩子的資料放進一張表（選用）：
+You can also put the responses and the child data in one table first (optional):
 
 ```r
+library(dplyr)
 resp <- kitm03$responses |>
-  dplyr::filter(domain == "lan") |>
+  filter(domain == "lan") |>
   kits_resp()
-item <- kits_item(resp)              # 量尺叫 "lan M03"（領域和世代）
-s <- kits_subj(resp, item)           # 孩子的欄跟著來
+# the scale is called "lan M03" (domain and cohort)
+item <- kits_item(resp)
+# the child columns come along
+s <- kits_subj(resp, item)
 ```
 
-* `kits_resp()` 收長格式（一列一個作答，加上孩子的欄），或寬格式加上 `persons =`。
-* 一張表只放一個領域。
-* `kits_item_table(thr, norm, data = resp)`、`kits_dif(resp, by = "sex")`、`kits_itemfit(resp, item)` 也直接收它。
-* `print(resp)` 有各波的人數，`summary(resp)` 有各波的題本，`plot(resp)` 畫每一波答了哪些題。
+* `kits_resp()` takes long format (one row per response, plus the child columns), or wide format plus `persons =`.
+* One table holds one domain only.
+* `kits_item_table(thr, norm, data = resp)`, `kits_dif(resp, by = "sex")` and `kits_itemfit(resp, item)` also take it directly.
+* `print(resp)` shows the counts per wave, `summary(resp)` shows the booklet of each wave, and `plot(resp)` shows which items each wave answered.
 
-### 連結：`kits_linking()` 的兩種用法
+### Linking: two uses of `kits_linking()`
 
-| 用法 | `to` 是 | 用哪些點 | 說明頁的名字 |
+| Use | `to` is | Points used | Name on the help page |
 |---|---|---|---|
-| 世代連結 | 一個校準（`kits_item()`） | 共同題的所有步驟；`step = 1` 只用 milestone step | between two calibrations |
-| 接到 D | 錨題表（`item_id`、`tau`） | 每題錨題的通過步驟（預設 `step = 1`） | to anchors |
+| Cohort link | A calibration (`kits_item()`) | All steps of the common items; `step = 1` uses only the milestone step | between two calibrations |
+| Link to D | An anchor table (`item_id`, `tau`) | The pass step of each anchor item (default `step = 1`) | to anchors |
 
-連結誤差預設不算；要看時給 `n_boot`（例如 200；報告用 2000）。
-重抽的種子預設是 `seed = 1`，所以每次結果都一樣。
-同一個世代裡比孩子時，大家用同一條線，不需要連結誤差；跨世代比較或報告 D 的不確定性時才需要。
-`from` 可以是有名字的 list，一個領域一個校準；這時幾個領域共用一條線。
-沒有錨題的領域（例如社會情緒）也用這條線；印出來時會寫 `same line, no anchors: social`，`kits_info()` 也記下來。
-這些領域的 KIT 量尺分數是 D 的單位，不是 GSED 的 D。
+The link error is not computed by default.
+To get it, give `n_boot` (for example 200; 2000 for a report).
+The bootstrap seed defaults to `seed = 1`, so results are the same every time.
+Comparing children within one cohort needs no link error, because everyone uses the same line.
+You need it to compare across cohorts or to report the uncertainty on D.
+`from` can be a named list with one calibration per domain; the domains then share one line.
+Domains with no anchor items (for example social-emotional) also use this line.
+The printout says `same line, no anchors: social`, and `kits_info()` records it.
+The KIT scale scores of these domains are in D units, but they are not the GSED D.
 
-KIT 的錨題表在 `kits_anchors()`：29 題，`tau` 來自 dscore 的 key gsed2406（預設），`note` 記下 KIT 怎麼對題。
-`domain` 欄是錨題的領域（lan、motor、cog），從 GSED 的題號來。
-`kits_anchors("gsed2510")` 只有 8 題（2 題語言、6 題動作、沒有認知），D 的尺度也不同，所以會警告；兩個 key 的 D 不能互換。
-一條連結只用一個 key：兩個 key 疊在一起時，`kits_linking()` 會停下來；連結會記下用的 key。
+The KIT anchor table is `kits_anchors()`: 29 items.
+`tau` comes from the dscore key gsed2406 (the default), and `note` records how KIT matched each item.
+The `domain` column is the domain of the anchor item (lan, motor, cog), taken from the GSED item id.
+`kits_anchors("gsed2510")` has only 8 items (2 language, 6 motor, no cognitive), and its D scale differs, so it warns.
+D values from the two keys are not interchangeable.
+One link uses one key: `kits_linking()` stops when the two keys are mixed, and the link records the key it used.
 
-### 量尺：`scale` 和 `kits_convert()`
+### Scales: `scale` and `kits_convert()`
 
-每個校準定義一條量尺，標籤是 `scale`（例如 `"lan M03"`）。
-標籤會跟著結果走：`kits_subj()`、門檻表、`drift$fix` 都記得自己的量尺。
-連結記得兩端：`link$from_scale`、`link$to_scale`。
-`kits_convert()` 換量尺，用管線一行一條連結，照套用的順序寫：
+Each calibration defines a scale with the label `scale` (for example `"lan M03"`).
+The label travels with the results: `kits_subj()`, threshold tables and `drift$fix` all know their scale.
+A link knows both ends: `link$from_scale`, `link$to_scale`.
+`kits_convert()` changes the scale.
+Use the pipe with one link per line, in the order they apply:
 
 ```r
 s36 <- kits_subj(X36, item36, persons = persons) |>
@@ -301,206 +327,217 @@ s36 <- kits_subj(X36, item36, persons = persons) |>
   kits_convert(d_link)       # lan M03 -> D
 ```
 
-`kits_convert(s36, co, d_link)` 是同一件事寫成一次呼叫，結果相同。
-連結接錯、順序錯，會停下來（`kits_error_scale`）。
-每條連結都是一條直線：新的值 = intercept + slope × 舊的值（SE 乘上 slope）。
-intercept 是截距，slope 是斜率。
+`kits_convert(s36, co, d_link)` does the same in one call and gives the same result.
+A wrong link or a wrong order stops with `kits_error_scale`.
+Each link is a line: new value = intercept + slope × old value (the SE is multiplied by slope).
+intercept is the intercept, and slope is the slope.
 
-**kits 0.23.0 起不用 a、b 這兩個名字。**
-同樣的字母在不同的地方意思不同：
+**From kits 0.23.0, the names a and b are not used.**
+The same letters mean different things in different places:
 
-| 來源 | 截距 | 斜率 |
+| Source | Intercept | Slope |
 |---|---|---|
-| kits 0.22.0 以前、kit_five 的連結表 `02_link_table.csv` | `a` | `b` |
-| Kolen & Brennan、TAM、plink、equateIRT | B（或 b） | A（或 a） |
+| kits 0.22.0 and earlier, the kit_five link table `02_link_table.csv` | `a` | `b` |
+| Kolen & Brennan, TAM, plink, equateIRT | B (or b) | A (or a) |
 | kits 0.23.0 | `intercept` | `slope` |
 
-其他的名字：`a_error`、`b_error` 改叫 `intercept_error`、`slope_error`；`a0`、`b0` 改叫 `intercept0`、`slope0`；
-`draws` 的欄叫 `intercept`、`slope`；`ab_cov` 是 `vcov`（2 × 2 的矩陣）的對角線外的那一格。
-數字都不變。
-舊的程式寫 `link$a`、`link$b` 時會停下來，說新的名字（0.24.0 拿掉這個檢查）。
-`coef(link)` 給 `c(intercept = , slope = )`。
+Other names: `a_error` and `b_error` are now `intercept_error` and `slope_error`; `a0` and `b0` are now `intercept0` and `slope0`.
+The columns of `draws` are `intercept` and `slope`; `ab_cov` is the off-diagonal cell of `vcov` (a 2 × 2 matrix).
+The numbers do not change.
+Old code that uses `link$a` or `link$b` stops and gives the new names (0.24.0 removes this check).
+`coef(link)` gives `c(intercept = , slope = )`.
 
-### 疊表和 dplyr
+### Stacking tables and dplyr
 
-結果的表都是 data.frame（不是 tibble），dplyr 的動詞直接可以用。
-`filter()`、`mutate()`、`arrange()` 之後，類別和量尺留著，描述整張表的診斷和來源拿掉（和 `x[i, ]` 相同）。
-疊兩個 kits 的表用 `rbind()` 或 `purrr::list_rbind()`。
-兩個都會檢查量尺，也會把兩張表的紀錄（換算、原始分對照）合在一起。
-量尺不同時會停下來（`kits_error_scale`），所以先換算，再疊起來。
-`dplyr::bind_rows()` 只留第一張表的紀錄，所以疊有紀錄的 kits 表時會警告（`kits_warning_scale`）。
-和普通的 data.frame 疊在一起時，會警告（`kits_warning_scale`）。
-疊好的表，`summary()` 和 `kits_check()` 照樣能用：`kits_subj()` 的表會重算診斷，其他的表給一個註記。
+Result tables are data.frames (not tibbles), so dplyr verbs work directly.
+After `filter()`, `mutate()` or `arrange()`, the class and the scale stay; diagnostics and provenance that describe the whole table are dropped (the same as `x[i, ]`).
+To stack two kits tables, use `rbind()` or `purrr::list_rbind()`.
+Both check the scale and merge the records of the two tables (conversions, raw-score tables).
+Different scales stop with `kits_error_scale`, so convert first and then stack.
+`dplyr::bind_rows()` keeps only the records of the first table, so it warns when you stack kits tables that have records (`kits_warning_scale`).
+Stacking with a plain data.frame also warns (`kits_warning_scale`).
+`summary()` and `kits_check()` still work on stacked tables: `kits_subj()` tables get fresh diagnostics, and other tables get a note.
 
-### 印出來的表
+### Printed tables
 
-表格印小數點下 2 位；物件裡的數字沒有被捨入。
-超過 30 列的表只印前 10 列，最後一行說還有幾列。
-`print(x, n = 50)` 印更多列（校準也可以）；`as.data.frame(x)` 拿到全部的列。
-固定參數的題，印出來會標出來（SE 是 0）。
+Tables print 2 decimal places; the numbers in the object are not rounded.
+Tables with more than 30 rows print the first 10 rows, and the last line says how many rows remain.
+`print(x, n = 50)` prints more rows (calibrations too); `as.data.frame(x)` gives all rows.
+Items with fixed parameters are marked in the printout (their SE is 0).
 
-### 檢查：`summary()` 和 `kits_check()`
+### Checks: `summary()` and `kits_check()`
 
-每個結果都會檢查自己。
-印出來的最後一行是 `Checks: OK`，或有幾個警告、幾個註記。
-`summary(x)` 列出所有檢查。
-`kits_check(...)` 把好幾個結果的警告和註記放在同一張表；沒有診斷的物件也列成一列，不會停下來。
+Every result checks itself.
+The last printed line is `Checks: OK`, or the number of warnings and notes.
+`summary(x)` lists all checks.
+`kits_check(...)` puts the warnings and notes of several results in one table.
+Objects without diagnostics get a row too; they do not stop it.
 
-### 來源和隱私：`kits_info()`
+### Provenance and privacy: `kits_info()`
 
-每個結果記下呼叫、kits 版本、設定、資料的指紋（md5）。
-呼叫只記下名字；資料直接當值給時（例如用 `do.call()`），記成 `<data>`。
-沒有時間戳記，所以同樣的輸入給完全相同的物件。
-訊息和錯誤只給數目，不列出 person id；`options(kits.show_ids = TRUE)` 會列出來。
+Each result records the call, the kits version, the settings, and a fingerprint of the data (md5).
+The call records names only; data passed as values (for example with `do.call()`) are recorded as `<data>`.
+There is no timestamp, so the same input gives an identical object.
+Messages and errors give counts only and do not list person ids; `options(kits.show_ids = TRUE)` lists them.
 
-### 演算法和程式：`kits_algorithm()`、`algo_` 函數
+### Algorithms and code: `kits_algorithm()`, `algo_` functions
 
-`kits_algorithm(x)` 寫出結果背後的演算法，大約 30 行：
-步驟，一步一個公式；跑這些步驟的 `kits_` 和 `algo_` 函數，用 `|>` 接起來；2 到 4 篇文獻；去哪裡讀更多。
-給結果時，`This result` 一行是這個結果自己的數字和量尺，例如連結的線和「from -> to」。
-也可以給主題：`"cml"`、`"wle"`、`"link"`、`"norms"`、`"norm_screen"`、`"dif"`、`"drift"`、`"information"`。
+`kits_algorithm(x)` writes out the algorithm behind a result in about 30 lines:
+the steps, one formula per step; the `kits_` and `algo_` functions that run them, joined with `|>`; 2 to 4 references; and where to read more.
+When you give a result, the `This result` line shows its own numbers and scale, for example the line of a link and "from -> to".
+You can also give a topic: `"cml"`, `"wle"`, `"link"`, `"norms"`, `"norm_screen"`, `"dif"`, `"drift"`, `"information"`.
 
-`algo_` 是 12 個演算法函數：給數字、回數字，不記量尺、不檢查輸入；`kits_` 的函數呼叫它們。
+The `algo_` functions are 12 algorithm functions: numbers in, numbers out, no scale label, no input checks.
+The `kits_` functions call them.
 
-* 校準：`algo_pcm()`、`algo_esf()`、`algo_cml()`、`algo_thresholds()`；分數：`algo_jme()`。
-* 連結：`algo_screen()`、`algo_mean_sigma()`、`algo_link_error()`、`algo_line()`。
-* 常模：`algo_shash()`、`algo_shash_z()`；原始分的分佈：`algo_lw()`。
+* Calibration: `algo_pcm()`, `algo_esf()`, `algo_cml()`, `algo_thresholds()`; scores: `algo_jme()`.
+* Linking: `algo_screen()`, `algo_mean_sigma()`, `algo_link_error()`, `algo_line()`.
+* Norms: `algo_shash()`, `algo_shash_z()`; raw-score distribution: `algo_lw()`.
 
-分數還是叫 WLE。
-對 PCM，WLE 就是 Jeffreys 眾數估計 argmax log L + ½ log I（Warm, 1989; Firth, 1993; Magis, 2015），kits 用 RTMB 算。
-有兩個高點時取比較高的那一個；SE 是 1/√I(θ̂)。
+The scores are still called WLE.
+For the PCM, the WLE equals the Jeffreys modal estimate argmax log L + ½ log I (Warm, 1989; Firth, 1993; Magis, 2015); kits computes it with RTMB.
+When there are two peaks, kits takes the higher one; the SE is 1/√I(θ̂).
 
-`kits_algorithm()` 的最後一行指到兩個地方：
+The last line of `kits_algorithm()` points to two places:
 
-* 教學（`tutorial_algorithms/` 的六份：`01_calibration`、`02_scoring`、`03_linking`、`04_norms`、`05_checks`、`06_scale`）：
-  每個公式都有排好的樣子和可以複製的 LaTeX，寫論文的方法段用；管線貼到 R 就能重算。
-* 教學腳本和它的段落（`system.file("scripts", package = "kits")`：`cml.R`、`wle.R`、`link.R`、`norm_screen.R`、`norms.R`、`dif.R`、`drift.R`、`information.R`）。
-  它在示範資料上不用 kits 算一次（RTMB、base R、dplyr、tidyr、purrr），最後和 kits 的結果比。
-  第一段 `inputs` 換成自己的資料就能用。
+* Tutorials (six in `tutorial_algorithms/`: `01_calibration`, `02_scoring`, `03_linking`, `04_norms`, `05_checks`, `06_scale`):
+  each formula appears typeset and as LaTeX you can copy, for the methods section of a paper; paste the pipeline into R to recompute it.
+* Teaching scripts and their sections (`system.file("scripts", package = "kits")`: `cml.R`, `wle.R`, `link.R`, `norm_screen.R`, `norms.R`, `dif.R`, `drift.R`, `information.R`).
+  Each script computes the result once on the example data without kits (RTMB, base R, dplyr, tidyr, purrr), then compares it with the kits result.
+  Replace the first section, `inputs`, with your own data to use it.
 
 ```r
-kits_algorithm(item_y)                     # 校準：步驟、公式、文獻
-kits_algorithm(link)                       # 這條線和「from -> to」
-kits_algorithm(s)                          # 分數：WLE 和個人適配
-kits_algorithm("norms")                    # 給主題
-kits_stats(young) |> algo_cml() |> algo_thresholds()   # item_y 的門檻
+# calibration: steps, formulas, references
+kits_algorithm(item_y)
+# this line and "from -> to"
+kits_algorithm(link)
+# scores: WLE and person fit
+kits_algorithm(s)
+# give a topic
+kits_algorithm("norms")
+# thresholds of item_y
+kits_stats(young) |>
+  algo_cml() |>
+  algo_thresholds()
 system.file("scripts", "cml.R", package = "kits")
 ```
 
-校準也包著兩個 θ 的函數：`kits_information(item_y)`（測驗訊息）和 `kits_expected_score(item_y)`（期望原始分）。
-`kits_pcm_prob(item_y, theta)` 把它們一題一題拆開：類別機率 P(X = x | θ)、期望分數、變異數（題目訊息）；`kits_esf()` 是給定原始分 r 的另一面。
+A calibration also comes with two functions of θ: `kits_information(item_y)` (test information) and `kits_expected_score(item_y)` (expected raw score).
+`kits_pcm_prob(item_y, theta)` splits them item by item: category probabilities P(X = x | θ), expected score, and variance (item information).
+`kits_esf()` is the other side: it conditions on the raw score r.
 
-`kits_inter()`（交互作用模型）0.23.1 拿掉了：題目適配看 `kits_item()` 的條件 infit、outfit（`item$itemfit`、`kits_itemfit()`）；
-dexter 的交互作用模型在 `kitsPreview::kits_inter()`。
+`kits_inter()` (the interaction model) was removed in 0.23.1.
+For item fit, use the conditional infit and outfit of `kits_item()` (`item$itemfit`, `kits_itemfit()`).
+The dexter interaction model is in `kitsPreview::kits_inter()`.
 
-### 拿掉的函數和寫法（0.23.0、0.25.0）
+### Removed functions and usages (0.23.0, 0.25.0)
 
-0.22.0 停用的 11 個函數和幾個寫法，0.23.0 拿掉了；0.25.0 拿掉的在表的最後三列。
-0.18.0 以前的參數名字 `dataSrc`、`D` 也拿掉了：現在叫 `data`、`d`。
+0.23.0 removed the 11 functions and several usages deprecated in 0.22.0; the last three rows of the table were removed in 0.25.0.
+The argument names `dataSrc` and `D` from before 0.18.0 are also removed: they are now `data` and `d`.
 
-| 拿掉的寫法 | 現在的寫法 |
+| Removed usage | Current usage |
 |---|---|
-| `kits_age50(X, age_m, wave_m)` | `kits_item_table(thr, norm, data = )` 的 `age50` 欄 |
+| `kits_age50(X, age_m, wave_m)` | The `age50` column of `kits_item_table(thr, norm, data = )` |
 | `kits_mean_sigma(from, to, id)` | `points \|> kits_link_screen() \|> kits_link_line() \|> kits_link_error()` |
 | `kits_link_se(co, d_link, theta = x)` | `tibble(theta = x) \|> kits_convert(co, d_link, from = "lan M36")` |
 | `kits_link_screening(link, theta)` | `summary(link, theta = )$screening` |
 | `kits_wle_table(item)` | `kits_subj_table(item)` |
 | `kits_subj_table(item, X, wave_m)` | `kits_subj(X, item, persons) \|> kits_subj_table()` |
-| `kits_plot_cohort(自己做的表, scores)` | `plot(kits_vertical(s), type = "median")` |
-| `kits_plot_norms(自己疊的表, scores)` | `kits_norms(s, by = "sex") \|> plot(scores = s)` |
-| `kits_item_positions()`、`kits_ladder_marks()` | `kits_item_table(thr, norm, age_pass = , dif = , stems = )` |
+| `kits_plot_cohort(your own table, scores)` | `plot(kits_vertical(s), type = "median")` |
+| `kits_plot_norms(your own stacked table, scores)` | `kits_norms(s, by = "sex") \|> plot(scores = s)` |
+| `kits_item_positions()`, `kits_ladder_marks()` | `kits_item_table(thr, norm, age_pass = , dif = , stems = )` |
 | `kits_plot_growth(norm, items)` | `plot(kits_item_table(...))` |
 | `kits_plot_ladder(items, marks)` | `plot(kits_item_table(...), type = "ladder")` |
-| `s$z <- kits_norm_z(s, norm)` | `s <- s \|> kits_norm_z(norm)`（多 `z`、`pct` 兩欄；舊的寫法會停下來說清楚） |
+| `s$z <- kits_norm_z(s, norm)` | `s <- s \|> kits_norm_z(norm)` (adds two columns, `z` and `pct`; the old usage stops with a clear message) |
 | `plot(norm, d = s$theta, age_m = s$age_m)` | `plot(norm, scores = s)` |
-| `kits_item(dataSrc = X)`、`kits_norms(D = d, ...)` | `kits_item(data = X)`、`kits_norms(d = d, ...)` |
-| `kits_code(x)`、`kits_equations(x)`、`kits_rtmb_code(x)` | `kits_algorithm(x)`；可以複製的 LaTeX 在 `tutorial_algorithms/` |
-| `kits_lrtest(X, item, split = "raw")` | `kits_dif(X, "raw")`（印出 LR 檢定）（也可以照 `"wave"`、性別分組） |
-| `kits_age_pass(X, age_m, wave_m)` | `kits_item_table(thr, norm, data = )` 的 `age50` 欄 |
+| `kits_item(dataSrc = X)`, `kits_norms(D = d, ...)` | `kits_item(data = X)`, `kits_norms(d = d, ...)` |
+| `kits_code(x)`, `kits_equations(x)`, `kits_rtmb_code(x)` | `kits_algorithm(x)`; LaTeX you can copy is in `tutorial_algorithms/` |
+| `kits_lrtest(X, item, split = "raw")` | `kits_dif(X, "raw")` (prints the LR test; it can also group by `"wave"` or sex) |
+| `kits_age_pass(X, age_m, wave_m)` | The `age50` column of `kits_item_table(thr, norm, data = )` |
 
-`points` 是自己準備的點：一個 data.frame，有 `id`、`item`、`from`、`to` 四欄。
-點的量尺用 `kits_link_screen(points, from_scale = , to_scale = )` 給。
+`points` are points you prepare yourself: a data.frame with the four columns `id`, `item`, `from`, `to`.
+Give the scales of the points with `kits_link_screen(points, from_scale = , to_scale = )`.
 
-`kits_norms(s, ages)` 和 `kits_norm_z(s, norm)` 照第一個參數的類別（S3）分：給 `kits_subj()` 的結果時，月齡來自它的 `age_m` 欄。
-教學腳本 `norms.R` 裡，分數的變數照公式叫 `D`。
+`kits_norms(s, ages)` and `kits_norm_z(s, norm)` dispatch on the class (S3) of the first argument: given a `kits_subj()` result, the ages come from its `age_m` column.
+In the teaching script `norms.R`, the score variable is called `D`, as in the formulas.
 
-### 畫圖（0.22.0）
+### Plots (0.22.0)
 
-每個結果用 `plot()` 畫。
-`type =` 換一種圖，第一個是預設。
-`items =` 選要畫的題，給題號。
-新的圖有：校準的類別機率曲線和 Wright 圖、性別 DIF、題目適配、偏移、篩波次、作答表、題目表。
-照組的常模一組畫一格；給 `scores =` 時，每一格畫自己那一組的孩子。
-多的資料用名字給，例如 `plot(norm, scores = s)`、`plot(item, type = "wright", scores = s)`。
+Plot any result with `plot()`.
+`type =` picks another plot; the first one is the default.
+`items =` picks the items to plot, by item id.
+New plots: category probability curves and the Wright map of a calibration, sex DIF, item fit, drift, wave screen, the response table, and the item table.
+Norms by group draw one panel per group; with `scores =`, each panel shows the children of its own group.
+Extra data go in by name, for example `plot(norm, scores = s)`, `plot(item, type = "wright", scores = s)`.
 
-### R 內建的方法（0.22.0）
+### Standard R methods (0.22.0)
 
-R 使用者已經會的名字，不用記新的函數（`?kits_methods`）：
+You use names R users already know, not new functions (`?kits_methods`):
 
-* `confint()`：校準的門檻、連結的 intercept 和 slope（有重抽時用重抽的分位數）、DIF。
-* `coef(link)`：連結的 `c(intercept = , slope = )`，順序和 `lm()` 一樣。
-* `vcov()`：校準的步驟參數的共變異數矩陣。
-* `logLik()`、`nobs()`，所以也有 `AIC()`、`BIC()`：校準和常模；只比較同一份資料的配法。
-* `update()`：改一個設定重配，例如 `update(norm, degrees = c(4, 3, 2, 1))`。
-* `simulate(item, theta = )`：從校準的參數模擬作答。
+* `confint()`: thresholds of a calibration, the intercept and slope of a link (bootstrap quantiles when there is a bootstrap), DIF.
+* `coef(link)`: `c(intercept = , slope = )` of a link, in the same order as `lm()`.
+* `vcov()`: the covariance matrix of the step parameters of a calibration.
+* `logLik()`, `nobs()`, and so also `AIC()`, `BIC()`: calibrations and norms; compare only fits to the same data.
+* `update()`: refit with one setting changed, for example `update(norm, degrees = c(4, 3, 2, 1))`.
+* `simulate(item, theta = )`: simulate responses from the parameters of a calibration.
 
-步驟函數的說明合成三頁：`?kits_item_steps`（校準）、`?kits_link_steps`（連結）、`?kits_norm_steps`（常模）。
+The help for the step functions is on three pages: `?kits_item_steps` (calibration), `?kits_link_steps` (linking), `?kits_norm_steps` (norms).
 
-### 錯誤、警告、訊息
+### Errors, warnings, messages
 
-每個錯誤、警告、訊息都有類別，可以用類別接住，例如 `tryCatch(..., kits_error_scale = function(e) ...)`。
-類別的清單在 `?"kits-package"`。
+Every error, warning and message has a class, so you can catch it by class, for example `tryCatch(..., kits_error_scale = function(e) ...)`.
+The list of classes is in `?"kits-package"`.
 
-## 進階
+## Advanced
 
-### 性別 DIF：`kits_dif()`、`kits_dif_combine()`
+### Sex DIF: `kits_dif()`, `kits_dif_combine()`
 
-方法和 dexter 的 `DIF()` 相同（Bechger & Maris, 2015），但不用 dexter：男女各自用 kits 的 CML 校準，再比較相對的題目參數。
-`ref = "boy"` 時，正的有利女孩。
-`group` 也可以是 `"raw"`（Andersen 的中位數分組）、`"wave"` 或欄名：`print(d)` 印出步驟在各組相同的 LR 檢定，`attr(d, "diff")` 是每一步的 Wald z，`plot(d, type = "steps")` 畫出來。
-`kits_dif_combine(d1, d2)` 合併兩個世代；世代的名字用 `cohorts` 給，沒給時用參數的名字。
-`DIF` 欄給成長曲線和階梯的圖上色：沒有灰色、有利女孩橘色、有利男孩藍色、不一致黑色。
+The method is the same as dexter's `DIF()` (Bechger & Maris, 2015), but it does not use dexter: kits calibrates boys and girls separately with CML, then compares the relative item parameters.
+With `ref = "boy"`, positive values favour girls.
+`group` can also be `"raw"` (Andersen's median split), `"wave"` or a column name: `print(d)` prints the LR test that the steps are equal across groups, `attr(d, "diff")` holds the Wald z of each step, and `plot(d, type = "steps")` plots them.
+`kits_dif_combine(d1, d2)` combines two cohorts; give the cohort names with `cohorts`, or the argument names are used.
+The `DIF` column colours the growth-curve and ladder plots: none is grey, favours girls is orange, favours boys is blue, inconsistent is black.
 
-### 量尺的性質（Kolen & Brennan, 2014）
+### Scale properties (Kolen & Brennan, 2014)
 
-這一批方法來自 Kolen 和 Brennan（2014）的 *Test Equating, Scaling, and Linking*（第 3 版）。
-例子和頁碼在進階篇第 10 節。
+These methods come from Kolen and Brennan (2014), *Test Equating, Scaling, and Linking* (3rd ed.).
+Examples and page numbers are in section 10 of the advanced vignette.
 
-* **每個 θ 的連結誤差**：`n_boot > 0` 的連結留下重抽的線。
-  每條連結都有重抽時，`kits_convert()` 加上 `se_link` 和 `se_total`；有一條沒有時，不加欄。
-  選定的 θ 也這樣算：`tibble(theta = x) |> kits_convert(co, d_link, from = "lan M36")`。
-  一串連結的重抽是獨立的，用動差直接算。
-* **斜率和 1 比**：PCM 的連結只需要平移；kits 保留 mean/sigma 的自由斜率，斜率和 1 差太多時有註記。
-* **接到 D 的用語**：用錨題接到 D 是校準（量尺對齊），不是等化；寫方法段時照這個用語（進階篇第 10.3 節）。
-* **垂直量尺**：`kits_vertical(s)` 每個世代 × 波次一列：平均、SD、中位數、P25、P75、扣掉測量誤差的 `sd_true`、成長、效果量、`p_sup`。
-  `plot(v)` 畫平均 ± SD，`plot(v, type = "median")` 畫中位數和 P25 到 P75。
-  好幾個領域時，用 `list_rbind(names_to = "domain")` 疊起來，一個領域畫一格。
-  0 分或滿分很多的波次，`sd_true` 要當成下限來讀。
-* **精準度**：`kits_precision(item, forms)` 看每個題本在量尺的每個位置量得多準（偏誤、SD、RMSE）；原始分的分佈用 Lord-Wingersky 遞迴。
-* **原始分對照**：`kits_subj_table(item)` 的 θ 代進另一組題的 `kits_expected_score(item, items = )`；PCM 的原始分是充分統計量，原始分 → θ 的表就是計分（§6.4）。
-* **世代連結的獨立檢查**：`kits_link_check()` 用同齡的兩群和合併校準（concurrent CML），各估一次同一條線，再比較。
-  同齡線的收斂和 `kits_item()` 一樣看梯度和 Hessian。
-  兩個世代的 person id 重複時，用 `persons_from`、`persons_to`，一個世代一張表。
-* **篩點的規則**：`kits_linking()` 的 `spread`（`"sd"`、`"mad"`、`"se"`）和 `unit`（`"step"`、`"item"`）。
-  `summary(link, theta = )` 看篩點把換算值移動多少。
-  `"se"` 只適合小樣本：KIT 的 `thr_se` 很小，篩掉的點會太多。
-* **反應機率**：`coef(item, rp = 0.8)` 給 RP80 的門檻；`kits_item_table(..., rp = 0.8)` 給 80% 的孩子通過的月齡（`age80`）；接到 D 一直用 RP50。
-  完全分離的題（小的孩子都沒通過、大的都通過）列在題目表的診斷裡，月齡只知道在 `age_last_fail` 和 `age_first_pass` 之間。
-* **品質管制**：作答組合太小、共同題比例太低、錨題集中在一個領域、兩個世代同齡的結果不一致時，都有註記。
-  新波次的檢查表在 `?kits_check` 和進階篇第 10.10 節。
+* **Link error at each θ**: a link with `n_boot > 0` keeps its bootstrap lines.
+  When every link has a bootstrap, `kits_convert()` adds `se_link` and `se_total`; when one link has none, it adds no columns.
+  Chosen θ values work the same way: `tibble(theta = x) |> kits_convert(co, d_link, from = "lan M36")`.
+  The bootstraps of a chain of links are independent, so the moments are computed directly.
+* **Slope versus 1**: a PCM link needs only a shift; kits keeps the free slope of mean/sigma and adds a note when the slope is far from 1.
+* **Wording for the link to D**: linking to D with anchor items is calibration (aligning scales), not equating; use this wording in the methods section (advanced vignette, section 10.3).
+* **Vertical scale**: `kits_vertical(s)` gives one row per cohort × wave: mean, SD, median, P25, P75, `sd_true` (measurement error removed), growth, effect size, `p_sup`.
+  `plot(v)` draws mean ± SD, and `plot(v, type = "median")` draws the median with P25 to P75.
+  For several domains, stack them with `list_rbind(names_to = "domain")`; each domain gets one panel.
+  In waves with many zero or perfect scores, read `sd_true` as a lower bound.
+* **Precision**: `kits_precision(item, forms)` shows how precisely each booklet measures at each point of the scale (bias, SD, RMSE); the raw-score distribution uses the Lord-Wingersky recursion.
+* **Raw-score concordance**: put the θ of `kits_subj_table(item)` into `kits_expected_score(item, items = )` for another item set. In the PCM the raw score is a sufficient statistic, so the raw score → θ table is the scoring (§6.4).
+* **Independent check of the cohort link**: `kits_link_check()` estimates the same line twice, once from two same-age groups and once from a concurrent calibration (concurrent CML), and compares them.
+  Convergence of the same-age line is checked like `kits_item()`: by the gradient and the Hessian.
+  When person ids repeat across the two cohorts, use `persons_from` and `persons_to`, one table per cohort.
+* **Screening rules**: `spread` (`"sd"`, `"mad"`, `"se"`) and `unit` (`"step"`, `"item"`) of `kits_linking()`.
+  `summary(link, theta = )` shows how much the screen moves the converted values.
+  `"se"` suits small samples only: KIT's `thr_se` is very small, so too many points are dropped.
+* **Response probability**: `coef(item, rp = 0.8)` gives RP80 thresholds; `kits_item_table(..., rp = 0.8)` gives the age at which 80% of children pass (`age80`); the link to D always uses RP50.
+  Items with complete separation (no young child passes, every older child passes) are listed in the diagnostics of the item table; their age is known only to lie between `age_last_fail` and `age_first_pass`.
+* **Quality control**: kits adds a note when a response combination is too small, the share of common items is too low, the anchor items sit in one domain, or two cohorts disagree at the same age.
+  The checklist for a new wave is in `?kits_check` and section 10.10 of the advanced vignette.
 
-`kits_vertical()`、`kits_link_check()` 沒有 `kits_algorithm()`；`kits_precision()` 的是 `"information"`。
+`kits_vertical()` and `kits_link_check()` have no `kits_algorithm()` topic; the topic for `kits_precision()` is `"information"`.
 
-### 和 kitsPreview 的數字
+### Numbers compared with kitsPreview
 
-姊妹套件 kitsPreview 用 dexter 和 cNORM 算同樣的結果，用來驗證；新手不需要它。
-kits 的 PCM 就是 dexter 的 ENORM（分數 0..m）。
-同樣的模擬資料（套件的測試）：
+The sister package kitsPreview computes the same results with dexter and cNORM, for validation; beginners do not need it.
+The kits PCM is dexter's ENORM (scores 0..m).
+On the same simulated data (the package tests):
 
-* β、門檻、θ：差距在 1e-6 以內；β 和門檻的 SE 也是。
-* θ 的 SE：kits 0.25.0 起用 1/√I，dexter 用 Warm 的式子，所以 kits 的稍小（中間的分數約小 0.2%，0 分和滿分約小 20%）。
-* infit、outfit（kits 的 `type = "wle"`；kitsPreview 只有這一種）：1e-5 以內。
-* 連結、篩波次、月齡範圍：完全相同。
-* 常模的 P 欄：1e-4 以內。
-* 性別 DIF：`dif` 在 1e-6 以內；`kits_dif_combine()` 的判斷完全相同。
-  整體檢定在每題都留著時相同；有題目被拿掉時，kits 的檢定不受原點影響，和 dexter 的 `DIF()` 不同。
+* β, thresholds, θ: within 1e-6; so are the SEs of β and the thresholds.
+* SE of θ: from kits 0.25.0, kits uses 1/√I and dexter uses Warm's formula, so the kits SE is slightly smaller (about 0.2% smaller for middle scores, about 20% smaller for zero and perfect scores).
+* infit, outfit (kits `type = "wle"`; kitsPreview has only this type): within 1e-5.
+* Links, wave screening, age range: identical.
+* The P columns of the norms: within 1e-4.
+* Sex DIF: `dif` within 1e-6; the decisions of `kits_dif_combine()` are identical.
+  The overall test is the same when every item is kept; when items are removed, the kits test does not depend on the origin, unlike dexter's `DIF()`.

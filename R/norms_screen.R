@@ -21,7 +21,7 @@
 #' @param ... Not used: an argument the function does not have stops with an error (class
 #'   `kits_error_input`).
 #' @examples
-#' D <- c(10, 10, 10, 10, 12, 15,  20, 22, 25, 30, 31, 33)
+#' D <- c(10, 10, 10, 10, 12, 15, 20, 22, 25, 30, 31, 33)
 #' wave_m <- rep(c(6, 12), each = 6)
 #' screen <- kits_norm_screen(D, wave_m)
 #' screen
@@ -88,7 +88,9 @@ floor_shares <- function(scores) {
 #' @param ... Not used.
 #' @return `x` (invisibly).
 #' @examples
-#' kits_norm_screen(c(10, 10, 10, 10, 12, 15, 20, 22, 25, 30, 31, 33), rep(c(6, 12), each = 6))
+#' D <- c(10, 10, 10, 10, 12, 15, 20, 22, 25, 30, 31, 33)
+#' wave_m <- rep(c(6, 12), each = 6)
+#' kits_norm_screen(D, wave_m)
 #' @export
 print.kits_norm_screen <- function(x, digits = 2, ...) {
   need_digits(digits)
@@ -118,13 +120,17 @@ print.kits_norm_screen <- function(x, digits = 2, ...) {
 #' set.seed(1)
 #' age <- c(rnorm(200, 12, 0.6), 7, 8, rnorm(200, 24, 0.6))
 #' wave_m <- c(rep(12, 202), rep(24, 200))
-#' range(kits_norm_ages(age, wave_m))
+#' kits_norm_ages(age, wave_m) |>
+#'   range()
 #'
 #' # The same from a kits_subj with age_m and wave_m columns
 #' X <- kits_sim(rnorm(402), list(a1 = c(-1, 0), a2 = 0.5, a3 = -0.5), seed = 1)
-#' persons <- data.frame(visit_id = rownames(X), age_m = age, wave_m = wave_m)
-#' s <- kits_subj(X, kits_item(X), persons = persons)
-#' range(kits_norm_ages(s))
+#' library(dplyr)
+#' persons <- tibble(visit_id = rownames(X), age_m = age, wave_m = wave_m)
+#' item <- kits_item(X)
+#' s <- kits_subj(X, item, persons = persons)
+#' kits_norm_ages(s) |>
+#'   range()
 #' @export
 kits_norm_ages <- function(age_m, wave_m, probs = c(0.01, 0.99), by = 0.5) {
   if (inherits(age_m, "kits_subj")) {

@@ -108,6 +108,7 @@ Details: \code{kits_algorithm("cml")} and tutorial_algorithms/01_calibration.htm
 the models tutorial (tutorial_models/kits_models.html), sections 2, 3 and 5.
 }
 \examples{
+library(dplyr)
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 X <- kits_sim(seq(-3, 3, length.out = 400), betas, seed = 1)
 item <- kits_item(X, scale = "lan M03")
@@ -125,16 +126,26 @@ print(item_new, n = 8)
 # fixed, step 2 is estimated; the thresholds of a3 change) and a5 is new.
 betas_1 <- c(betas, list(a6 = c(-1, 1), a7 = 1))
 X_1 <- kits_sim(seq(-3, 3, length.out = 400), betas_1, seed = 1)
-bank <- coef(kits_item(X_1, scale = "lan M03"))[c("item_id", "item_score", "beta", "beta_se")]
-betas_2 <- c(betas_1[c("a1", "a4", "a6")],
-             list(a2 = c(1, 2), a7 = 1, a3 = c(0.5, 2), a5 = c(1, 2)))
+bank <- kits_item(X_1, scale = "lan M03") |>
+  coef() |>
+  select(item_id, item_score, beta, beta_se)
+betas_2 <- c(
+  betas_1[c("a1", "a4", "a6")],
+  list(a2 = c(1, 2), a7 = 1, a3 = c(0.5, 2), a5 = c(1, 2))
+)
 X_2 <- kits_sim(seq(-1, 5, length.out = 600), betas_2, prefix = "m", seed = 3)
-drift <- kits_drift(X_2, bank)   # stop here when too many common items drift
-moved <- drift$items$item_id[drift$items$drift \%in\% TRUE]
+# Stop here when too many common items drift
+drift <- kits_drift(X_2, bank)
+moved <- drift$items |>
+  filter(drift \%in\% TRUE) |>
+  pull(item_id)
 colnames(X_2)[colnames(X_2) \%in\% moved] <- paste0(moved, "_w2")
 item_2 <- kits_item(X_2, fixed_params = drift$fix)
-added <- dplyr::anti_join(coef(item_2), bank, by = c("item_id", "item_score"))
-bank <- rbind(bank, added[names(bank)])
+added <- coef(item_2) |>
+  anti_join(bank, by = c("item_id", "item_score")) |>
+  select(item_id, item_score, beta, beta_se)
+bank <- bank |>
+  bind_rows(added)
 bank
 
 # Thresholds at RP80: the theta at which P(X >= k) = .8

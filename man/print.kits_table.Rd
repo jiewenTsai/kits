@@ -49,12 +49,16 @@ class \code{kits_warning_scale}; \code{summary()} and \code{\link[=kits_check]{k
 Details: \code{vignette("kits-flow", package = "kits")}, section 4.
 }
 \examples{
+library(dplyr)
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
 item <- kits_item(X)
-coef(item)
-print(coef(item), digits = 4)
-coef(item)$thr[1]
+steps <- coef(item)
+steps
+print(steps, digits = 4)
+steps |>
+  pull(thr) |>
+  first()
 
 # A long table prints its first rows
 s <- kits_subj(X, item)
@@ -62,10 +66,14 @@ s
 print(s, n = 3)
 
 # rbind() keeps the scale when the scales match
-nrow(rbind(s[1:5, ], s[6:10, ]))
+s_first <- s |>
+  slice(1:5)
+s_next <- s |>
+  slice(6:10)
+rbind(s_first, s_next) |>
+  nrow()
 
 # dplyr verbs keep the class and the scale
-library(dplyr)
 s |>
   filter(flag == "ok") |>
   attr("scale")

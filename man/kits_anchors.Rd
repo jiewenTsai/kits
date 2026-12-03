@@ -23,13 +23,16 @@ item in a key of the dscore package (van Buuren et al., 2025). Give the table to
 Details: \code{vignette("kits-flow", package = "kits")}, section 3.
 }
 \examples{
-head(kits_anchors())
+library(dplyr)
+anchors <- kits_anchors()
+anchors |>
+  head()
 
 # A link to D from a simulated calibration whose items carry KIT item ids
-anchors <- kits_anchors()
-ids <- anchors$item_id[1:8]
-betas <- as.list((anchors$tau[1:8] - 55) / 10)
-names(betas) <- ids
+tau <- anchors |>
+  slice(1:8) |>
+  pull(tau, name = item_id)
+betas <- as.list((tau - 55) / 10)
 X <- kits_sim(rnorm(600, 0, 1.5), betas, seed = 1)
 item <- kits_item(X, scale = "sim M03")
 kits_linking(item, anchors)

@@ -55,29 +55,38 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #'
 #'   Pass it to [kits_norm_z()] for same-age z-scores.
 #' @examples
+#' library(dplyr)
 #' set.seed(1)
 #' age <- runif(600, 3, 36)
 #' D <- 20 + 15 * log(age) + rnorm(600, 0, 3)
 #' norm <- kits_norms(D, age, ages = seq(3, 36, by = 3), degrees = c(3, 2, 1, 1))
-#' library(dplyr)
 #' norm |>
 #'   select(age_m, P10, P50, P90)
 #'
 #' # The same norm in three steps
 #' norm_data <- kits_norm_data(D, age, ages = seq(3, 36, by = 3))
 #' fit <- kits_norm_fit(norm_data, degrees = c(3, 2, 1, 1))
-#' all.equal(kits_norm_table(fit)$P50, norm$P50)
+#' kits_norm_table(fit) |>
+#'   pull(P50) |>
+#'   all.equal(pull(norm, P50))
+#'
 #' # The children binned: no single child in the plot
-#' p <- plot(norm, scores = data.frame(theta = D, age_m = age))
+#' scores <- tibble(theta = D, age_m = age)
+#' p <- plot(norm, scores = scores)
 #' if (interactive()) p
 #'
 #' # One norm per sex: one table, the group column first
 #' sex <- rep(c("boy", "girl"), 300)
-#' by_sex <- kits_norms(D, age, ages = seq(3, 36, by = 3), degrees = c(3, 2, 1, 1),
-#'                      by = data.frame(sex = sex))
+#' by_sex <- kits_norms(
+#'   D,
+#'   age,
+#'   ages = seq(3, 36, by = 3),
+#'   degrees = c(3, 2, 1, 1),
+#'   by = tibble(sex = sex)
+#' )
 #' by_sex |>
 #'   select(sex, age_m, P50)
-#' kits_norm_z(c(50, 60), age_m = c(12, 24), by_sex, by = data.frame(sex = c("boy", "girl")))
+#' kits_norm_z(c(50, 60), age_m = c(12, 24), by_sex, by = tibble(sex = c("boy", "girl")))
 #' @export
 kits_norms <- function(d, ...) UseMethod("kits_norms")
 
@@ -480,8 +489,17 @@ print.kits_norms <- function(x, digits = 2, n = NULL, ...) {
 #' @param ... Not used.
 #' @return A plotly plot.
 #' @examples
-#' norm <- data.frame(age_m = c(6, 12, 18), mu = c(40, 55, 62), sigma = 5, epsilon = 0, delta = 1,
-#'                    P3 = c(31, 46, 53), P50 = c(40, 55, 62), P97 = c(49, 64, 71))
+#' library(dplyr)
+#' norm <- data.frame(
+#'   age_m = c(6, 12, 18),
+#'   mu = c(40, 55, 62),
+#'   sigma = 5,
+#'   epsilon = 0,
+#'   delta = 1,
+#'   P3 = c(31, 46, 53),
+#'   P50 = c(40, 55, 62),
+#'   P97 = c(49, 64, 71)
+#' )
 #' class(norm) <- c("kits_norms", "kits_table", "data.frame")
 #' p <- plot(norm, pct = c(3, 50, 97))
 #' if (interactive()) p
@@ -490,8 +508,8 @@ print.kits_norms <- function(x, digits = 2, n = NULL, ...) {
 #' set.seed(1)
 #' age <- runif(1200, 3, 24)
 #' sex <- rep(c("boy", "girl"), 600)
-#' D <- 20 + 15 * log(age) + ifelse(sex == "girl", 1, 0) + rnorm(1200, 0, 3)
-#' by_sex <- kits_norms(D, age, ages = 3:24, degrees = c(3, 2, 1, 1), by = data.frame(sex = sex))
+#' D <- 20 + 15 * log(age) + as.integer(sex == "girl") + rnorm(1200, 0, 3)
+#' by_sex <- kits_norms(D, age, ages = 3:24, degrees = c(3, 2, 1, 1), by = tibble(sex = sex))
 #' p <- plot(by_sex)
 #' if (interactive()) p
 #' @export

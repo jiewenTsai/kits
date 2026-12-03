@@ -111,7 +111,8 @@ test_that("Components 裡 algo_ 的每一行照印的樣子跑得動（一個主
   sim <- list(
     X = X03, X_new = X36, sex = sex, item = item03, theta = c(-1, 0, 1), beta = betas$a3,
     betas = betas[1:5], from = item36, to = item03, link = co, D = s36$theta, age_m = 3 + 33 * runif(400),
-    thr_new = co$points$from, thr_ref = co$points$to, item_id = co$points$item
+    thr_new = co$points$from, thr_ref = co$points$to, item_id = co$points$item,
+    pluck = purrr::pluck   # the printed code uses library(purrr)
   )
   for (t in names(kits:::ALGO_TOPICS)) {
     env <- list2env(sim, parent = environment())

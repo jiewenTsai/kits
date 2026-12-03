@@ -37,7 +37,8 @@
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 #' X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
 #' item <- kits_item(X)
-#' head(kits_subj(X, item))
+#' kits_subj(X, item) |>
+#'   head()
 #'
 #' # Add the person information: the norm functions then take the result directly
 #' library(dplyr)
@@ -52,7 +53,8 @@
 #'   filter(domain == "lan", wave_m <= 6) |>
 #'   kits_resp()
 #' item_resp <- kits_item(resp, scale = "lan M03")
-#' head(kits_subj(resp, item_resp))
+#' kits_subj(resp, item_resp) |>
+#'   head()
 #'
 #' # dplyr verbs keep the scale of the scores
 #' s |>

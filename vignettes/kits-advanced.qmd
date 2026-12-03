@@ -45,21 +45,34 @@ M03 另外有動作 6 題，用來一起接到 D。
 
 ```{r}
 set.seed(11)
-betas <- lapply(seq(-3, 5, length.out = 14), function(b) b + c(-0.6, 0.6))
-names(betas) <- sprintf("lan%02d", 1:14)
-persons <- tibble(cohort = rep(c("M03", "M36"), c(900, 600)),
-                  wave_m = rep(c(6, 12, 24, 36, 48), each = 300)) |>
+betas <- seq(-3, 5, length.out = 14) |>
+  map(\(b) b + c(-0.6, 0.6)) |>
+  set_names(sprintf("lan%02d", 1:14))
+persons <- tibble(
+  cohort = rep(c("M03", "M36"), c(900, 600)),
+  wave_m = rep(c(6, 12, 24, 36, 48), each = 300)
+) |>
   mutate(visit_id = sprintf("%s_%04d", cohort, row_number()), .by = cohort) |>
-  mutate(age_m = wave_m + runif(n(), -1, 1),
-         sex = sample(c("boy", "girl"), n(), replace = TRUE))
-theta <- 2 * log(persons$age_m / 12) + rnorm(nrow(persons), 0, 0.9)
-m03 <- persons$cohort == "M03"
-X03 <- kits_sim(theta[m03], betas[1:8], prefix = "M03_")
-X36 <- kits_sim(theta[!m03], betas[5:12], prefix = "M36_")
+  mutate(
+    age_m = wave_m + runif(n(), -1, 1),
+    sex = sample(c("boy", "girl"), n(), replace = TRUE)
+  )
+truth <- persons |>
+  mutate(theta = 2 * log(age_m / 12) + rnorm(n(), 0, 0.9))
+theta03 <- truth |>
+  filter(cohort == "M03") |>
+  pull(theta)
+theta36 <- truth |>
+  filter(cohort == "M36") |>
+  pull(theta)
+X03 <- kits_sim(theta03, betas[1:8], prefix = "M03_")
+X36 <- kits_sim(theta36, betas[5:12], prefix = "M36_")
 X03[sample(nrow(X03), 12), "lan08"] <- NA
-motor_betas <- as.list(seq(-2.5, 2.5, length.out = 6))
-names(motor_betas) <- sprintf("mot%02d", 1:6)
-Xm03 <- kits_sim(theta[m03] + rnorm(sum(m03), 0, 0.5), motor_betas, prefix = "M03_")
+motor_betas <- seq(-2.5, 2.5, length.out = 6) |>
+  as.list() |>
+  set_names(sprintf("mot%02d", 1:6))
+theta_motor <- theta03 + rnorm(length(theta03), 0, 0.5)
+Xm03 <- kits_sim(theta_motor, motor_betas, prefix = "M03_")
 
 # 1 校準
 item03 <- kits_item(X03, scale = "lan M03")
@@ -70,10 +83,16 @@ itemm03 <- kits_item(Xm03, scale = "motor M03")
 co <- kits_linking(item36, item03)
 
 # 3 接到 D
-pass <- function(item) filter(coef(item), item_score == 1)
-milestone <- bind_rows(as.data.frame(pass(item03)), as.data.frame(pass(itemm03)))
-anchors <- tibble(item_id = c("lan01", "lan02", "lan03", "lan06", "lan07", "mot01", "mot03", "mot05")) |>
-  left_join(select(milestone, item_id, thr), by = "item_id") |>
+thr_all <- list(item03, itemm03) |>
+  map(coef) |>
+  map(as.data.frame) |>
+  list_rbind()
+milestone <- thr_all |>
+  filter(item_score == 1) |>
+  select(item_id, thr)
+anchor_ids <- c("lan01", "lan02", "lan03", "lan06", "lan07", "mot01", "mot03", "mot05")
+anchors <- tibble(item_id = anchor_ids) |>
+  left_join(milestone, by = "item_id") |>
   mutate(tau = 60 + 7 * thr + rnorm(n(), 0, 1.5)) |>
   select(item_id, tau)
 d_link <- kits_linking(list(lan = item03, motor = itemm03), anchors)
@@ -87,8 +106,11 @@ s36 <- kits_subj(X36, item36, persons = persons) |>
 lan <- rbind(s03, s36)
 
 # 5 常模
-use <- filter(lan, kits_norm_screen(lan)$normed)
-norm <- kits_norms(use, degrees = c(3, 2, 1, 1))
+screen <- kits_norm_screen(lan)
+use <- lan |>
+  filter(screen$normed)
+norm <- use |>
+  kits_norms(degrees = c(3, 2, 1, 1))
 ```
 
 
@@ -104,7 +126,9 @@ norm <- kits_norms(use, degrees = c(3, 2, 1, 1))
 `kits_item_table()` 收這種表（`visit_id`、`age_m`、`wave_m`，其他欄是題），也收 `kits_resp()`（入門篇第 0 節）。
 
 ```{r}
-answers <- bind_rows(as_tibble(X03, rownames = "visit_id"), as_tibble(X36, rownames = "visit_id"))
+answers <- list(X03, X36) |>
+  map(\(X) as_tibble(X, rownames = "visit_id")) |>
+  list_rbind()
 X_all <- persons |>
   select(visit_id, age_m, wave_m) |>
   left_join(answers, by = "visit_id")
@@ -118,22 +142,27 @@ X_all <- persons |>
 
 上面的資料沒有性別差異。
 為了示範，另外模擬一份有性別差異的作答：同樣的題、同樣的能力，男孩一份、女孩一份。
-女孩的步驟參數加上 `shift`：負的對女孩容易，正的對女孩難。
+女孩的步驟參數加上 `shift`（沒列的題加 0）：負的對女孩容易，正的對女孩難。
 lan06 在 M03 對女孩容易，在 M36 對女孩難。
 
 ```{r}
-shift_betas <- function(b, shift) {
-  b[names(shift)] <- map2(b[names(shift)], shift, `+`)
-  b
-}
-girl03 <- shift_betas(betas[1:8], c(lan03 = -1, lan06 = -0.8, lan07 = 1))
-girl36 <- shift_betas(betas[5:12], c(lan06 = 0.8, lan07 = 0.8, lan09 = -0.8, lan10 = 0.8, lan11 = -0.8))
-Xs03 <- rbind(kits_sim(theta[m03], betas[1:8], prefix = "boy03_"),
-              kits_sim(theta[m03], girl03, prefix = "girl03_"))
-Xs36 <- rbind(kits_sim(theta[!m03], betas[5:12], prefix = "boy36_"),
-              kits_sim(theta[!m03], girl36, prefix = "girl36_"))
-sex03 <- rep(c("boy", "girl"), each = sum(m03))
-sex36 <- rep(c("boy", "girl"), each = sum(!m03))
+shift03 <- c(lan03 = -1, lan06 = -0.8, lan07 = 1)
+shift36 <- c(lan06 = 0.8, lan07 = 0.8, lan09 = -0.8, lan10 = 0.8, lan11 = -0.8)
+betas_girl03 <- betas[1:8] |>
+  imap(\(b, id) b + coalesce(unname(shift03[id]), 0))
+betas_girl36 <- betas[5:12] |>
+  imap(\(b, id) b + coalesce(unname(shift36[id]), 0))
+```
+
+```{r}
+boy03 <- kits_sim(theta03, betas[1:8], prefix = "boy03_")
+girl03 <- kits_sim(theta03, betas_girl03, prefix = "girl03_")
+boy36 <- kits_sim(theta36, betas[5:12], prefix = "boy36_")
+girl36 <- kits_sim(theta36, betas_girl36, prefix = "girl36_")
+Xs03 <- rbind(boy03, girl03)
+Xs36 <- rbind(boy36, girl36)
+sex03 <- rep(c("boy", "girl"), each = nrow(boy03))
+sex36 <- rep(c("boy", "girl"), each = nrow(boy36))
 ```
 
 `kits_dif()` 在一個世代裡比較男孩和女孩的題目參數（以這個領域的總分為條件）。
@@ -208,7 +237,8 @@ thr36 <- coef(item36) |>
   kits_convert(co) |>
   kits_convert(d_link)
 stems <- tibble(item_id = names(betas), stem = paste("Example item", names(betas)))
-norm <- mutate(norm, domain = "lan")
+norm <- norm |>
+  mutate(domain = "lan")
 item_tab <- kits_item_table(list(thr03, thr36), norm, data = X_all, dif = dif, stems = stems)
 item_tab |>
   select(item_id, D, age50, age_reach, x, DIF) |>
@@ -297,13 +327,20 @@ use |>
 
 ```{r}
 new <- tibble(cohort = "M36", wave_m = rep(c(60, 72), each = 300)) |>
-  mutate(visit_id = sprintf("M36new_%04d", row_number()),
-         age_m = wave_m + runif(n(), -1, 1),
-         sex = sample(c("boy", "girl"), n(), replace = TRUE))
+  mutate(
+    visit_id = sprintf("M36new_%04d", row_number()),
+    age_m = wave_m + runif(n(), -1, 1),
+    sex = sample(c("boy", "girl"), n(), replace = TRUE)
+  )
+new_betas <- betas[5:14] |>
+  modify_at("lan10", \(b) b - 1.2)
+```
 
-new_betas <- betas[5:14]
-new_betas$lan10 <- new_betas$lan10 - 1.2
-X_new <- kits_sim(2 * log(new$age_m / 12) + rnorm(600, 0, 0.9), new_betas, prefix = "M36new_")
+```{r}
+X_new <- new |>
+  mutate(theta = 2 * log(age_m / 12) + rnorm(n(), 0, 0.9)) |>
+  pull(theta) |>
+  kits_sim(new_betas, prefix = "M36new_")
 ```
 
 幾波一起進來時，疊成一個矩陣。
@@ -399,8 +436,10 @@ s_new |>
 ```{r}
 lan_all <- rbind(lan, s_new)
 screen_all <- kits_norm_screen(lan_all)
-use_all <- filter(lan_all, screen_all$normed)
-norm_all <- kits_norms(use_all, degrees = c(3, 2, 1, 1))
+use_all <- lan_all |>
+  filter(screen_all$normed)
+norm_all <- use_all |>
+  kits_norms(degrees = c(3, 2, 1, 1))
 range(norm_all$age_m)
 s_new <- s_new |>
   kits_norm_z(norm_all)
@@ -449,14 +488,26 @@ plot(v_all, type = "median")
 題庫裡舊的 lan10 留給以前的波次，新的 lan10_w2 給這一波以後用。
 偏移的題太多時（例如超過能判斷的共同題的 20%，或固定的題少於 5 題），就停下來，由人決定怎麼辦。
 
+先用題庫檢查偏移，把偏移的題改名：
+
 ```{r}
-bank <- coef(item36)[c("item_id", "item_score", "beta", "beta_se")]
+bank <- coef(item36) |>
+  select(item_id, item_score, beta, beta_se)
 drift_1 <- kits_drift(X_new, bank)
-moved <- drift_1$items$item_id[drift_1$items$drift %in% TRUE]
+moved <- drift_1$items |>
+  filter(drift %in% TRUE) |>
+  pull(item_id)
 colnames(X_new)[colnames(X_new) %in% moved] <- paste0(moved, "_w2")
+```
+
+再固定其他共同題校準，把新的步驟加進題庫：
+
+```{r}
 item_1 <- kits_item(X_new, fixed_params = drift_1$fix)
-new_steps <- anti_join(coef(item_1), bank, by = c("item_id", "item_score"))
-bank <- rbind(bank, new_steps[names(bank)])
+new_steps <- coef(item_1) |>
+  anti_join(bank, by = c("item_id", "item_score")) |>
+  select(all_of(names(bank)))
+bank <- rbind(bank, new_steps)
 ```
 
 題庫只加進原本沒有的步驟：新題（lan13、lan14）、偏移題的新版本（lan10_w2），和舊題新出現的更高分。
@@ -496,7 +547,8 @@ kits 叫它 WLE；對 PCM，WLE 和 Jeffreys 眾數估計相同，kits 算的是
 cml03 <- kits_stats(X03) |>
   algo_cml()
 jme03 <- algo_jme(cml03$betas)
-full03 <- filter(kits_subj(X03, item03), raw_max == 16)
+full03 <- kits_subj(X03, item03) |>
+  filter(raw_max == 16)
 all.equal(full03$theta, jme03$theta[full03$raw + 1])
 ```
 
@@ -604,7 +656,8 @@ KIT 的 36 和 48 個月兩個世代都有；這種波次另外比較（`attr(v,
 這份模擬資料的兩個世代沒有共同的波次，所以沒有這張表。
 
 ```{r}
-v <- kits_vertical(rbind(s03_b, s36_b))
+v <- rbind(s03_b, s36_b) |>
+  kits_vertical()
 v
 ```
 
@@ -632,7 +685,9 @@ plot(v, type = "median")
 ```{r}
 pr03 <- kits_precision(item03, list(M03 = colnames(X03)), link = d_b, criterion = 5)
 pr36 <- kits_precision(item36, list(M36 = colnames(X36)), link = list(co_b, d_b), criterion = 5)
-rbind(attr(pr03, "ranges"), attr(pr36, "ranges"))
+list(pr03, pr36) |>
+  map(\(pr) attr(pr, "ranges")) |>
+  list_rbind()
 ```
 
 給 `kits_subj_table()` 的結果時，每個波次的題本各一條曲線。
@@ -648,9 +703,13 @@ plot(pr03)
 先從 `kits_subj_table()` 拿這個作答組合每個原始分的 θ（WLE），再代進完整題本的期望分數：
 
 ```{r}
+# 少答 lan08 的作答組合（7 題）
 tab7 <- kits_subj_table(item03) |>
-  filter(pattern_id == "bk2")              # 少答 lan08 的作答組合（7 題）
-mutate(tab7, full = kits_expected_score(item03)(theta))   # 完整 8 題的期望原始分
+  filter(pattern_id == "bk2")
+# 完整 8 題的期望原始分（θ 的函數）
+expected <- kits_expected_score(item03)
+tab7 |>
+  mutate(full = expected(theta))
 ```
 
 PCM 的原始分是充分統計量，所以原始分 → θ 的表就是計分；兩組題不需要另外做原始分對原始分的等化（Kolen & Brennan, 2014, §6.4）。
@@ -672,15 +731,30 @@ KIT 的 36 和 48 個月兩個世代都有。
 
 ```{r}
 p36 <- tibble(cohort = "M03", wave_m = 36, visit_id = sprintf("M03x_%04d", 1:300)) |>
-  mutate(age_m = 36 + runif(n(), -1, 1))
-X03_36 <- kits_sim(2 * log(p36$age_m / 12) + rnorm(300, 0, 0.9), betas[3:10], prefix = "M03x_")
-items_x <- sprintf("lan%02d", 1:10)
-X03x <- matrix(NA, nrow(X03) + 300, 10, dimnames = list(c(rownames(X03), p36$visit_id), items_x))
-X03x[rownames(X03), colnames(X03)] <- X03
-X03x[p36$visit_id, colnames(X03_36)] <- X03_36
+  mutate(
+    age_m = 36 + runif(n(), -1, 1),
+    theta = 2 * log(age_m / 12) + rnorm(n(), 0, 0.9)
+  )
+X03_36 <- p36 |>
+  pull(theta) |>
+  kits_sim(betas[3:10], prefix = "M03x_")
+```
+
+兩份作答疊成一個矩陣（lan01 到 lan10，沒答的題是 NA），再校準、連結、檢查：
+
+```{r}
+X03x <- list(X03, X03_36) |>
+  map(\(X) as_tibble(X, rownames = "visit_id")) |>
+  list_rbind() |>
+  tibble::column_to_rownames("visit_id") |>
+  as.matrix()
 item03x <- kits_item(X03x, scale = "lan M03x")
 co_x <- kits_linking(item36, item03x, n_boot = 200)
-persons_x <- bind_rows(select(persons, visit_id, wave_m), select(p36, visit_id, wave_m))
+```
+
+```{r}
+persons_x <- bind_rows(persons, p36) |>
+  select(visit_id, wave_m)
 chk <- kits_link_check(co_x, item36, item03x, X36, X03x, persons = persons_x)
 chk
 ```
@@ -714,10 +788,13 @@ chk
 rules <- expand_grid(unit = c("step", "item"), spread = c("sd", "mad", "se")) |>
   mutate(link = map2(spread, unit, \(sp, u) kits_linking(item36, item03, spread = sp, unit = u)))
 rules |>
-  transmute(spread, unit,
-            intercept = map_dbl(link, "intercept"),
-            slope = map_dbl(link, "slope"),
-            dropped = map_chr(link, \(l) paste(l$dropped, collapse = " ")))
+  transmute(
+    spread,
+    unit,
+    intercept = map_dbl(link, "intercept"),
+    slope = map_dbl(link, "slope"),
+    dropped = map_chr(link, \(l) paste(l$dropped, collapse = " "))
+  )
 ```
 
 連結記下用的規則（`settings$spread`、`settings$unit`），`kits_algorithm(link)` 的 `This result` 一行寫出這個規則。
@@ -729,8 +806,9 @@ rules |>
 ```{r}
 s03_raw <- kits_subj(X03, item03, persons = persons)
 med03 <- s03_raw |>
-  summarise(median = median(theta), .by = wave_m)
-summary(d_b, theta = med03$median)$screening
+  summarise(median = median(theta), .by = wave_m) |>
+  pull(median)
+summary(d_b, theta = med03)$screening
 ```
 
 `shift` 是篩點後減篩點前（D 的單位），`z` 是移動量除以這個位置的連結誤差。
@@ -762,9 +840,11 @@ summary(co_b)$diagnostics |>
 `coef(item, rp = 0.8)` 給 RP80 的門檻：
 
 ```{r}
+rp80 <- coef(item03, rp = 0.8) |>
+  pull(thr)
 coef(item03) |>
   select(item_id, item_score, thr) |>
-  mutate(thr80 = coef(item03, rp = 0.8)$thr) |>
+  mutate(thr80 = rp80) |>
   head()
 ```
 

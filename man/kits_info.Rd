@@ -32,6 +32,7 @@ item ids, md5 hashes of the sorted ids and responses). The record holds no data 
 stamp, so a result can be shared and the same input gives an identical object.
 }
 \examples{
+library(dplyr)
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
 item <- kits_item(X, scale = "demo")
@@ -39,6 +40,7 @@ kits_info(item)
 identical(kits_item(X, scale = "demo"), item)
 
 # Person information given to kits_subj() is fingerprinted too
-s <- kits_subj(X, item, persons = data.frame(visit_id = rownames(X), wave_m = 12))
+persons <- tibble(visit_id = rownames(X), wave_m = 12)
+s <- kits_subj(X, item, persons = persons)
 kits_info(s)
 }

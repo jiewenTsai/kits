@@ -30,7 +30,8 @@ the direction that exceeds \code{cut}. Both \code{\link[=kits_dif]{kits_dif()}} 
 Details: \code{kits_algorithm("dif")} and tutorial_algorithms/05_checks.html.
 }
 \examples{
-d1 <- data.frame(item_id = c("a1", "a2", "a3", "a4"), dif = c(0.1, 0.5, 0.4, -0.5))
-d2 <- data.frame(item_id = c("a1", "a2", "a3", "a5"), dif = c(0.2, 0.1, -0.2, 0.6))
+library(dplyr)
+d1 <- tibble(item_id = c("a1", "a2", "a3", "a4"), dif = c(0.1, 0.5, 0.4, -0.5))
+d2 <- tibble(item_id = c("a1", "a2", "a3", "a5"), dif = c(0.2, 0.1, -0.2, 0.6))
 kits_dif_combine(d1, d2)
 }

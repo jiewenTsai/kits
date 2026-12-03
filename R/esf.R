@@ -50,16 +50,20 @@ esf_item_prob <- function(beta_i, centre, g_rest, g_all, m_i, top) {
 #' @seealso [kits_itemfit()] (conditional infit and outfit), [kits_item_restscore()],
 #'   [kits_algorithm()] (the topic "cml").
 #' @examples
+#' library(dplyr)
 #' # Two items by hand: a1 with 2 steps, a2 with 1 step
-#' parms <- data.frame(item_id = c("a1", "a1", "a2"), item_score = c(1, 2, 1),
-#'                     beta = c(-1, 0.5, 0.3))
+#' parms <- tibble(
+#'   item_id = c("a1", "a1", "a2"),
+#'   item_score = c(1, 2, 1),
+#'   beta = c(-1, 0.5, 0.3)
+#' )
 #' esf <- kits_esf(parms)
 #' esf
 #' esf$prob
 #'
 #' # The language calibration of kitm03; bk03 is the form of 12 to 24 months
 #' item <- kitm03$responses |>
-#'   dplyr::filter(domain == "lan") |>
+#'   filter(domain == "lan") |>
 #'   kits_resp() |>
 #'   kits_item(scale = "lan M03")
 #' esf <- kits_esf(item, pattern_id = "bk03")

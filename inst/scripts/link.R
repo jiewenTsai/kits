@@ -6,31 +6,41 @@
 # The names follow kits_algorithm().
 
 library(dplyr)
+library(tidyr)
 library(purrr)
 
 # ==== inputs ====
 # Replace with your own data. thresholds: the thresholds (item_id, item_score, thr) of the
 # calibrations, with a domain column; anchors: the anchor items (item_id, tau, the difficulty on
 # D). Here: the language and motor items of kitm03, calibrated with kits (cml.R).
-wide_of <- function(d) {
-  r <- filter(kits::kitm03$responses, domain == d)
-  w <- tidyr::pivot_wider(r, id_cols = visit_id, names_from = item_id, values_from = item_score)
-  X <- as.matrix(w[-1])
-  rownames(X) <- w$visit_id
-  X
-}
-item_lan <- kits::kits_item(wide_of("lan"), scale = "lan M03")
-item_motor <- kits::kits_item(wide_of("motor"), scale = "motor M03")
-thresholds <- bind_rows(lan = as.data.frame(coef(item_lan)),
-                        motor = as.data.frame(coef(item_motor)), .id = "domain")
+X_lan <- kits::kitm03$responses |>
+  filter(domain == "lan") |>
+  pivot_wider(id_cols = visit_id, names_from = item_id, values_from = item_score) |>
+  tibble::column_to_rownames("visit_id") |>
+  as.matrix()
+X_motor <- kits::kitm03$responses |>
+  filter(domain == "motor") |>
+  pivot_wider(id_cols = visit_id, names_from = item_id, values_from = item_score) |>
+  tibble::column_to_rownames("visit_id") |>
+  as.matrix()
+
+# The two calibrations and their thresholds, one table with a domain column
+item_lan <- kits::kits_item(X_lan, scale = "lan M03")
+item_motor <- kits::kits_item(X_motor, scale = "motor M03")
+thresholds <- list(lan = item_lan, motor = item_motor) |>
+  map(coef) |>
+  map(as.data.frame) |>
+  list_rbind(names_to = "domain")
 anchors <- kits::kitm03$anchors
 
 # ==== part: points ====
 # 1 One point per anchor item: the threshold of its pass step (score >= 1) on the KIT scale
 #   (from) and its tau on D (to); the items in the order of sort()
+anchor_tau <- anchors |>
+  select(item_id, tau)
 points <- thresholds |>
   filter(item_score == 1) |>
-  inner_join(select(anchors, item_id, tau), by = "item_id") |>
+  inner_join(anchor_tau, by = "item_id") |>
   arrange(item_id) |>
   transmute(id = item_id, item = item_id, from = thr, to = tau, domain)
 points
@@ -110,10 +120,12 @@ domains
 # ==== compare ====
 # The same link as kits_linking() (below 1e-6)
 link <- kits::kits_linking(list(lan = item_lan, motor = item_motor), anchors, n_boot = n_boot)
-diffs <- c(line = max(abs(line - c(link$intercept, link$slope))),
-           error = abs(sd(draws[ok, "intercept"]) - link$intercept_error),
-           domains = max(abs(domains$intercept - link$domains$intercept)),
-           slope_s = abs(slope_s - link$domains$slope[1]))
+diffs <- c(
+  line = max(abs(line - c(link$intercept, link$slope))),
+  error = abs(sd(draws[ok, "intercept"]) - link$intercept_error),
+  domains = max(abs(domains$intercept - link$domains$intercept)),
+  slope_s = abs(slope_s - link$domains$slope[1])
+)
 diffs
 identical(points$id[dropped], link$dropped)
 
@@ -124,18 +136,30 @@ identical(points$id[dropped], link$dropped)
 #   shift (Kolen & Brennan, 2014, p. 229); kits notes |z| > 2. Here: the language items of kitm36
 
 # With kits: the calibration of the language items of kitm36 (cml.R)
-lan36 <- filter(kits::kitm36$responses, domain == "lan") |>
-  tidyr::pivot_wider(id_cols = visit_id, names_from = item_id, values_from = item_score)
-X36 <- as.matrix(lan36[-1])
-rownames(X36) <- lan36$visit_id
+X36 <- kits::kitm36$responses |>
+  filter(domain == "lan") |>
+  pivot_wider(id_cols = visit_id, names_from = item_id, values_from = item_score) |>
+  tibble::column_to_rownames("visit_id") |>
+  as.matrix()
 item36 <- kits::kits_item(X36, scale = "lan M36")
 
-points36 <- as.data.frame(coef(item36)) |>
-  inner_join(filter(thresholds, domain == "lan"), by = c("item_id", "item_score"),
-             suffix = c("_from", "_to")) |>
+# One point per common step: the threshold on M36 (from) and on M03 (to), with their SEs
+thr36 <- item36 |>
+  coef() |>
+  as.data.frame()
+thr_lan <- thresholds |>
+  filter(domain == "lan")
+points36 <- thr36 |>
+  inner_join(thr_lan, by = c("item_id", "item_score"), suffix = c("_from", "_to")) |>
   arrange(item_id, item_score) |>
-  transmute(id = paste0(item_id, ":", item_score), item = item_id, from = thr_from, to = thr_to,
-            se_from = thr_se_from, se_to = thr_se_to)
+  transmute(
+    id = paste0(item_id, ":", item_score),
+    item = item_id,
+    from = thr_from,
+    to = thr_to,
+    se_from = thr_se_from,
+    se_to = thr_se_to
+  )
 dropped36 <- screen(points36$from, points36$to)
 line36 <- mean_sigma(points36$from[!dropped36], points36$to[!dropped36])
 
@@ -152,9 +176,14 @@ c(line36, slope_error = slope_error36, z = z_slope)
 
 # With kits: the same link and its row "slope vs 1" (below 1e-6)
 link36 <- kits::kits_linking(item36, item_lan, n_boot = n_boot)
-z_kits <- filter(as.data.frame(link36$diagnostics), check == "slope vs 1")$value
-diffs_slope <- c(line = max(abs(line36 - c(link36$intercept, link36$slope))),
-                 z = abs(z_slope - z_kits))
+z_kits <- link36$diagnostics |>
+  as.data.frame() |>
+  filter(check == "slope vs 1") |>
+  pull(value)
+diffs_slope <- c(
+  line = max(abs(line36 - c(link36$intercept, link36$slope))),
+  z = abs(z_slope - z_kits)
+)
 diffs_slope
 
 # ==== part: rules ====
@@ -166,25 +195,31 @@ diffs_slope
 screen_rule <- function(pts, spread, unit) {
   line0 <- mean_sigma(pts$from, pts$to)
   e <- pts$to - (line0[["intercept"]] + line0[["slope"]] * pts$from)
-  s <- switch(spread, sd = sd(e), mad = mad(e),                 # mad() has the 1.4826
-              se = sqrt(pts$se_to^2 + line0[["slope"]]^2 * pts$se_from^2))
+  s <- switch(
+    spread,
+    sd = sd(e),
+    mad = mad(e),                                                # mad() has the 1.4826
+    se = sqrt(pts$se_to^2 + line0[["slope"]]^2 * pts$se_from^2)
+  )
   flagged <- abs(e) > cut * s
   if (unit == "item") pts$item %in% pts$item[flagged] else flagged
 }
-rules <- tibble(spread = c("mad", "se", "sd", "mad"), unit = c("step", "step", "item", "item"))
-rules <- rules |>
-  mutate(dropped = map2(spread, unit, \(s, u) screen_rule(points36, s, u)),
-         n_dropped = map_int(dropped, sum),
-         line = map(dropped, \(d) mean_sigma(points36$from[!d], points36$to[!d])),
-         intercept = map_dbl(line, "intercept"),
-         slope = map_dbl(line, "slope"))
-select(rules, spread, unit, n_dropped, intercept, slope)
+rules <- tibble(spread = c("mad", "se", "sd", "mad"), unit = c("step", "step", "item", "item")) |>
+  mutate(
+    dropped = map2(spread, unit, \(s, u) screen_rule(points36, s, u)),
+    n_dropped = map_int(dropped, sum),
+    line = map(dropped, \(d) mean_sigma(points36$from[!d], points36$to[!d])),
+    intercept = map_dbl(line, "intercept"),
+    slope = map_dbl(line, "slope")
+  )
+rules |>
+  select(spread, unit, n_dropped, intercept, slope)
 
 # With kits: the same points dropped and the same lines (below 1e-6)
 links <- map2(rules$spread, rules$unit, \(s, u) {
   kits::kits_linking(item36, item_lan, spread = s, unit = u)
 })
-diffs_rules <- abs(c(rules$intercept, rules$slope) -
-                     c(map_dbl(links, "intercept"), map_dbl(links, "slope")))
+want_rules <- c(map_dbl(links, "intercept"), map_dbl(links, "slope"))
+diffs_rules <- abs(c(rules$intercept, rules$slope) - want_rules)
 max(diffs_rules)
 all(map2_lgl(rules$dropped, links, \(d, k) identical(d, k$points$dropped)))

@@ -32,9 +32,16 @@
 screening and the screening band (dashed); dropped points are marked.
 }
 \examples{
-points <- data.frame(id = paste0("p", 1:6), item = paste0("p", 1:6),
-                     from = c(-2, -1, 0, 1, 2, 3), to = c(-1, 0, 1, 2, 3.2, 6))
-link <- kits_link_line(kits_link_screen(points))
+library(dplyr)
+points <- tibble(
+  id = paste0("p", 1:6),
+  item = paste0("p", 1:6),
+  from = c(-2, -1, 0, 1, 2, 3),
+  to = c(-1, 0, 1, 2, 3.2, 6)
+)
+link <- points |>
+  kits_link_screen() |>
+  kits_link_line()
 link
 coef(link)
 p <- plot(link)

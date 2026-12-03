@@ -101,26 +101,47 @@ norm (summary numbers, no child's data), so \code{plot()} draws the growth curve
 Details: \code{vignette("kits-advanced", package = "kits")}, sections 7.3 to 7.5 and 10.9.
 }
 \examples{
+library(dplyr)
+library(purrr)
 set.seed(1)
 age <- runif(800, 3, 24)
 D <- 20 + 15 * log(age) + rnorm(800, 0, 3)
-norm <- kits_norms(D, age, ages = 3:24, degrees = c(3, 2, 1, 1),
-                   by = data.frame(domain = rep("lan", 800)))
-thr <- data.frame(item_id = c("a1", "a2", "a3", "a4"), item_score = 1, thr = c(40, 55, 65, 60),
-                  domain = "lan")
-pass <- sapply(c(40, 55, 65, 60), \(b) rbinom(800, 1, plogis((D - b) / 3)))
-colnames(pass) <- thr$item_id
-resp <- data.frame(visit_id = 1:800, age_m = age, wave_m = round(age), pass)
-dif <- data.frame(item_id = c("a2", "a3", "a4"),
-                  DIF = c("favors girls", "favors boys", "inconsistent"))
-stems <- c(a1 = "Lifts head", a2 = "Says two words", a3 = "Names colours",
-           a4 = "Points to pictures")
+norm <- kits_norms(
+  D,
+  age,
+  ages = 3:24,
+  degrees = c(3, 2, 1, 1),
+  by = tibble(domain = rep("lan", 800))
+)
+thr <- tibble(
+  item_id = c("a1", "a2", "a3", "a4"),
+  item_score = 1,
+  thr = c(40, 55, 65, 60),
+  domain = "lan"
+)
+pass <- thr |>
+  pull(thr, name = item_id) |>
+  map(\(b) rbinom(800, 1, plogis((D - b) / 3))) |>
+  as_tibble()
+resp <- tibble(visit_id = 1:800, age_m = age, wave_m = round(age)) |>
+  bind_cols(pass)
+dif <- tibble(
+  item_id = c("a2", "a3", "a4"),
+  DIF = c("favors girls", "favors boys", "inconsistent")
+)
+stems <- c(
+  a1 = "Lifts head",
+  a2 = "Says two words",
+  a3 = "Names colours",
+  a4 = "Points to pictures"
+)
 item_tab <- kits_item_table(thr, norm, data = resp, dif = dif, stems = stems)
 item_tab
 
 # A 0-4 item whose pass is a score of 3 or more
-thr4 <- rbind(thr, data.frame(item_id = "a5", item_score = 1:4, thr = c(30, 45, 58, 70),
-                              domain = "lan"))
+steps_a5 <- tibble(item_id = "a5", item_score = 1:4, thr = c(30, 45, 58, 70), domain = "lan")
+thr4 <- thr |>
+  bind_rows(steps_a5)
 kits_item_table(thr4, norm, step = c(a5 = 3))
 
 # No norm: D and the observed pass ages from the responses only

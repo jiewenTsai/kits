@@ -1,3 +1,18 @@
+# kits 0.26.2
+
+Teaching code only; the package functions do not change and every result is identical (checked
+before and after for every example, vignette chunk, README chunk and script).
+
+* Examples, README, the package help page and the code printed by `kits_algorithm()` follow the
+  tidyverse style of the tutorials: pipes with the data first and one step per line, `map()`
+  instead of `lapply()`, `tibble()` for hand-built tables, `filter() |> pull()` instead of `$`
+  indexing.
+* The two vignettes follow the same style and drop their small wrapper functions (`pass()`,
+  `shift_betas()`).
+* The teaching scripts in `inst/scripts` follow the same style: one input block for all scripts,
+  joins instead of `match()`, and `map()` instead of loops that grow tables. `norms.R` no longer
+  changes global objects inside its loop over groups.
+
 # kits 0.26.1
 
 * Validation report: `inst/validation/validation.md` (to the KIT validation standard of kitDesign),

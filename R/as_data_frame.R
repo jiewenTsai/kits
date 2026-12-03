@@ -52,12 +52,18 @@
 #' as.data.frame(link)
 #'
 #' # Several links in one table
+#' library(purrr)
 #' link_step1 <- kits_linking(item_old, item_young, step = 1, n_boot = 100)
-#' dplyr::bind_rows(as.data.frame(link), as.data.frame(link_step1))
+#' list(link, link_step1) |>
+#'   map(as.data.frame) |>
+#'   list_rbind()
 #'
 #' # The calibrations and their provenance
-#' dplyr::bind_rows(as.data.frame(item_young), as.data.frame(item_old))
-#' as.data.frame(kits_info(item_young))
+#' list(item_young, item_old) |>
+#'   map(as.data.frame) |>
+#'   list_rbind()
+#' kits_info(item_young) |>
+#'   as.data.frame()
 #' @name as.data.frame.kits
 NULL
 

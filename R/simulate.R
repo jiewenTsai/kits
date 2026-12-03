@@ -19,7 +19,8 @@
 #' # Two cohorts: give each its own prefix, so the ids differ
 #' young <- kits_sim(rnorm(5), betas, prefix = "y", seed = 1)
 #' old <- kits_sim(rnorm(5, 1), betas, prefix = "o", seed = 2)
-#' rownames(rbind(young, old))
+#' rbind(young, old) |>
+#'   rownames()
 #' @export
 kits_sim <- function(theta, betas, prefix = NULL, seed = NULL) {
   abort_if(is.null(names(betas)) || any(names(betas) == "") || anyDuplicated(names(betas)),

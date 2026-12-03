@@ -5,17 +5,21 @@
 
 library(RTMB)
 library(dplyr)
+library(tidyr)
 library(purrr)
 
 # ==== inputs ====
 # Replace with your own item parameters: cf, the betas (item_id, item_score, beta) of a
 # calibration (cml.R, or coef(kits_item(X))). Here: the language items of kitm03.
-lan <- filter(kits::kitm03$responses, domain == "lan")
-wide <- tidyr::pivot_wider(lan, id_cols = visit_id, names_from = item_id, values_from = item_score)
-X <- as.matrix(wide[-1])
-rownames(X) <- wide$visit_id
+X <- kits::kitm03$responses |>
+  filter(domain == "lan") |>
+  pivot_wider(id_cols = visit_id, names_from = item_id, values_from = item_score) |>
+  tibble::column_to_rownames("visit_id") |>
+  as.matrix()
 item <- kits::kits_item(X, scale = "lan M03")
-cf <- select(coef(item), item_id, item_score, beta)
+cf <- item |>
+  coef() |>
+  select(item_id, item_score, beta)
 theta <- seq(-6, 6, by = 2)
 
 # ==== part: information ====
@@ -55,6 +59,10 @@ max(abs(slope - information(theta)))
 
 # ==== compare ====
 # The same functions as kits_information() and kits_expected_score() (below 1e-10)
-diffs <- c(information = max(abs(information(theta) - kits::kits_information(item)(theta))),
-           expected = max(abs(expected_score(theta) - kits::kits_expected_score(item)(theta))))
+information_kits <- kits::kits_information(item)
+expected_kits <- kits::kits_expected_score(item)
+diffs <- c(
+  information = max(abs(information(theta) - information_kits(theta))),
+  expected = max(abs(expected_score(theta) - expected_kits(theta)))
+)
 diffs

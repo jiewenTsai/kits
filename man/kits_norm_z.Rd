@@ -41,7 +41,8 @@ examples). With a norm by group, each child is put on the curves of its group.
 Details: \code{kits_algorithm("norms")} and tutorial_algorithms/04_norms.html.
 }
 \examples{
-norm <- data.frame(age_m = c(6, 12), mu = c(40, 60), sigma = 5, epsilon = 0, delta = 1)
+library(dplyr)
+norm <- tibble(age_m = c(6, 12), mu = c(40, 60), sigma = 5, epsilon = 0, delta = 1)
 kits_norm_z(c(40, 50, 66), age_m = c(6, 9, 12), norm = norm)
 
 # Ages outside the range get no z
@@ -50,7 +51,6 @@ kits_norm_z(50, age_m = 20, norm = norm)
 # Perfect scores: no z
 raw <- c(3, 5, 8)
 max_raw <- c(8, 8, 8)
-z <- kits_norm_z(c(40, 50, 66), age_m = c(6, 9, 12), norm = norm)
-z[raw == max_raw] <- NA
-z
+kits_norm_z(c(40, 50, 66), age_m = c(6, 9, 12), norm = norm) |>
+  replace(raw == max_raw, NA)
 }

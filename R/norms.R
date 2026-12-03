@@ -30,7 +30,8 @@ NORM_PCT <- c(3, 5, 10, 15, 25, 50, 75, 85, 90, 95, 97)
 #' @return With scores as numbers: the z-scores (the percentile rank is `100 * pnorm(z)`).
 #'   With a [kits_subj()]: the scores with the columns `z` and `pct` (`100 * pnorm(z)`).
 #' @examples
-#' norm <- data.frame(age_m = c(6, 12), mu = c(40, 60), sigma = 5, epsilon = 0, delta = 1)
+#' library(dplyr)
+#' norm <- tibble(age_m = c(6, 12), mu = c(40, 60), sigma = 5, epsilon = 0, delta = 1)
 #' kits_norm_z(c(40, 50, 66), age_m = c(6, 9, 12), norm = norm)
 #'
 #' # Ages outside the range get no z
@@ -39,9 +40,8 @@ NORM_PCT <- c(3, 5, 10, 15, 25, 50, 75, 85, 90, 95, 97)
 #' # Perfect scores: no z
 #' raw <- c(3, 5, 8)
 #' max_raw <- c(8, 8, 8)
-#' z <- kits_norm_z(c(40, 50, 66), age_m = c(6, 9, 12), norm = norm)
-#' z[raw == max_raw] <- NA
-#' z
+#' kits_norm_z(c(40, 50, 66), age_m = c(6, 9, 12), norm = norm) |>
+#'   replace(raw == max_raw, NA)
 #' @export
 kits_norm_z <- function(d, ...) UseMethod("kits_norm_z")
 

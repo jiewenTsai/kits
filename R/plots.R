@@ -334,18 +334,21 @@ need_pandoc <- function() {
 #' @param width,height Width and height of the png (pixels).
 #' @return The saved file names (invisibly).
 #' @examples
+#' library(dplyr)
 #' set.seed(1)
-#' s <- data.frame(cohort = rep(c("M03", "M36"), each = 200), wave_m = 36,
-#'                 theta = rnorm(400, 68, 4))
-#' p <- plot(kits_vertical(s), type = "median")
+#' s <- tibble(cohort = rep(c("M03", "M36"), each = 200), wave_m = 36, theta = rnorm(400, 68, 4))
+#' p <- s |>
+#'   kits_vertical() |>
+#'   plot(type = "median")
+#' html_file <- file.path(tempdir(), "cohort.html")
 #' \donttest{
 #' # Save html only (needs pandoc)
-#' if (rmarkdown::pandoc_available()) kits_save_plot(p, file.path(tempdir(), "cohort.html"))
+#' if (rmarkdown::pandoc_available()) kits_save_plot(p, html_file)
 #' }
 #' \dontrun{
 #' # Also save png (needs webshot2 and a browser)
-#' kits_save_plot(p, file.path(tempdir(), "cohort.html"), file.path(tempdir(), "cohort.png"),
-#'           width = 800, height = 420)
+#' png_file <- file.path(tempdir(), "cohort.png")
+#' kits_save_plot(p, html_file, png_file, width = 800, height = 420)
 #' }
 #' @export
 kits_save_plot <- function(p, html, png = NULL, width = 1200, height = 800) {

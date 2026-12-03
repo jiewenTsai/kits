@@ -30,13 +30,14 @@ only) and \code{se_total = sqrt(se^2 + se_link^2)}.
 Details: \code{kits_algorithm("wle")} (the conversion) and tutorial_algorithms/02_scoring.html.
 }
 \examples{
+library(dplyr)
 betas <- list(a1 = -2, a2 = -1, a3 = c(-0.5, 0.5), a4 = 0, a5 = c(0.5, 1.5), a6 = 2, a7 = 3)
 X03 <- kits_sim(rnorm(500, 0), betas[1:5], seed = 1)
 X36 <- kits_sim(rnorm(500, 2), betas[3:7], prefix = "q", seed = 2)
 item03 <- kits_item(X03, scale = "lan M03")
 item36 <- kits_item(X36, scale = "lan M36")
 co <- kits_linking(item36, item03, n_boot = 0)
-anchors <- data.frame(item_id = c("a1", "a2", "a3", "a4", "a5"), tau = c(40, 47, 51, 55, 60))
+anchors <- tibble(item_id = c("a1", "a2", "a3", "a4", "a5"), tau = c(40, 47, 51, 55, 60))
 d_link <- kits_linking(item03, anchors, n_boot = 0)
 
 s36 <- kits_subj(X36, item36)
@@ -45,10 +46,12 @@ s36 <- kits_subj(X36, item36)
 D36 <- s36 |>
   kits_convert(co) |>
   kits_convert(d_link)
-head(D36)
+D36 |>
+  head()
 
 # The same in one call
-all.equal(D36, kits_convert(s36, co, d_link))
+D36_once <- kits_convert(s36, co, d_link)
+all.equal(D36, D36_once)
 
 # A numeric vector: give its scale
 c(-1, 0, 1) |>
@@ -57,7 +60,7 @@ c(-1, 0, 1) |>
 # Chosen theta values with their linking error (links made with n_boot > 0)
 co_boot <- kits_linking(item36, item03, n_boot = 100)
 d_boot <- kits_linking(item03, anchors, n_boot = 100)
-data.frame(theta = c(-1, 0, 1)) |>
+tibble(theta = c(-1, 0, 1)) |>
   kits_convert(co_boot, d_boot, from = "lan M36")
 
 # The wrong order stops

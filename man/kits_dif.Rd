@@ -117,6 +117,7 @@ the \code{ref} group (with \code{ref = "boy"}, favors girls). \code{print(d)} sh
 Details: \code{kits_algorithm("dif")} and tutorial_algorithms/05_checks.html.
 }
 \examples{
+library(dplyr)
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = 0)
 theta <- seq(-3, 3, length.out = 300)
 boys <- kits_sim(theta, betas, prefix = "b", seed = 1)
@@ -124,14 +125,16 @@ girls <- kits_sim(theta, modifyList(betas, list(a5 = 1)), prefix = "g", seed = 2
 X <- rbind(boys, girls)
 
 # a5 is harder for girls: negative, favors boys
-dif <- X |> kits_dif(rep(c("boy", "girl"), each = 300))
+sex <- rep(c("boy", "girl"), each = 300)
+dif <- X |>
+  kits_dif(sex)
 dif
 attr(dif, "lrtest")$p
 
 # Andersen's median split; do the steps stay the same across waves?
 kits_dif(X, "raw")
 resp <- kitm03$responses |>
-  dplyr::filter(domain == "lan", wave_m <= 12) |>
+  filter(domain == "lan", wave_m <= 12) |>
   kits_resp()
 kits_dif(resp, "wave")
 

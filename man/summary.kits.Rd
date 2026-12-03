@@ -64,28 +64,36 @@ make together and, when every link has draws, the linking error at the mean thet
 Details: tutorial_algorithms/05_checks.html.
 }
 \examples{
+library(dplyr)
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
-summary(kits_item(X))
-summary(kits_subj(X, kits_item(X)))
+item <- kits_item(X)
+summary(item)
+kits_subj(X, item) |>
+  summary()
 
 # Converted scores: the links applied, as one line, and the linking error at the mean
 item <- kits_item(X, scale = "x")
-anchors <- data.frame(item_id = c("a1", "a2", "a3", "a4"), tau = c(42, 50, 54, 46))
+anchors <- tibble(item_id = c("a1", "a2", "a3", "a4"), tau = c(42, 50, 54, 46))
 d_link <- kits_linking(item, anchors, n_boot = 50)
 s <- kits_subj(X, item) |>
   kits_convert(d_link)
-summary(s)
-summary(s)$conversion$se_link
+s_summary <- summary(s)
+s_summary
+s_summary$conversion$se_link
 
 # A link: how much the screening moves the converted values
-points <- data.frame(id = paste0("p", 1:8), item = paste0("p", 1:8),
-                     from = c(-2, -1, 0, 1, 2, 3, 0.5, 1.5),
-                     to = c(-1, 0, 1, 2, 3, 4, 1.5, 5.5))
+points <- tibble(
+  id = paste0("p", 1:8),
+  item = paste0("p", 1:8),
+  from = c(-2, -1, 0, 1, 2, 3, 0.5, 1.5),
+  to = c(-1, 0, 1, 2, 3, 4, 1.5, 5.5)
+)
 link <- points |>
   kits_link_screen() |>
   kits_link_line() |>
   kits_link_error(n_boot = 100)
-summary(link, theta = c(-1, 0, 1, 2))
-summary(link, theta = c(-1, 0, 1, 2))$screening
+link_summary <- summary(link, theta = c(-1, 0, 1, 2))
+link_summary
+link_summary$screening
 }

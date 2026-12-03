@@ -197,6 +197,7 @@ info_of <- function(x) {
 #'   * `input`: the name and form of a data.frame or [kits_subj()] given as data;
 #'   * `conversions` (links applied by [kits_convert()]) and `links` (their `intercept`, `slope`).
 #' @examples
+#' library(dplyr)
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 #' X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
 #' item <- kits_item(X, scale = "demo")
@@ -204,7 +205,8 @@ info_of <- function(x) {
 #' identical(kits_item(X, scale = "demo"), item)
 #'
 #' # Person information given to kits_subj() is fingerprinted too
-#' s <- kits_subj(X, item, persons = data.frame(visit_id = rownames(X), wave_m = 12))
+#' persons <- tibble(visit_id = rownames(X), wave_m = 12)
+#' s <- kits_subj(X, item, persons = persons)
 #' kits_info(s)
 #' @export
 kits_info <- function(x) {

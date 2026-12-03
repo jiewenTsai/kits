@@ -94,8 +94,9 @@ M03 答第 1–8 題，M36 答第 5–12 題。
 
 ```{r}
 set.seed(11)
-betas <- lapply(seq(-3, 5, length.out = 14), function(b) b + c(-0.6, 0.6))
-names(betas) <- sprintf("lan%02d", 1:14)
+betas <- seq(-3, 5, length.out = 14) |>
+  map(\(b) b + c(-0.6, 0.6)) |>
+  set_names(sprintf("lan%02d", 1:14))
 ```
 
 M03 和 M36 是 KIT 的兩個世代：從 3 個月開始追蹤的孩子，和從 36 個月開始追蹤的孩子。
@@ -105,11 +106,15 @@ M03 有 6、12、24 個月三波，M36 有 36、48 個月兩波。
 孩子的資料每個人次一列：一個孩子在一個波次是一個人次。
 
 ```{r}
-persons <- tibble(cohort = rep(c("M03", "M36"), c(900, 600)),
-                  wave_m = rep(c(6, 12, 24, 36, 48), each = 300)) |>
+persons <- tibble(
+  cohort = rep(c("M03", "M36"), c(900, 600)),
+  wave_m = rep(c(6, 12, 24, 36, 48), each = 300)
+) |>
   mutate(visit_id = sprintf("%s_%04d", cohort, row_number()), .by = cohort) |>
-  mutate(age_m = wave_m + runif(n(), -1, 1),
-         sex = sample(c("boy", "girl"), n(), replace = TRUE))
+  mutate(
+    age_m = wave_m + runif(n(), -1, 1),
+    sex = sample(c("boy", "girl"), n(), replace = TRUE)
+  )
 head(persons)
 ```
 
@@ -117,12 +122,22 @@ head(persons)
 `kits_sim()` 依 PCM 模擬作答。
 作答是矩陣：一列一個人次，一欄一題，列名是 visit_id，NA 是沒施測。
 `prefix` 是 visit_id 的開頭；這裡給世代的名字，所以 id 和 `persons` 的 `visit_id` 對得上。
+真的能力 `theta` 放在另一張表 `truth`，`persons` 只留孩子的欄。
 
 ```{r}
-theta <- 2 * log(persons$age_m / 12) + rnorm(nrow(persons), 0, 0.9)
-m03 <- persons$cohort == "M03"
-X03 <- kits_sim(theta[m03], betas[1:8], prefix = "M03_")
-X36 <- kits_sim(theta[!m03], betas[5:12], prefix = "M36_")
+truth <- persons |>
+  mutate(theta = 2 * log(age_m / 12) + rnorm(n(), 0, 0.9))
+theta03 <- truth |>
+  filter(cohort == "M03") |>
+  pull(theta)
+theta36 <- truth |>
+  filter(cohort == "M36") |>
+  pull(theta)
+```
+
+```{r}
+X03 <- kits_sim(theta03, betas[1:8], prefix = "M03_")
+X36 <- kits_sim(theta36, betas[5:12], prefix = "M36_")
 X03[1:3, ]
 ```
 
@@ -137,9 +152,11 @@ X03[sample(nrow(X03), 12), "lan08"] <- NA
 是同一群孩子，所以用同一個 `prefix`。
 
 ```{r}
-motor_betas <- as.list(seq(-2.5, 2.5, length.out = 6))
-names(motor_betas) <- sprintf("mot%02d", 1:6)
-Xm03 <- kits_sim(theta[m03] + rnorm(sum(m03), 0, 0.5), motor_betas, prefix = "M03_")
+motor_betas <- seq(-2.5, 2.5, length.out = 6) |>
+  as.list() |>
+  set_names(sprintf("mot%02d", 1:6))
+theta_motor <- theta03 + rnorm(length(theta03), 0, 0.5)
+Xm03 <- kits_sim(theta_motor, motor_betas, prefix = "M03_")
 ```
 
 資料直接交給函數，有三種形式：
@@ -280,15 +297,21 @@ coef(k_01$item)
 * 門檻 `thr` 等於 `beta`。
 
 ```{r}
-max(abs(coef(k_01$item)$thr - coef(k_01$item)$beta))
+coef(k_01$item) |>
+  summarise(max_diff = max(abs(thr - beta)))
 ```
 
 **混合計分**：3 題二點計分，2 題 0–2 分，1 題 0–3 分。
 
 ```{r}
-betas_mix <- list(m1 = -1.5, m2 = 0, m3 = 1.5,
-                  m4 = c(-1, 0), m5 = c(0, 1),
-                  m6 = c(-1, 0, 1))
+betas_mix <- list(
+  m1 = -1.5,
+  m2 = 0,
+  m3 = 1.5,
+  m4 = c(-1, 0),
+  m5 = c(0, 1),
+  m6 = c(-1, 0, 1)
+)
 X_mix <- kits_sim(rnorm(500), betas_mix, prefix = "m", seed = 2)
 k_mix <- kits(X_mix, scale = "mixed")
 coef(k_mix$item)
@@ -369,7 +392,9 @@ points <- kits_link_points(item36, item03)
 screened <- kits_link_screen(points, cut = 2)
 co_steps <- kits_link_line(screened) |>
   kits_link_error(n_boot = 200, seed = 1)
-c(co_steps$intercept, co_steps$intercept_error) == c(co_boot$intercept, co_boot$intercept_error)
+by_steps <- c(co_steps$intercept, co_steps$intercept_error)
+by_call <- c(co_boot$intercept, co_boot$intercept_error)
+by_steps == by_call
 ```
 
 四步的結果和 `kits_linking()` 除了 `info`（呼叫紀錄）以外完全相同。
@@ -393,14 +418,24 @@ D 分數是 GSED（Global Scales for Early Development，WHO 的嬰幼兒發展�
 這裡假設語言有 5 題、動作有 3 題錨題。
 模擬時，`tau` 是門檻的一條直線加上誤差。
 
+先把兩個領域的步驟疊起來，留下每題通過的那一步（milestone step）的門檻：
+
 ```{r}
-pass <- function(item) {
-  coef(item) |>
-    filter(item_score == 1)
-}
-milestone <- bind_rows(as.data.frame(pass(item03)), as.data.frame(pass(itemm03)))
-anchors <- tibble(item_id = c("lan01", "lan02", "lan03", "lan06", "lan07", "mot01", "mot03", "mot05")) |>
-  left_join(select(milestone, item_id, thr), by = "item_id") |>
+thr_all <- list(item03, itemm03) |>
+  map(coef) |>
+  map(as.data.frame) |>
+  list_rbind()
+milestone <- thr_all |>
+  filter(item_score == 1) |>
+  select(item_id, thr)
+```
+
+再挑出錨題，用門檻模擬 `tau`：
+
+```{r}
+anchor_ids <- c("lan01", "lan02", "lan03", "lan06", "lan07", "mot01", "mot03", "mot05")
+anchors <- tibble(item_id = anchor_ids) |>
+  left_join(milestone, by = "item_id") |>
   mutate(tau = 60 + 7 * thr + rnorm(n(), 0, 1.5)) |>
   select(item_id, tau)
 anchors
@@ -435,7 +470,8 @@ d_link
 這裡的模擬題號不是 KIT 的題號，所以上面自己做了一張表。
 
 ```{r}
-head(kits_anchors())
+kits_anchors() |>
+  head()
 ```
 
 一條連結只用一個 key；`kits_anchors("gsed2510")` 的錨題少、D 的尺度也不同（見 `?kits_anchors`）。
@@ -524,7 +560,8 @@ summary(s03)
 ```{r}
 tab <- s03 |>
   kits_subj_table()
-filter(tab, wave_m == 12)
+tab |>
+  filter(wave_m == 12)
 ```
 
 這張表只換算答了**完整題本**的分數。
@@ -548,9 +585,13 @@ attr(tab, "forms") |>
 把 `kits_subj_table(item03)` 裡這個作答組合的 θ，代進完整題本的期望分數：
 
 ```{r}
+# 少答 lan08 的作答組合（7 題）
 tab7 <- kits_subj_table(item03) |>
-  filter(pattern_id == "bk2")              # 少答 lan08 的作答組合（7 題）
-mutate(tab7, full = kits_expected_score(item03)(theta))   # 完整 8 題的期望原始分
+  filter(pattern_id == "bk2")
+# 完整 8 題的期望原始分（θ 的函數）
+expected <- kits_expected_score(item03)
+tab7 |>
+  mutate(full = expected(theta))
 ```
 
 PCM 的原始分是充分統計量，所以原始分 → θ 的表就是計分；兩組題不需要另外做原始分對原始分的等化（Kolen & Brennan, 2014, §6.4）。
@@ -572,7 +613,8 @@ KIT 用 sinh-arcsinh（shash）模型。
 ```{r}
 screen <- kits_norm_screen(lan)
 screen
-use <- filter(lan, screen$normed)
+use <- lan |>
+  filter(screen$normed)
 ```
 
 這份模擬資料每一波都放進常模。
@@ -711,12 +753,16 @@ kits_info(s36)
 要看 id 時，設 `options(kits.show_ids = TRUE)`。
 
 **一列的摘要**：`as.data.frame()` 把一個結果變成一列（或每個波次一列）的 data.frame，
-幾個結果用 `bind_rows()` 疊起來比較，例如兩條連結和兩個校準：
+幾個結果用 `map(as.data.frame) |> list_rbind()` 疊起來比較，例如兩條連結和兩個校準：
 
 ```{r}
-bind_rows(as.data.frame(co_boot), as.data.frame(d_link)) |>
+list(co_boot, d_link) |>
+  map(as.data.frame) |>
+  list_rbind() |>
   select(from, to, kind, intercept, slope, intercept_error, n_points, n_dropped, checks)
-bind_rows(as.data.frame(item03), as.data.frame(item36)) |>
+list(item03, item36) |>
+  map(as.data.frame) |>
+  list_rbind() |>
   select(scale, n_persons, n_items, n_patterns, checks)
 ```
 

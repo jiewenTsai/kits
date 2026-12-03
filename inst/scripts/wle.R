@@ -13,12 +13,15 @@ library(purrr)
 # Replace with your own data. X: one row per person-wave (row names = visit_id), one column per
 # item, scores 0, 1, 2, ...; NA = not given. cf: the item parameters (item_id, item_score, beta),
 # from the calibration (cml.R, or coef(kits_item(X))). Here: the language items of kitm03.
-lan <- filter(kits::kitm03$responses, domain == "lan")
-wide <- pivot_wider(lan, id_cols = visit_id, names_from = item_id, values_from = item_score)
-X <- as.matrix(wide[-1])
-rownames(X) <- wide$visit_id
+X <- kits::kitm03$responses |>
+  filter(domain == "lan") |>
+  pivot_wider(id_cols = visit_id, names_from = item_id, values_from = item_score) |>
+  tibble::column_to_rownames("visit_id") |>
+  as.matrix()
 item <- kits::kits_item(X, scale = "lan M03")
-cf <- select(coef(item), item_id, item_score, beta)
+cf <- item |>
+  coef() |>
+  select(item_id, item_score, beta)
 
 # ==== part: wle ====
 # 1 The raw score is sufficient: log L(theta) = r theta - sum_i log S_i(theta), with
@@ -28,13 +31,17 @@ beta_of <- cf |>
   arrange(item_score) |>
   summarise(beta = list(beta), .by = item_id) |>
   pull(beta, name = item_id)
-long <- as_tibble(X, rownames = "visit_id") |>
+long <- X |>
+  as_tibble(rownames = "visit_id") |>
   pivot_longer(-visit_id, names_to = "item_id", values_to = "x", values_drop_na = TRUE)
 persons <- long |>
   summarise(set = paste(sort(item_id), collapse = " "), r = sum(x), .by = visit_id)
-combos <- distinct(persons, set, r)
-sets <- strsplit(combos$set, " ", fixed = TRUE)
-r <- combos$r
+combos <- persons |>
+  distinct(set, r)
+sets <- combos |>
+  pull(set) |>
+  strsplit(" ", fixed = TRUE)
+r <- pull(combos, r)
 
 # 2 f(theta) = log L(theta) + 1/2 log I(theta), the PCM information I = sum_i Var(X_i | theta);
 #   every combination in one function of the vector theta, written with RTMB values
@@ -75,7 +82,8 @@ solve_f <- MakeTape(neg_f, numeric(length(r)))$newton(seq_along(r), grad_tol = 1
 theta <- theta0 + solve_f(numeric(0))
 
 # 4 SE = 1 / sqrt(I(theta)), the asymptotic SE of the WLE (Warm, 1989); then each person
-combos <- mutate(combos, theta = theta, se = 1 / sqrt(f_parts(theta)$info))
+combos <- combos |>
+  mutate(theta = theta, se = 1 / sqrt(f_parts(theta)$info))
 subj <- persons |>
   left_join(combos, by = c("set", "r")) |>
   transmute(visit_id, raw = r, theta, se)
@@ -105,21 +113,29 @@ person_fit <- long |>
 subj <- subj |>
   left_join(raw_max, by = "visit_id") |>
   left_join(person_fit, by = "visit_id") |>
-  mutate(inner = raw > 0 & raw < raw_max,
-         infit = if_else(inner, infit, NA),
-         outfit = if_else(inner, outfit, NA),
-         flag = case_when(raw == 0 ~ "zero",
-                          raw == raw_max ~ "perfect",
-                          .default = if_else(pmax(infit, outfit) > 2, "misfit", "ok"))) |>
+  mutate(
+    inner = raw > 0 & raw < raw_max,
+    infit = if_else(inner, infit, NA),
+    outfit = if_else(inner, outfit, NA),
+    flag = case_when(
+      raw == 0 ~ "zero",
+      raw == raw_max ~ "perfect",
+      pmax(infit, outfit) > 2 ~ "misfit",
+      .default = "ok"
+    )
+  ) |>
   select(-inner)
 head(subj)
 
 # ==== compare ====
 # The same numbers as kits_subj() (below 1e-6), person by person
-want <- kits::kits_subj(X, item)
-want <- want[match(subj$visit_id, want$visit_id), ]
-diffs <- map_dbl(set_names(c("theta", "se", "infit", "outfit")),
-                 \(v) max(abs(subj[[v]] - want[[v]]), na.rm = TRUE))
+want_all <- kits::kits_subj(X, item)
+want <- subj |>
+  select(visit_id) |>
+  left_join(want_all, by = "visit_id")
+diffs <- c("theta", "se", "infit", "outfit") |>
+  set_names() |>
+  map_dbl(\(v) max(abs(subj[[v]] - want[[v]]), na.rm = TRUE))
 diffs
 all(subj$flag == want$flag)
 
@@ -131,24 +147,31 @@ all(subj$flag == want$flag)
 convert <- function(subj, intercept, slope, draws) {
   V <- cov(draws)                                         # of the intercepts and slopes drawn
   subj |>
-    mutate(se_link = sqrt(V[1, 1] + 2 * V[1, 2] * theta + V[2, 2] * theta^2),
-           theta = intercept + slope * theta,
-           se = slope * se,
-           se_total = sqrt(se^2 + se_link^2))
+    mutate(
+      se_link = sqrt(V[1, 1] + 2 * V[1, 2] * theta + V[2, 2] * theta^2),
+      theta = intercept + slope * theta,
+      se = slope * se,
+      se_total = sqrt(se^2 + se_link^2)
+    )
 }
 
 # With kits: a link of these scores to the language scale of kitm36 (kits_linking(item, item36),
 #   link.R), and the converted scores of kits_subj() (below 1e-6)
-lan36 <- filter(kits::kitm36$responses, domain == "lan") |>
-  pivot_wider(id_cols = visit_id, names_from = item_id, values_from = item_score)
-X36 <- as.matrix(lan36[-1])
-rownames(X36) <- lan36$visit_id
-link <- kits::kits_linking(item, kits::kits_item(X36, scale = "lan M36"), n_boot = 200)
+X36 <- kits::kitm36$responses |>
+  filter(domain == "lan") |>
+  pivot_wider(id_cols = visit_id, names_from = item_id, values_from = item_score) |>
+  tibble::column_to_rownames("visit_id") |>
+  as.matrix()
+item36 <- kits::kits_item(X36, scale = "lan M36")
+link <- kits::kits_linking(item, item36, n_boot = 200)
 subj_36 <- convert(subj, link$intercept, link$slope, link$draws)
-want_36 <- kits::kits_convert(kits::kits_subj(X, item), link)            # on lan M36
-want_36 <- want_36[match(subj_36$visit_id, want_36$visit_id), ]
-diffs_36 <- map_dbl(set_names(c("theta", "se", "se_link", "se_total")),
-                   \(v) max(abs(subj_36[[v]] - want_36[[v]])))
+want_36_all <- kits::kits_convert(want_all, link)                         # on lan M36
+want_36 <- subj_36 |>
+  select(visit_id) |>
+  left_join(want_36_all, by = "visit_id")
+diffs_36 <- c("theta", "se", "se_link", "se_total") |>
+  set_names() |>
+  map_dbl(\(v) max(abs(subj_36[[v]] - want_36[[v]])))
 diffs_36
 
 # ==== part: warm ====

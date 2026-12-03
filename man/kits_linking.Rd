@@ -73,6 +73,7 @@ line. The four steps are also functions of their own (\link{kits_link_steps}).
 Details: \code{kits_algorithm("link")} and tutorial_algorithms/03_linking.html.
 }
 \examples{
+library(dplyr)
 # Each cohort answers part of the items; a3, a4, a5 are common
 betas <- list(a1 = -2, a2 = -1, a3 = c(-0.5, 0.5), a4 = 0, a5 = c(0.5, 1.5), a6 = 2, a7 = 3)
 young <- kits_sim(rnorm(500, 0), betas[1:5], seed = 1)
@@ -84,13 +85,20 @@ link
 
 # The older cohort's theta on the younger cohort's scale
 s_old <- kits_subj(old, item_old)
-head(kits_convert(s_old, link))
+s_old |>
+  kits_convert(link) |>
+  head()
 
 # To D through anchor items, two domains sharing one line
 set.seed(1)
-steps <- data.frame(item_id = paste0("a", 1:12), item_score = 1, thr = rnorm(12),
-                    domain = rep(c("lan", "cog"), each = 6))
-anchors <- data.frame(item_id = steps$item_id, tau = 64 + 7 * steps$thr + rnorm(12, 0, 0.5))
+steps <- tibble(
+  item_id = paste0("a", 1:12),
+  item_score = 1,
+  thr = rnorm(12),
+  domain = rep(c("lan", "cog"), each = 6)
+)
+anchors <- steps |>
+  transmute(item_id, tau = 64 + 7 * thr + rnorm(n(), 0, 0.5))
 d_link <- kits_linking(steps, anchors, n_boot = 200)
 d_link
 kits_convert(c(-1, 0, 1), d_link, from = "my scale")

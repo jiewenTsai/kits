@@ -50,23 +50,31 @@ call: \code{\link[=algo_pcm]{algo_pcm()}}, \code{\link[=algo_esf]{algo_esf()}}, 
 \code{\link[=algo_shash_z]{algo_shash_z()}}, \code{\link[=algo_lw]{algo_lw()}}; for example \code{kits_stats(X) |> algo_cml() |> algo_thresholds()}.
 }
 
-\if{html}{\out{<div class="sourceCode">}}\preformatted{# 0 data: two cohorts; items i3-i5 are common to both
+\if{html}{\out{<div class="sourceCode">}}\preformatted{library(dplyr)
+# 0 data: two cohorts; items i3-i5 are common to both
 set.seed(1)
 betas <- list(i1 = -2, i2 = -1, i3 = c(-0.5, 0.5), i4 = 0, i5 = c(0.5, 1.5), i6 = 2, i7 = 3)
 X03 <- kits_sim(rnorm(500, 0), betas[1:5], prefix = "a")
 X36 <- kits_sim(rnorm(500, 2), betas[3:7], prefix = "b")
-persons <- data.frame(visit_id = c(rownames(X03), rownames(X36)),
-                      wave_m = rep(c(6, 36), each = 500))
-persons$age_m <- persons$wave_m + runif(1000, -1, 1)
-anchors <- data.frame(item_id = c("i1", "i2", "i3", "i4", "i5"), tau = c(46, 53, 56, 60, 63))
-item03 <- kits_item(X03, scale = "lan M03")                                  # 1 calibrate
+persons <- tibble(
+  visit_id = c(rownames(X03), rownames(X36)),
+  wave_m = rep(c(6, 36), each = 500)
+) |>
+  mutate(age_m = wave_m + runif(n(), -1, 1))
+anchors <- tibble(item_id = c("i1", "i2", "i3", "i4", "i5"), tau = c(46, 53, 56, 60, 63))
+# 1 calibrate
+item03 <- kits_item(X03, scale = "lan M03")
 item36 <- kits_item(X36, scale = "lan M36")
-co <- kits_linking(item36, item03)                                           # 2 cohort link
-d_link <- kits_linking(item03, anchors)                                      # 3 link to D
-s36 <- kits_subj(X36, item36, persons = persons) |>                         # 4 score
-  kits_convert(co) |>                                                        #   M36 -> M03
-  kits_convert(d_link)                                                       #   M03 -> D
-kits_check(item03, item36, co, d_link, s36)                                  # 6 checks
+# 2 cohort link
+co <- kits_linking(item36, item03)
+# 3 link to D
+d_link <- kits_linking(item03, anchors)
+# 4 score, then convert M36 -> M03 -> D
+s36 <- kits_subj(X36, item36, persons = persons) |>
+  kits_convert(co) |>
+  kits_convert(d_link)
+# 6 checks
+kits_check(item03, item36, co, d_link, s36)
 }\if{html}{\out{</div>}}
 }
 

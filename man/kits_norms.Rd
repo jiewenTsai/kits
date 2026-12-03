@@ -103,27 +103,36 @@ Details: \code{kits_algorithm("norms")} and tutorial_algorithms/04_norms.html; t
 models tutorial (tutorial_models/kits_models.html), section 8.
 }
 \examples{
+library(dplyr)
 set.seed(1)
 age <- runif(600, 3, 36)
 D <- 20 + 15 * log(age) + rnorm(600, 0, 3)
 norm <- kits_norms(D, age, ages = seq(3, 36, by = 3), degrees = c(3, 2, 1, 1))
-library(dplyr)
 norm |>
   select(age_m, P10, P50, P90)
 
 # The same norm in three steps
 norm_data <- kits_norm_data(D, age, ages = seq(3, 36, by = 3))
 fit <- kits_norm_fit(norm_data, degrees = c(3, 2, 1, 1))
-all.equal(kits_norm_table(fit)$P50, norm$P50)
+kits_norm_table(fit) |>
+  pull(P50) |>
+  all.equal(pull(norm, P50))
+
 # The children binned: no single child in the plot
-p <- plot(norm, scores = data.frame(theta = D, age_m = age))
+scores <- tibble(theta = D, age_m = age)
+p <- plot(norm, scores = scores)
 if (interactive()) p
 
 # One norm per sex: one table, the group column first
 sex <- rep(c("boy", "girl"), 300)
-by_sex <- kits_norms(D, age, ages = seq(3, 36, by = 3), degrees = c(3, 2, 1, 1),
-                     by = data.frame(sex = sex))
+by_sex <- kits_norms(
+  D,
+  age,
+  ages = seq(3, 36, by = 3),
+  degrees = c(3, 2, 1, 1),
+  by = tibble(sex = sex)
+)
 by_sex |>
   select(sex, age_m, P50)
-kits_norm_z(c(50, 60), age_m = c(12, 24), by_sex, by = data.frame(sex = c("boy", "girl")))
+kits_norm_z(c(50, 60), age_m = c(12, 24), by_sex, by = tibble(sex = c("boy", "girl")))
 }

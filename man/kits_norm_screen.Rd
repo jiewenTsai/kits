@@ -44,7 +44,7 @@ Waves piled at the ceiling still go into the norms.
 Details: \code{kits_algorithm("norm_screen")} and tutorial_algorithms/04_norms.html.
 }
 \examples{
-D <- c(10, 10, 10, 10, 12, 15,  20, 22, 25, 30, 31, 33)
+D <- c(10, 10, 10, 10, 12, 15, 20, 22, 25, 30, 31, 33)
 wave_m <- rep(c(6, 12), each = 6)
 screen <- kits_norm_screen(D, wave_m)
 screen

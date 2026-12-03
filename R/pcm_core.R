@@ -125,15 +125,16 @@ shift_cols <- function(g, k, width) {
 #' @seealso [kits_esf()] (P(X_i = x | r)), [kits_information()], [kits_expected_score()],
 #'   [kits_algorithm()].
 #' @examples
+#' library(dplyr)
 #' # One item with two steps, by hand
-#' parms <- data.frame(item_id = "a1", item_score = 1:2, beta = c(-1, 0.5))
+#' parms <- tibble(item_id = "a1", item_score = 1:2, beta = c(-1, 0.5))
 #' pp <- kits_pcm_prob(parms, theta = c(-2, 0, 2))
 #' pp
 #' pp$prob
 #'
 #' # Two items of the language calibration of kitm03
 #' item <- kitm03$responses |>
-#'   dplyr::filter(domain == "lan") |>
+#'   filter(domain == "lan") |>
 #'   kits_resp() |>
 #'   kits_item(scale = "lan M03")
 #' pp <- kits_pcm_prob(item, seq(-6, 6, by = 0.1), items = c("lana01", "lana02"))

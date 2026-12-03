@@ -73,6 +73,7 @@
 #' Bechger, T. M., & Maris, G. (2015). A statistical test for differential item pair functioning.
 #' *Psychometrika, 80*(2), 317-340. \doi{10.1007/s11336-014-9408-y}
 #' @examples
+#' library(dplyr)
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = 0)
 #' theta <- seq(-3, 3, length.out = 300)
 #' boys <- kits_sim(theta, betas, prefix = "b", seed = 1)
@@ -80,14 +81,16 @@
 #' X <- rbind(boys, girls)
 #'
 #' # a5 is harder for girls: negative, favors boys
-#' dif <- X |> kits_dif(rep(c("boy", "girl"), each = 300))
+#' sex <- rep(c("boy", "girl"), each = 300)
+#' dif <- X |>
+#'   kits_dif(sex)
 #' dif
 #' attr(dif, "lrtest")$p
 #'
 #' # Andersen's median split; do the steps stay the same across waves?
 #' kits_dif(X, "raw")
 #' resp <- kitm03$responses |>
-#'   dplyr::filter(domain == "lan", wave_m <= 12) |>
+#'   filter(domain == "lan", wave_m <= 12) |>
 #'   kits_resp()
 #' kits_dif(resp, "wave")
 #' @export
@@ -719,8 +722,9 @@ print.kits_dif_summary <- function(x, ...) {
 #'   combined `DIF` (`"none"`, `"favors girls"`, `"favors boys"` or `"inconsistent"` with
 #'   `ref = "boy"`), which [kits_item_table()] uses to colour the items.
 #' @examples
-#' d1 <- data.frame(item_id = c("a1", "a2", "a3", "a4"), dif = c(0.1, 0.5, 0.4, -0.5))
-#' d2 <- data.frame(item_id = c("a1", "a2", "a3", "a5"), dif = c(0.2, 0.1, -0.2, 0.6))
+#' library(dplyr)
+#' d1 <- tibble(item_id = c("a1", "a2", "a3", "a4"), dif = c(0.1, 0.5, 0.4, -0.5))
+#' d2 <- tibble(item_id = c("a1", "a2", "a3", "a5"), dif = c(0.2, 0.1, -0.2, 0.6))
 #' kits_dif_combine(d1, d2)
 #' @export
 kits_dif_combine <- function(d1, d2, cut = 0.3, cohorts = NULL) {

@@ -80,6 +80,7 @@ error). Piped in this order they give the same link as \code{kits_linking(..., n
 Details: \code{kits_algorithm("link")} and tutorial_algorithms/03_linking.html.
 }
 \examples{
+library(dplyr)
 # Two calibrations with common items a3, a4, a5
 betas <- list(a1 = -2, a2 = -1, a3 = c(-0.5, 0.5), a4 = 0, a5 = c(0.5, 1.5), a6 = 2, a7 = 3)
 young <- kits_sim(rnorm(500, 0), betas[1:5], seed = 1)
@@ -87,17 +88,25 @@ old <- kits_sim(rnorm(500, 2), betas[3:7], prefix = "q", seed = 2)
 item_young <- kits_item(young, scale = "young cohort")
 item_old <- kits_item(old, scale = "old cohort")
 
-points <- kits_link_points(item_old, item_young)   # 1 the points
-screened <- kits_link_screen(points)               # 2 one round of screening
-link <- kits_link_line(screened)                   # 3 the line
-link <- kits_link_error(link, n_boot = 200, seed = 1)  # 4 the linking error
+# 1 the points
+points <- kits_link_points(item_old, item_young)
+# 2 one round of screening
+screened <- kits_link_screen(points)
+# 3 the line
+line <- kits_link_line(screened)
+# 4 the linking error
+link <- kits_link_error(line, n_boot = 200, seed = 1)
 link
 
 # Your own points: point 8 is shifted and dropped
-own <- data.frame(id = paste0("p", 1:8), item = paste0("p", 1:8),
-                  from = c(-2, -1, 0, 1, 2, 3, 0.5, 1.5),
-                  to = c(-1, 0, 1, 2, 3, 4, 1.5, 5.5))
-kits_link_screen(own, from_scale = "x", to_scale = "y", spread = "mad")$dropped
+own <- tibble(
+  id = paste0("p", 1:8),
+  item = paste0("p", 1:8),
+  from = c(-2, -1, 0, 1, 2, 3, 0.5, 1.5),
+  to = c(-1, 0, 1, 2, 3, 4, 1.5, 5.5)
+)
+own_screened <- kits_link_screen(own, from_scale = "x", to_scale = "y", spread = "mad")
+own_screened$dropped
 }
 \seealso{
 \code{\link[=kits_linking]{kits_linking()}} (all four steps in one call), \code{\link[=kits_convert]{kits_convert()}}.

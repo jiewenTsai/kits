@@ -55,12 +55,14 @@ and the usable range of each form, where RMSE < \code{criterion}.
 Details: \code{kits_algorithm("information")} and tutorial_algorithms/06_scale.html.
 }
 \examples{
-betas <- lapply(seq(-3, 3, length.out = 12), function(b) b + c(-0.5, 0.5))
-names(betas) <- sprintf("a\%02d", 1:12)
+library(purrr)
+betas <- seq(-3, 3, length.out = 12) |>
+  map(\(b) b + c(-0.5, 0.5)) |>
+  set_names(sprintf("a\%02d", 1:12))
 X <- kits_sim(rnorm(800, 0, 1.5), betas, seed = 1)
 item <- kits_item(X)
-pr <- kits_precision(item, list(easy = sprintf("a\%02d", 1:8), hard = sprintf("a\%02d", 5:12)),
-                     criterion = 0.6)
+forms <- list(easy = sprintf("a\%02d", 1:8), hard = sprintf("a\%02d", 5:12))
+pr <- kits_precision(item, forms, criterion = 0.6)
 pr
 p <- plot(pr)
 if (interactive()) p

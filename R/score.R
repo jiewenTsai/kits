@@ -26,13 +26,14 @@
 #'   to the maximum):
 #'   `pattern_id`, `raw`, `theta`, `se`.
 #' @examples
+#' library(dplyr)
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 #' X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
 #' X[1:10, "a4"] <- NA
 #' item <- kits_item(X)
 #'
 #' # The standard form of each wave, from the scores
-#' persons <- data.frame(visit_id = rownames(X), wave_m = rep(c(12, 24), each = 150))
+#' persons <- tibble(visit_id = rownames(X), wave_m = rep(c(12, 24), each = 150))
 #' scores <- kits_subj(X, item, persons = persons)
 #' scores |>
 #'   kits_subj_table()
@@ -41,7 +42,11 @@
 #' kits_subj_table(item)
 #'
 #' # A table of item parameters: all its items are one item pattern
-#' parms <- data.frame(item_id = c("a1", "a1", "a2"), item_score = c(1, 2, 1), beta = c(-1, 0, 0.5))
+#' parms <- tibble(
+#'   item_id = c("a1", "a1", "a2"),
+#'   item_score = c(1, 2, 1),
+#'   beta = c(-1, 0, 0.5)
+#' )
 #' kits_subj_table(parms)
 #' @export
 kits_subj_table <- function(x, ...) {
