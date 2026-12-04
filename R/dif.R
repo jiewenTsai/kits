@@ -24,6 +24,15 @@
 #' dexter's `DIF()`): `dif` is the mean over the item's steps, in logits, positive is harder for
 #' the `ref` group (with `ref = "boy"`, favors girls). `print(d)` shows the LR test.
 #'
+#' Only differences between items are fixed by the data; the origin of the item DIF is a choice
+#' (the anchor). By default (`anchor = "gini"`, Strobl et al., 2021, the default of
+#' `psychotools::anchor()`) one item is taken as DIF-free: the item that makes the DIF of the
+#' others most concentrated on a few items (largest Gini index of |dif|). Its `dif` is 0 and its
+#' SE is NA. With `anchor = "mean"` (kits before 0.33.0, and dexter's `DIF()`), the mean DIF of all
+#' compared items is 0: when the DIF of several items goes the same way, the other items then
+#' look like DIF the other way and the real DIF looks smaller. The LR test, the overall DIF test
+#' and the step differences (`diff`) do not depend on the anchor.
+#'
 #' Details: `jw.tutor::tutor("dif")` and tutorial_algorithms/05_checks.html.
 #'
 #' @param data Responses: a matrix (one row per person-wave, one column per item, row names are
@@ -47,6 +56,8 @@
 #' @param unobserved Steps that a group does not observe: `"steps"` (default) calibrates each group
 #'   on the steps it observes; `"drop"` leaves an item that lacks a score category in any group out
 #'   of every group and of the joint calibration (as eRm's `LRtest()`).
+#' @param anchor The origin of the item DIF (two groups): `"gini"` (default) or `"mean"`; see
+#'   Details.
 #' @return A data.frame (class `kits_dif`): with two groups one row per compared item, `item_id`
 #'   and `dif` (logits; no rows with more groups), and the attributes
 #'   * `lrtest`: `LR`, `df`, `p`, `split` (how the groups were formed), `rule` (`unobserved`) and
@@ -62,7 +73,8 @@
 #'     `item_score`, `reason`, `left_out` (the item's responses in that group are left out of the
 #'     joint calibration too);
 #'   * with two groups (otherwise NULL): `overall` (`stat`, `df`, `p`: the test that any item has
-#'     DIF), `groups` (`ref`, `focal` and the person-waves `n` of each), `se` (of each `dif`) and
+#'     DIF), `groups` (`ref`, `focal` and the person-waves `n` of each), `se` (of each `dif`),
+#'     `anchor` (`method` and the anchor `items`) and
 #'     `left_out` (items not compared: in one group only, or with different scores);
 #'   * `diagnostics` (see [kits_check()]) and `info` (see [kits_info()]).
 #' @seealso [kits_dif_combine()] to combine two cohorts, [kits_drift()], [kits_itemfit()].
@@ -72,6 +84,10 @@
 #'
 #' Bechger, T. M., & Maris, G. (2015). A statistical test for differential item pair functioning.
 #' *Psychometrika, 80*(2), 317-340. \doi{10.1007/s11336-014-9408-y}
+#'
+#' Strobl, C., Kopf, J., Kohler, L., von Oertzen, T., & Zeileis, A. (2021). Anchor point selection:
+#' Scale alignment based on an inequality criterion. *Applied Psychological Measurement, 45*(3),
+#' 214-230. \doi{10.1177/0146621621990743}
 #' @examples
 #' library(dplyr)
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = 0)
@@ -95,11 +111,12 @@
 #' kits_dif(resp, "wave")
 #' @export
 kits_dif <- function(data, group, item = NULL, ref = NULL, by = NULL, persons = NULL,
-                     unobserved = c("steps", "drop"), ...) {
+                     unobserved = c("steps", "drop"), anchor = c("gini", "mean"), ...) {
   no_extra_args(..., fun = "kits_dif")
   call <- call_text(sys.call())
   data_expr <- substitute(data)
   unobserved <- match_option(unobserved, c("steps", "drop"), "unobserved")
+  anchor <- match_option(anchor, c("gini", "mean"), "anchor")
   if (missing(group)) group <- dif_by(data, by, persons)
   all_resp <- resp_long(data)
   item <- lrt_check_item(item, all_resp)
@@ -130,13 +147,13 @@ kits_dif <- function(data, group, item = NULL, ref = NULL, by = NULL, persons = 
   res <- lrt_result(fits, full, names(use$groups))
 
   # 4 兩組時每題的 DIF
-  out <- dif_items(resp, levels, ref)
+  out <- dif_items(resp, levels, ref, anchor)
   attr(out, "lrtest") <- c(res[c("LR", "df", "p")], list(split = sp$label, rule = unobserved,
                                                          groups = res$groups))
   for (a in c("steps", "full", "diff")) attr(out, a) <- res[[a]]
   attr(out, "unobserved") <- kits_table(use$unobserved)
   attr(out, "diagnostics") <- dif_diagnostics(out, n_na)
-  attr(out, "info") <- make_info(call, list(group = sp$label, ref = ref, unobserved = unobserved),
+  attr(out, "info") <- make_info(call, list(group = sp$label, ref = ref, unobserved = unobserved, anchor = anchor),
                                  data_fingerprint(all_resp),
                                  persons = persons_fingerprint(distinct(resp, visit_id, group)),
                                  input = data_input(data, data_expr))
@@ -492,7 +509,7 @@ lrt_diff <- function(steps, levels) {
 # 每組各自用它所有的作答校準（和 dexter 的 DIF() 相同）；這組不能校準的題（沒有 0 分、只有一種分數、
 # 分數有缺）這組不用。兩組都有、分數也相同的題才比較。多於兩組（或可以比的題少於 2 題、一組不能
 # 校準）時沒有列
-dif_items <- function(resp, levels, ref) {
+dif_items <- function(resp, levels, ref, anchor = "gini") {
   out <- kits_table(data.frame(item_id = character(), dif = numeric()), "kits_dif")
   if (length(levels) != 2) {
     return(out)
@@ -523,6 +540,8 @@ dif_items <- function(resp, levels, ref) {
     kits_table("kits_dif")
   attr(out, "overall") <- dif_overall(steps)
   attr(out, "se") <- dif_se(steps, out$item_id)
+  attr(out, "anchor") <- list(method = "mean", items = character(0))
+  if (anchor == "gini") out <- dif_anchor_gini(out, steps)
   attr(out, "groups") <- list(ref = ref, focal = focal, n = n)
   attr(out, "left_out") <- c(compared$only_one, compared$differ)
   out
@@ -582,6 +601,45 @@ dif_overall <- function(steps) {
 
 # 每題 dif 的 SE（給 plot() 的信賴區間）：置中的步驟差 C d 的共變異 C (V_1 + V_2) C'，
 # 一題的 dif 是它的步驟的平均（權重 w），所以 SE = sqrt(w' C (V_1 + V_2) C' w)
+# 錨題（anchor = "gini"，Strobl, Kopf, Kohler, von Oertzen & Zeileis, 2021；psychotools 的 anchor() 預設）。
+# 每題的 dif 只有相對的差是確定的（Bechger & Maris, 2015）：原點要另外假設。"mean" 假設所有題的 DIF 平均是 0；
+# DIF 都偏向同一邊時，沒有 DIF 的題被推向另一邊，真的 DIF 被低估。"gini" 輪流把每一題當原點（d_i - d_j），
+# 選讓 |d_i - d_j| 最不平均（Gini 係數最大：DIF 集中在少數幾題）的 j，假設它沒有 DIF。
+# 錨題的 dif 是 0，SE 是 NA（它不檢定）。其他題的 SE：差 d_i - d_j = (w_i - w_j)' delta 的共變異
+# A (W S W') A'，A = I - 1 e_j'（和置中無關：w_i - w_j 的和是 0）。題少於 3 題時不選，用 "mean"（有訊息）。
+dif_anchor_gini <- function(out, steps) {
+  k <- nrow(out)
+  if (k < 3) {
+    kits_inform("Fewer than 3 items to compare: the item DIF uses the mean of all items as its origin ",
+                "(anchor = \"mean\").", class = "kits_message_fit")
+    return(out)
+  }
+  j <- which.max(vapply(out$dif, \(d0) gini_index(abs(out$dif - d0)), numeric(1)))
+  n <- length(steps[[1]]$beta)
+  C <- diag(n) - matrix(1 / n, n, n)
+  S <- C %*% (steps[[1]]$V + steps[[2]]$V) %*% t(C)
+  ids <- steps[[1]]$item_id
+  W <- t(vapply(out$item_id, \(it) (ids == it) / sum(ids == it), numeric(n)))
+  A <- diag(k)
+  A[, j] <- A[, j] - 1
+  V <- A %*% W %*% S %*% t(W) %*% t(A)
+  se <- sqrt(pmax(diag(V), 0))
+  se[j] <- NA_real_
+  out$dif <- out$dif - out$dif[j]
+  out$dif[j] <- 0
+  attr(out, "se") <- stats::setNames(se, out$item_id)
+  attr(out, "anchor") <- list(method = "gini", items = out$item_id[j])
+  out
+}
+
+# Gini 係數（0 = 都一樣，越大越集中）；全部是 0 時 0
+gini_index <- function(x) {
+  x <- sort(x)
+  n <- length(x)
+  if (sum(x) == 0) return(0)
+  sum((2 * seq_len(n) - n - 1) * x) / (n * sum(x))
+}
+
 dif_se <- function(steps, items) {
   n <- length(steps[[1]]$beta)
   C <- diag(n) - matrix(1 / n, n, n)
@@ -665,6 +723,14 @@ print.kits_dif <- function(x, digits = 2, n = NULL, ...) {
                 g$focal, g$ref, g$focal))
     cat(sprintf("Overall DIF test: chi-square = %s, df = %d, p = %s\n", fmt(ov$stat, digits), ov$df,
                 format.pval(ov$p, digits = 3)))
+    an <- attr(x, "anchor")
+    if (!is.null(an)) {
+      cat(if (an$method == "gini") {
+        sprintf("Anchor: %s (Gini; its dif is 0 by definition and is not tested)\n", an$items)
+      } else {
+        "Anchor: the mean of all compared items\n"
+      })
+    }
     print_rows(x, digits, n, ...)
     left <- attr(x, "left_out")
     if (length(left) > 0) cat("Left out (not in both groups with the same scores):", left, "\n")

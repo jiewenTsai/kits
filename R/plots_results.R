@@ -317,8 +317,10 @@ plot.kits_dif <- function(x, type = c("items", "steps"), items = NULL, cut = 0.3
   for (kind in names(sides)) {
     s <- filter(d, side == kind)
     if (nrow(s) == 0) next
-    hover <- sprintf("%s: dif %.2f (95%% CI %.2f to %.2f)", s$item_id, s$dif, s$dif - 1.96 * s$se,
-                     s$dif + 1.96 * s$se)
+    hover <- ifelse(s$item_id %in% attr(x, "anchor")$items,
+                    sprintf("%s: anchor (dif 0, not tested)", s$item_id),
+                    sprintf("%s: dif %.2f (95%% CI %.2f to %.2f)", s$item_id, s$dif, s$dif - 1.96 * s$se,
+                            s$dif + 1.96 * s$se))
     bars <- list(type = "data", array = 1.96 * s$se, color = sides[[kind]]$col)
     p <- plotly::add_markers(p, x = s$dif, y = s$item_id, name = sides[[kind]]$name, error_x = bars,
                              marker = list(color = sides[[kind]]$col, size = MARKER_SIZE + 1),

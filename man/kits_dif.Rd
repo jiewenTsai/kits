@@ -16,6 +16,7 @@ kits_dif(
   by = NULL,
   persons = NULL,
   unobserved = c("steps", "drop"),
+  anchor = c("gini", "mean"),
   ...
 )
 
@@ -58,6 +59,9 @@ are boy and girl, otherwise the first group.}
 on the steps it observes; \code{"drop"} leaves an item that lacks a score category in any group out
 of every group and of the joint calibration (as eRm's \code{LRtest()}).}
 
+\item{anchor}{The origin of the item DIF (two groups): \code{"gini"} (default) or \code{"mean"}; see
+Details.}
+
 \item{...}{In \code{kits_dif()}: not used (an argument the function does not have stops with an
 error).
 In \code{print()}: passed to \code{print()} for a data.frame.}
@@ -99,7 +103,8 @@ and \code{dif} (logits; no rows with more groups), and the attributes
 \code{item_score}, \code{reason}, \code{left_out} (the item's responses in that group are left out of the
 joint calibration too);
 \item with two groups (otherwise NULL): \code{overall} (\code{stat}, \code{df}, \code{p}: the test that any item has
-DIF), \code{groups} (\code{ref}, \code{focal} and the person-waves \code{n} of each), \code{se} (of each \code{dif}) and
+DIF), \code{groups} (\code{ref}, \code{focal} and the person-waves \code{n} of each), \code{se} (of each \code{dif}),
+\code{anchor} (\code{method} and the anchor \code{items}) and
 \code{left_out} (items not compared: in one group only, or with different scores);
 \item \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info} (see \code{\link[=kits_info]{kits_info()}}).
 }
@@ -114,6 +119,15 @@ dexter's \code{DIF()}): \code{dif} is the mean over the item's steps, in logits,
 the \code{ref} group (with \code{ref = "boy"}, favors girls). \code{print(d)} shows the LR test.
 }
 \details{
+Only differences between items are fixed by the data; the origin of the item DIF is a choice
+(the anchor). By default (\code{anchor = "gini"}, Strobl et al., 2021, the default of
+\code{psychotools::anchor()}) one item is taken as DIF-free: the item that makes the DIF of the
+others most concentrated on a few items (largest Gini index of |dif|). Its \code{dif} is 0 and its
+SE is NA. With \code{anchor = "mean"} (kits before 0.33.0, and dexter's \code{DIF()}), the mean DIF of all
+compared items is 0: when the DIF of several items goes the same way, the other items then
+look like DIF the other way and the real DIF looks smaller. The LR test, the overall DIF test
+and the step differences (\code{diff}) do not depend on the anchor.
+
 Details: \code{jw.tutor::tutor("dif")} and tutorial_algorithms/05_checks.html.
 }
 \examples{
@@ -149,6 +163,10 @@ Andersen, E. B. (1973). A goodness of fit test for the Rasch model. \emph{Psycho
 
 Bechger, T. M., & Maris, G. (2015). A statistical test for differential item pair functioning.
 \emph{Psychometrika, 80}(2), 317-340. \doi{10.1007/s11336-014-9408-y}
+
+Strobl, C., Kopf, J., Kohler, L., von Oertzen, T., & Zeileis, A. (2021). Anchor point selection:
+Scale alignment based on an inequality criterion. \emph{Applied Psychological Measurement, 45}(3),
+214-230. \doi{10.1177/0146621621990743}
 }
 \seealso{
 \code{\link[=kits_dif_combine]{kits_dif_combine()}} to combine two cohorts, \code{\link[=kits_drift]{kits_drift()}}, \code{\link[=kits_itemfit]{kits_itemfit()}}.

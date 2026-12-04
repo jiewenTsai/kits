@@ -143,7 +143,7 @@ NULL
 # dplyr 的動詞裡用到的欄名（R CMD check 不把它們當成沒有定義的變數）
 utils::globalVariables(c(
   "a", "n_misfit", "age_m", "age_med", "age_reach", "at_edge", "beta", "beta_se",
-  "bin", "book",
+  "bin", "book", "w",
   "pattern_id",
   "raw_max",
   "raw", "can_fit", "cohort", "cohort_1", "column", "D", "DIF", "dif", "dif_1",

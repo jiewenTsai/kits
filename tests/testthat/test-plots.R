@@ -123,7 +123,8 @@ test_that("DIF 的顏色：kits_dif -> kits_dif_combine -> 成長曲線和階梯
   }
   c1 <- sim(list(a2 = -0.5, a4 = 1, a5 = 2), 1)    # a2 easier for girls, a4 and a5 harder
   c2 <- sim(list(a2 = -0.5, a4 = -1, a5 = 2), 3)   # a4 the other way: inconsistent
-  dif <- kits_dif_combine(kits_dif(c1$X, c1$sex), kits_dif(c2$X, c2$sex))
+  # 5 題裡 3 題有 DIF：測的是顏色，用平均當原點
+  dif <- kits_dif_combine(kits_dif(c1$X, c1$sex, anchor = "mean"), kits_dif(c2$X, c2$sex, anchor = "mean"))
   expect_equal(dif$DIF[match(c("a2", "a4", "a5"), dif$item_id)], c("favors girls", "inconsistent", "favors boys"))
   expect_true("none" %in% dif$DIF)
   norm <- data.frame(score = "lan", age_m = 3:24)
