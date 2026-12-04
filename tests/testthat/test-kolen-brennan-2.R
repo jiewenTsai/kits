@@ -337,6 +337,22 @@ test_that("同齡的兩群：常態能力分佈的邊際最大概似和暴力積
   brute <- optim(c(0, 0), nll, method = "BFGS", control = list(reltol = 1e-12))
   ln <- kits:::latent_normal(r, parms)
   expect_equal(unname(ln[c("mean", "sd")]), c(brute$par[1], exp(brute$par[2])), tolerance = 1e-4)
+  # 公式寫的梯度和 Hessian：SE 和同一個格點概似的數值 Hessian 相同
+  z <- seq(-6, 6, length.out = 121)
+  log_w <- dnorm(z, log = TRUE) - log(sum(dnorm(z)))
+  tab <- table(raw)
+  nll_grid <- function(par) {
+    th <- par[1] + exp(par[2]) * z
+    ls <- vapply(th, log_s, numeric(1))
+    -sum(vapply(names(tab), function(x) {
+      v <- as.numeric(x) * th - ls + log_w
+      tab[[x]] * (max(v) + log(sum(exp(v - max(v)))))
+    }, numeric(1)))
+  }
+  est <- c(ln[["mean"]], log(ln[["sd"]]))
+  V <- solve(optimHess(est, nll_grid))
+  expect_equal(unname(ln[c("se_mean", "se_sd")]), c(sqrt(V[1, 1]), ln[["sd"]] * sqrt(V[2, 2])), tolerance = 1e-5)
+  expect_equal(ln[["convergence"]], 0)
   w <- chk$waves
   expect_equal(w$mean_from, unname(ln[["mean"]]), tolerance = 1e-8)
   sa <- chk$methods[chk$methods$method == "same-age groups, wave 36", ]

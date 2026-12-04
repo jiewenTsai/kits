@@ -1,3 +1,21 @@
+# kits 0.32.2
+
+Faster normal ability distribution (`kits_marginal_rel()` and the same-age groups of
+`kits_link_check()`). Same numbers up to rounding (largest difference on 6,000 persons, 20
+items: 1e-15 in mean and SD, 6e-17 in their SEs).
+
+* The normal ability distribution by marginal maximum likelihood (internal `latent_normal()`)
+  has two parameters, so its gradient and Hessian are written out in plain R from the PCM
+  cumulants, for all item patterns and raw scores at once, instead of an RTMB tape with one
+  scalar operation per pattern, raw score, grid point and item. The fit still uses `fit_ad()`
+  (nlminb, then Newton steps) and the same convergence rule; the SE of the SD is the delta method
+  `sd * sqrt(V[2, 2])`, as `sdreport()` gave before. One wave of 6,000 persons took 9 s, now
+  0.35 s.
+* `kits_marginal_rel()` computes the WLEs once and gives them to `latent_normal()` for the start
+  values, instead of computing them twice.
+* New test: the SEs of `latent_normal()` equal the inverse of a numerical Hessian of the same
+  grid likelihood.
+
 # kits 0.32.1
 
 Faster WLE and marginal reliability. No number changes beyond rounding (largest difference on

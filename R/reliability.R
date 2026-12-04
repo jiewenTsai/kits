@@ -89,7 +89,7 @@ kits_marginal_rel <- function(data, item, ...) {
   need_items(resp, parms)
   persons <- add_wle(person_sets(resp, parms), parms)
   abort_if(nrow(persons) < 3, "`data` needs at least 3 persons for a marginal reliability.")
-  dist <- latent_normal(resp, parms)
+  dist <- latent_normal(resp, parms, persons)
   mu <- dist[["mean"]]
   sigma <- dist[["sd"]]
   patterns <- summarise(persons, n = n(), .by = set)

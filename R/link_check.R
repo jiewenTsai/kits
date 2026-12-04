@@ -193,43 +193,71 @@ default_check_theta <- function(s) {
   unname(stats::quantile(s$theta, c(0.25, 0.5, 0.75)))
 }
 
-# 一群孩子（一個世代的一個波次）的能力分佈 N(mu, sigma^2)：題目參數固定在自己的校準，邊際最大概似（RTMB）。
+# 一群孩子（一個世代的一個波次）的能力分佈 N(mu, sigma)：題目參數固定在自己的校準，邊際最大概似。
 # PCM 的原始分是充分統計量，所以每個人的邊際概似只和「題目組合 x 原始分」有關：
 #   L_p = integral exp(r_p theta - sum_{i in b_p} log S_i(theta)) phi(theta; mu, sigma) d theta（作答型態的常數項不影響 mu、sigma）
 # log S_i(theta) 是 PCM 的核心 pcm_kernel()（R/pcm_core.R）算的。
-# 積分用固定的標準常態格點 z（-6 到 6，121 點），theta = mu + sigma z；log sum exp 用 RTMB 的 logspace_add()。
-# 只寫 -log L：梯度、Hessian 由 RTMB 給（fit_ad()），sd = exp(log sd) 的 SE 由 sdreport() 給。
-latent_normal <- function(resp, parms) {
+# 積分用固定的標準常態格點 z（-6 到 6，121 點），theta = mu + sigma z。
+# 只有兩個參數（mu、tau = log sd），梯度和 Hessian 直接寫出來（以前用 RTMB，磁帶有幾千萬個節點）：
+#   每題在格點上的 log S、E、Var 算一次，用「組合 x 題」的 0/1 矩陣加起來；
+#   d/dtheta (r theta - sum log S) = r - E = g，d2/dtheta2 = -Var = h，dtheta/dmu = 1，dtheta/dtau = s z；
+#   對每個「組合 x 原始分」，後驗 p 是格點上的 softmax，梯度是 E_p[l_a]，
+#   Hessian 是 E_p[l_ab + l_a l_b] - E_p[l_a] E_p[l_b]。最佳化和 kits_item() 一樣用 fit_ad()。
+# sd 的 SE 用 delta method：sd * sqrt(V[2, 2])（和以前 sdreport() 的 ADREPORT 相同）。
+# persons：已經算好的 person_sets()（加了 WLE 的 theta 欄）；NULL 時在這裡算
+latent_normal <- function(resp, parms, persons = NULL) {
   betas <- betas_by_item(parms)
-  persons <- person_sets(resp)
+  if (is.null(persons)) persons <- add_wle(person_sets(resp), parms)
   combos <- summarise(persons, n = n(), .by = c(set, raw))   # 每個「題目組合 x 原始分」一列，n 是人數
-  items_of <- map(combos$set, set_items)
+  sets <- unique(combos$set)
+  items_of <- map(sets, set_items)
+  used <- unique(unlist(items_of))
+  A <- matrix(vapply(items_of, \(s) used %in% s, logical(length(used))), ncol = length(used), byrow = TRUE)
+  js <- match(combos$set, sets)
   r <- combos$raw
   n <- combos$n
   z <- seq(-6, 6, length.out = 121)
   log_w <- stats::dnorm(z, log = TRUE) - log(sum(stats::dnorm(z)))
-  nll <- function(par) {
-    th <- par$mu + exp(par$log_sd) * z
-    log_s <- map(betas, \(b) pcm_kernel(th, b)$log_S)            # log S_i(theta)，一題一個向量
-    ll <- 0
-    for (j in seq_along(r)) {
-      v <- r[j] * th + log_w
-      for (i in items_of[[j]]) v <- v - log_s[[i]]
-      lse <- v[1]
-      for (q in seq_along(z)[-1]) lse <- RTMB::logspace_add(lse, v[q])   # log sum_q exp(v_q)
-      ll <- ll + n[j] * lse
-    }
-    RTMB::ADREPORT(exp(par$log_sd))
-    -ll
+  parts <- function(par) {
+    s <- exp(par[2])
+    th <- par[1] + s * z
+    ker <- map(betas[used], \(b) {
+      k <- pcm_kernel(th, b)
+      P <- k$ex / k$S
+      x <- seq_len(ncol(P)) - 1
+      e <- drop(P %*% x)
+      list(log_S = k$log_S, E = e, Var = drop(P %*% x^2) - e^2)
+    })
+    by_set <- \(what) (A %*% do.call(rbind, map(ker, \(k) k[[what]])))[js, , drop = FALSE]
+    v <- outer(r, th) - by_set("log_S") + rep(log_w, each = length(r))
+    top <- do.call(pmax, map(seq_along(z), \(q) v[, q]))
+    post <- exp(v - top)
+    den <- rowSums(post)
+    post <- post / den
+    g <- r - by_set("E")
+    h <- -by_set("Var")
+    sz <- rep(s * z, each = length(r))
+    lb <- g * sz
+    ea <- rowSums(post * g)
+    eb <- rowSums(post * lb)
+    H <- matrix(0, 2, 2)
+    H[1, 1] <- sum(n * (rowSums(post * (h + g^2)) - ea^2))
+    H[2, 2] <- sum(n * (rowSums(post * (h * sz^2 + lb + lb^2)) - eb^2))
+    H[1, 2] <- H[2, 1] <- sum(n * (rowSums(post * (h * sz + g * lb)) - ea * eb))
+    list(fn = -sum(n * (top + log(den))), gr = -c(sum(n * ea), sum(n * eb)), he = -H)
   }
-  wle <- add_wle(persons, parms)$theta   # 每個人的 WLE（起始值用；kits_subj() 的程式）
-  start <- list(mu = mean(wle), log_sd = log(max(stats::sd(wle), 0.1)))
-  obj <- RTMB::MakeADFun(nll, start, silent = TRUE)
+  last <- list(par = NULL)
+  at <- function(par) {
+    if (!identical(par, last$par)) last <<- c(list(par = par), parts(par))
+    last
+  }
+  obj <- list(par = c(mu = mean(persons$theta), log_sd = log(max(stats::sd(persons$theta), 0.1))),
+              fn = \(p) at(p)$fn, gr = \(p) at(p)$gr, he = \(p) at(p)$he)
   fit <- fit_ad(obj)
-  rep <- RTMB::sdreport(obj, par.fixed = fit$par, hessian.fixed = fit$hessian)
   par <- unname(fit$par)
-  c(n = nrow(persons), mean = par[1], sd = exp(par[2]), se_mean = sqrt(rep$cov.fixed[1, 1]),
-    se_sd = summary(rep, "report")[1, "Std. Error"],
+  V <- tryCatch(solve(fit$hessian), error = function(e) matrix(NaN, 2, 2))
+  c(n = nrow(persons), mean = par[1], sd = exp(par[2]), se_mean = sqrt(V[1, 1]),
+    se_sd = exp(par[2]) * sqrt(V[2, 2]),
     convergence = if (fit$max_gradient <= 1e-4 && isTRUE(fit$hessian_pd)) 0 else 1)   # 和 kits_item() 同一個標準
 }
 
