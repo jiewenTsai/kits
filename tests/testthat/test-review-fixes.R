@@ -1,0 +1,61 @@
+test_that("screening a screened table replaces the old settings", {
+  own <- tibble::tibble(id = paste0("p", 1:8), item = paste0("p", 1:8),
+                        from = c(-2, -1, 0, 1, 2, 3, 0.5, 1.5), to = c(-1, 0, 1, 2, 3, 4, 1.5, 5.5))
+  s1 <- kits_link_screen(own)
+  s2 <- kits_link_screen(dplyr::filter(s1, !dropped), cut = 1.5)
+  link <- attr(s2, "link")
+  expect_equal(sum(names(link) == "cut"), 1)
+  expect_equal(link$cut, 1.5)
+  expect_equal(c(link$intercept0, link$slope0), c(1, 1))
+})
+
+test_that("kits_drift() labels the line with the scale of the ref thresholds", {
+  betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-0.5, 0.5), a6 = 1.5)
+  item_old <- kits_item(kits_sim(seq(-3, 3, length.out = 400), betas, seed = 1), scale = "M03")
+  dl <- kits_linking(item_old, tibble::tibble(item_id = names(betas), tau = c(40, 50, 52, 45, 48, 60)))
+  new <- kits_sim(seq(-2, 4, length.out = 400), betas, prefix = "n", seed = 2)
+  d <- kits_drift(new, kits_convert(item_old, dl))
+  expect_equal(d$line_scale, "D")
+  expect_equal(d$scale, "M03")
+  expect_match(capture.output(print(d))[1], "scale D")
+})
+
+test_that("kits_drift() takes max_abs_resid over the judged steps only", {
+  betas <- list(a1 = c(0.5, 1.5), a2 = 0, a3 = 0.3, a4 = -0.3, a5 = 0.8, a6 = -0.8)
+  old <- kits_item(kits_sim(rnorm(1500, -1), betas, seed = 3))
+  d <- kits_drift(kits_sim(rnorm(1500, -1), betas, prefix = "n", seed = 4), old, min_n = 30)
+  p <- d$points
+  for (i in unique(p$item_id)) {
+    j <- p$judged & p$item_id == i
+    want <- if (any(j)) max(abs(p$resid[j])) else NA_real_
+    expect_equal(d$items$max_abs_resid[d$items$item_id == i], want)
+  }
+})
+
+test_that("every kits table class has the vctrs methods, so bind_rows() checks the scale", {
+  for (cls in KITS_TABLE_CLASSES) {
+    expect_false(is.null(utils::getS3method("vec_ptype2", paste(cls, cls, sep = "."),
+                                            optional = TRUE, envir = asNamespace("vctrs"))), info = cls)
+  }
+  a <- kits_table(data.frame(x = 1), "kits_norm_data")
+  b <- kits_table(data.frame(x = 2), "kits_norm_data")
+  attr(a, "scale") <- "A"
+  attr(b, "scale") <- "B"
+  expect_error(dplyr::bind_rows(a, b), class = "kits_error_scale")
+})
+
+test_that("each class that kits_table() is given in the code is registered", {
+  src <- list.files(test_path("..", "..", "R"), "[.]R$", full.names = TRUE)
+  skip_if(length(src) == 0, "package sources not available")
+  code <- unlist(lapply(src, readLines))
+  used <- unique(unlist(regmatches(code, gregexpr('kits_table\\([^"]*"kits_[a-z_]+"', code))))
+  used <- sub('.*"(kits_[a-z_]+)"$', "\\1", used)
+  expect_true(all(used %in% KITS_TABLE_CLASSES), info = paste(setdiff(used, KITS_TABLE_CLASSES), collapse = ", "))
+})
+
+test_that("a wide data.frame with subj_id stops instead of calibrating it as an item", {
+  X <- kits_sim(seq(-2, 2, length.out = 200), list(a1 = 0, a2 = 1, a3 = -1), seed = 1)
+  d <- data.frame(visit_id = rownames(X), subj_id = rep(0:1, 100), X)
+  expect_error(kits_item(d), "person column", class = "kits_error")
+  expect_setequal(setdiff(RESP_PERSON_COLS, "visit_id"), KEEP_PERSON_COLS)
+})

@@ -97,12 +97,13 @@ wide_matrix <- function(x, arg) {
   if (no_ids) numbered_message(nrow(x), arg)
   ids <- if ("visit_id" %in% names(x)) as.character(x$visit_id) else rownames(x)
   items <- x[setdiff(names(x), "visit_id")]
-  person_cols <- intersect(names(items), c("wave_m", "age_m", "sex", "cohort"))
+  person_cols <- intersect(names(items), KEEP_PERSON_COLS)
   abort_if(length(person_cols) > 0,
            sprintf(paste0("`%s` has person column(s) %s: a wide data.frame holds only ",
                           "visit_id and the items. "), arg,
                    paste(person_cols, collapse = ", ")),
-           "Give the person information separately (for example `wave_m = `, or `persons = ` of kits_subj()).")
+           "Put the responses and the person columns in one table with kits_resp(), ",
+           "or give the person columns separately (`persons = ` of kits_subj()).")
   ok <- map_lgl(items, \(v) is.numeric(v) || is.logical(v))
   abort_if(!all(ok),
            sprintf("`%s` has item column(s) that are not numbers: %s. ", arg, paste(utils::head(names(items)[!ok], 10),

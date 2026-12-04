@@ -5,8 +5,8 @@
 #' dropped step as drifted. Steps need at least `min_n` persons below and above to be judged.
 #' Items that did not drift, or carry too little information to judge, are suggested for fixing
 #' (`drift$fix`), ready for `kits_item(X_new, fixed_params = drift$fix)` on the scale of `ref`.
-#' An item with a higher score in the new data than in `ref` (`"score range differs"`) is not
-#' judged, since its thresholds depend on all its steps; it is suggested for fixing, and
+#' An item whose top score in the new data differs from that in `ref` (`"score range differs"`)
+#' is not judged, since its thresholds depend on all its steps; it is suggested for fixing, and
 #' [kits_item()] then keeps its old steps and estimates the new one.
 #' Details: `vignette("kits-advanced", package = "kits")`, sections 8.1 and 8.2.
 #'
@@ -23,10 +23,14 @@
 #'   * `intercept`, `slope`: the line from the free calibration of the new data to the `ref` scale.
 #'   * `points`: one row per step: the thresholds, the numbers below and above, `judged`, the
 #'     residual and whether it was dropped.
-#'   * `items`: one row per item: `item_id`, `max_abs_resid`, `drift` (NA when not judged),
+#'   * `items`: one row per item: `item_id`, `max_abs_resid` (over the judged steps; NA when none),
+#'     `drift` (NA when not judged),
 #'     `suggest_fix`, `reason` (why the item is not judged).
 #'   * `steps_free`: the step table of the free calibration of the new data.
-#'   * `scale`, `diagnostics` (see [kits_check()]), `info` (see [kits_info()]).
+#'   * `scale`: the scale of the `ref` parameters (`beta`, so also of `fix`); `line_scale`: the
+#'     scale of the `ref` thresholds, where the line ends (they differ when `ref` was converted
+#'     with [kits_convert()]).
+#'   * `diagnostics` (see [kits_check()]), `info` (see [kits_info()]).
 #' @examples
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-0.5, 0.5), a6 = 1.5)
 #' old <- kits_sim(seq(-3, 3, length.out = 400), betas, seed = 1)
@@ -47,7 +51,8 @@ kits_drift <- function(data, ref, cut = 2, min_n = 30, ...) {
   call <- call_text(sys.call())
   data_expr <- substitute(data)
   resp <- resp_long(data, gaps = FALSE)
-  ref_scale <- beta_scale_of(ref)
+  ref_scale <- beta_scale_of(ref)   # beta 的量尺（$fix 用）
+  line_scale <- scale_of(ref)       # 門檻的量尺（直線的 ref 那一端；換算過的 ref 是換算後的量尺）
   ref_source <- source_of(ref)
   if (is.data.frame(ref) && !"thr" %in% names(ref)) attr(ref, "rp") <- NULL   # beta 和 RP 無關
   ref <- with_thr(as_steps(ref, "ref"))
@@ -83,7 +88,7 @@ kits_drift <- function(data, ref, cut = 2, min_n = 30, ...) {
   items <- drift_items(items, points)
   structure(list(fix = drift_fix(ref, items, ref_scale, ref_source), items = kits_table(items),
                  intercept = link$intercept, slope = link$slope, points = kits_table(points),
-                 steps_free = steps_free, scale = ref_scale,
+                 steps_free = steps_free, scale = ref_scale, line_scale = line_scale,
                  diagnostics = drift_diagnostics(items, nrow(use), cut),
                  info = make_info(call, list(cut = cut, min_n = min_n), data_fingerprint(resp),
                                   reference = list(scale = ref_scale, data = ref_source),
@@ -97,7 +102,7 @@ drift_item_checks <- function(resp, ref) {
     summarise(max_new = max(item_score), can_fit = can_calibrate(item_score), gap = has_gap(item_score),
               .by = item_id) |>
     left_join(summarise(ref, max_ref = max(item_score), .by = item_id), by = "item_id") |>
-    mutate(reason = case_when(max_new > max_ref ~ "score range differs",
+    mutate(reason = case_when(max_new != max_ref ~ "score range differs",
                               !can_fit ~ "no 0 score or one score only",
                               gap ~ "score gap",
                               .default = ""))
@@ -116,7 +121,8 @@ drift_free <- function(resp, checks) {
 # 每題一列：最大的殘差、有沒有偏移（不能判斷的題是 NA）、建議固定、原因
 drift_items <- function(items, points) {
   by_item <- points |>
-    summarise(drift = any(dropped, na.rm = TRUE), max_abs_resid = max(abs(resid)), .by = item_id)
+    summarise(drift = any(dropped, na.rm = TRUE),
+              max_abs_resid = if (any(judged)) max(abs(resid[judged])) else NA_real_, .by = item_id)
   items |>
     left_join(by_item, by = "item_id") |>
     mutate(judged = reason == "",
@@ -164,7 +170,7 @@ print.kits_drift <- function(x, digits = 2, ...) {
   need_digits(digits)
   it <- x$items
   cat(sprintf("<kits_drift> new data -> ref (scale %s): intercept %s, slope %s\n",
-              scale_label(x$scale), fmt(x$intercept, digits), fmt(x$slope, digits)))
+              scale_label(if (is.null(x$line_scale)) x$scale else x$line_scale), fmt(x$intercept, digits), fmt(x$slope, digits)))
   cat(sprintf("  items judged: %d of %d; drifted: %s\n", sum(!is.na(it$drift)), nrow(it),
               if (any(it$drift, na.rm = TRUE)) paste(it$item_id[which(it$drift)], collapse = ", ") else "none"))
   input <- x$info$input$name

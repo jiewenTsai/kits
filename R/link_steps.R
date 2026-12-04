@@ -73,8 +73,9 @@ screen_step <- function(points, cut, spread, unit) {
   out <- pts |>
     mutate(resid = screened$resid, z = screened$z, flagged = screened$flagged, dropped = screened$dropped) |>
     kits_table("kits_link_screen")
-  attr(out, "link") <- c(link, list(cut = cut, spread = spread, unit = unit, rule = screened$rule,
-                                    intercept0 = screened$intercept0, slope0 = screened$slope0))
+  # modifyList：篩過的表再篩一次時，換掉上一次的設定（c() 會留下兩份同名的，$ 讀到舊的）
+  attr(out, "link") <- utils::modifyList(as.list(link), list(cut = cut, spread = spread, unit = unit, rule = screened$rule,
+                                                    intercept0 = screened$intercept0, slope0 = screened$slope0))
   out
 }
 

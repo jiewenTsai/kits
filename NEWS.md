@@ -6,6 +6,20 @@
   kept the label of the fixed scale: a different origin under the old name, with no error. Rerun
   on the real KIT files of 2026-10-30 through kitsUI (8 rounds x 5 domains): the case never
   occurred and all 461,802 D scores are identical to the October run.
+* Screening a table that was already screened (`kits_link_screen()` on a `kits_link_screen`) now
+  replaces the earlier settings. Before, the link kept two `cut`, `intercept0`, `slope0` entries and
+  read the old ones, so `kits_link_error()` bootstrapped with the old cut.
+* `kits_drift()`: the line is labelled with the scale of the `ref` thresholds (new `line_scale`;
+  `scale` stays the scale of the parameters and of `$fix`). After `kits_convert()` it printed
+  "scale M03" for a line on D. `max_abs_resid` is taken over the judged steps only. An item whose
+  top score is lower in the new data than in `ref` is not judged either ("score range differs"),
+  as one with a higher top score already was: its thresholds mean something else.
+* `bind_rows()` checks the scale of every kits table. Seven classes were not registered with vctrs
+  (`kits_item_table`, `kits_link_points`, `kits_link_screen`, `kits_norm_data`, `kits_resp`,
+  `kits_marginal_rel`, `kits_item_restscore`), so tables on different scales were stacked under
+  the first scale without an error (`rbind()` did stop).
+* A wide data.frame with a `subj_id` column stops: `subj_id` was calibrated as an item. One list of
+  person columns is used everywhere, and the message no longer suggests a `wave_m =` argument.
 
 # kits 0.28.0
 

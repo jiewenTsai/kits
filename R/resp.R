@@ -1,7 +1,7 @@
 # 作答表（kits_resp）：一列一個人次，前面是孩子的欄，後面是題目的欄；kits 記得哪些欄是題目（attr(, "items")）。
 # 孩子的資料跟著作答走：kits_subj()、kits_item_table()、kits_dif() 直接拿它的欄，不用自己對齊。
 
-# 孩子的欄（有的話放在前面，照這個順序）
+# 孩子的欄（有的話放在前面，照這個順序）：visit_id 加上 KEEP_PERSON_COLS（ability.R）的欄
 RESP_PERSON_COLS <- c("visit_id", "subj_id", "cohort", "sex", "wave_m", "age_m")
 
 #' Responses with the information of each child

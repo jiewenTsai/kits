@@ -6,10 +6,12 @@
 # * kits 的表和一般的 data.frame（或 tibble）：警告（kits_warning_scale），結果是 kits 的表。
 # * 不同種的 kits 的表（例如 kits_subj 和門檻表）：結果是一般的 data.frame。
 
-# kits 的表的類別（類別的第一個）
+# kits 的表的類別（類別的第一個）：kits_table(d, cls) 的每一個 cls 都要在這裡，否則 bind_rows() 不檢查量尺
 KITS_TABLE_CLASSES <- c("kits_table", "kits_subj", "kits_subj_table", "kits_pattern_table",
                         "kits_norms", "kits_itemfit", "kits_dif",
-                        "kits_vertical", "kits_precision", "kits_diagnostics", "kits_check")
+                        "kits_vertical", "kits_precision", "kits_diagnostics", "kits_check",
+                        "kits_item_table", "kits_link_points", "kits_link_screen", "kits_norm_data",
+                        "kits_resp", "kits_marginal_rel", "kits_item_restscore")
 
 # 一般的表：沒有量尺
 PLAIN_TABLE_CLASSES <- c("data.frame", "tbl_df")

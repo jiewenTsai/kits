@@ -132,11 +132,12 @@ raw_theta_source <- function(parms, scale, sets) {
        persons = unique(as.character(sets$visit_id)), steps = list())
 }
 
-# kits_subj() 可以接上的人的欄
-person_cols <- function(d) intersect(c("wave_m", "age_m", "sex", "cohort"), names(d))
-
-# 分數表留下的孩子的欄：subj_id（孩子的編號）和上面的欄
+# 孩子的欄只有這一份清單：分數表留下的欄（照這個順序）；作答表的 RESP_PERSON_COLS（resp.R）是
+# visit_id 加上同一組欄，換成作答表的順序
 KEEP_PERSON_COLS <- c("subj_id", "wave_m", "age_m", "sex", "cohort")
+
+# kits_subj() 可以接上的人的欄（subj_id 以外）
+person_cols <- function(d) intersect(setdiff(KEEP_PERSON_COLS, "subj_id"), names(d))
 
 # 作答表（kits_resp）的孩子的欄，當成 persons；不是作答表，或沒有這些欄時 NULL
 resp_persons <- function(data) {
