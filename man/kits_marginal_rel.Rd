@@ -51,8 +51,8 @@ of zero and perfect scores from pulling it down. With more than 15\% zero or per
 normal distribution fits badly; the diagnostics say so.
 
 \code{bechger} is the reliability of the WLE itself (Bechger et al., 2003, Eq. 10-14): with the true
-score T = E\link{WLE | theta} (the mean WLE over endless retests), rho_B = Var(T) / (Var(T) +
-E\link{Var(WLE | theta)}), the retest correlation of the WLE. Under the PCM the WLE is a function of
+score T = E[WLE | theta] (the mean WLE over endless retests), rho_B = Var(T) / (Var(T) +
+E[Var(WLE | theta)]), the retest correlation of the WLE. Under the PCM the WLE is a function of
 the raw score, so both moments are exact sums over the raw scores (WLE(r) and P(r | theta) by
 Lord-Wingersky), integrated over the same N(mu, sigma^2). The error of the WLE has mean 0 at
 every theta, so it is uncorrelated with T exactly. Without a ceiling T is close to theta; with

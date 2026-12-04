@@ -18,7 +18,7 @@ max_diff <- function(a, b) max(abs(a - b))
 # f'(theta) = r - E(theta) + I'(theta) / (2 I(theta))，和 SE = 1 / sqrt(I(theta))，照式子一題一題算
 wle_score <- function(theta, raw, parms) {
   moments <- lapply(split(parms$beta, parms$item_id), \(b) {
-    p <- kits:::pcm_probs(theta, b)
+    p <- kits::algo_pcm(theta, b)$P
     k <- seq_along(p) - 1
     mu <- sum(k * p)
     c(mu = mu, var = sum((k - mu)^2 * p), m3 = sum((k - mu)^3 * p))
@@ -32,7 +32,7 @@ wle_score <- function(theta, raw, parms) {
 wle_target <- function(theta, raw, parms) {
   parts <- lapply(split(parms$beta, parms$item_id), \(b) {
     k <- seq_len(length(b) + 1) - 1
-    p <- kits:::pcm_probs(theta, b)
+    p <- kits::algo_pcm(theta, b)$P
     c(log_S = log(sum(exp(k * theta - c(0, cumsum(b))))), var = sum(k^2 * p) - sum(k * p)^2)
   })
   s <- Reduce(`+`, parts)

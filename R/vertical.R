@@ -149,7 +149,8 @@ score_link_chains <- function(s, d) {
   list(links = links, row = owner$source[match(as.character(d$visit_id), owner$visit_id)])
 }
 
-# 一個世代 x 波次的位置和分散：sd 用所有孩子；sd_true 只用不是 0 分或滿分的孩子（SD 和 mean(se^2) 都是）。
+# 一個世代 x 波次的位置和分散：sd 用所有孩子；sd_true 用 extreme 不是 TRUE 的孩子（SD 和 mean(se^2) 都是；
+# extremes = TRUE，預設，時 extreme 全是 FALSE，所以用所有孩子）。
 # links：每個來源的連結（score_link_chains()）；這組的列都來自同一個有連結的來源時，平均的連結誤差直接算
 wave_stats <- function(g, links = list()) {
   src <- unique(g$.chain)

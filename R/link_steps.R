@@ -80,14 +80,13 @@ screen_step <- function(points, cut, spread, unit) {
 }
 
 # spread = "se" 要每個點的 SE：兩個校準之間兩邊都要，錨題（GSED 的 tau 沒有 SE）只要 from 的
+# 自己的點（kind 是 NULL）：algo_screen() 檢查
 need_point_se <- function(pts, spread, kind) {
-  if (spread != "se") {
+  if (spread != "se" || is.null(kind)) {
     return(invisible())
   }
   no_from <- is.null(pts$se_from) || anyNA(pts$se_from)
   no_to <- identical(kind, "calibration") && (is.null(pts$se_to) || anyNA(pts$se_to))
-  abort_if(is.null(kind) && no_from,
-           "`spread = \"se\"` needs the SE of each point: give `se_from` (and `se_to` when the target has SEs).")
   if (no_from || no_to) {
     whose <- if (identical(kind, "calibration")) "both calibrations" else "`from`"
     kits_abort("`spread = \"se\"` needs the SE of the thresholds (`thr_se`) of ", whose,

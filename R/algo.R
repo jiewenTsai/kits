@@ -505,7 +505,7 @@ algo_shash_z <- function(fit, x, y) {
 algo_lw <- function(theta, betas) {
   f <- matrix(1, length(theta), 1)
   for (beta in betas) {
-    p <- pcm_probs(theta, beta)   # 這題的類別機率；相乘用 poly_times()（pcm_core.R；和 CML 的 gamma 同一個）
+    p <- algo_pcm(theta, beta)$P   # 這題的類別機率；相乘用 poly_times()（pcm_core.R；和 CML 的 gamma 同一個）
     f <- poly_times(f, map(seq_len(ncol(p)), \(k) p[, k]))
   }
   f

@@ -255,7 +255,6 @@ domain_rows <- function(x) {
 #' @param ... Not used.
 #' @return `print()`: `x` (invisibly). `plot()`: a plotly plot. `coef()`: `c(intercept = , slope =
 #'   )`.
-#'   `$`, `[[`: the element.
 #' @examples
 #' library(dplyr)
 #' points <- tibble(
@@ -340,9 +339,6 @@ plot.kits_link <- function(x, ...) {
   plotly::layout(p, xaxis = list(title = LAB$link_from), yaxis = list(title = LAB$link_to)) |>
     kits_style(LAB$title_link)
 }
-
-# 整題重抽 n_boot 次，每次重跑篩點和直線：algo_link_error()（algo.R）
-
 
 #' Link two scales: between two calibrations, or to D through anchor items
 #'

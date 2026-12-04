@@ -62,7 +62,7 @@ test_that("algo_pcm()：極端的 theta 變異數不會是負的；RTMB 的 I' �
   expect_equal(information_slope(th, parms2, c("a", "b")), m3, tolerance = 1e-12)
   # 門檻：P(X >= k) = 0.5 的地方
   thr <- step_threshold(c(-1, 0, 2), k = 2)[["thr"]]
-  expect_equal(rowSums(pcm_probs(thr, c(-1, 0, 2))[, 3:4, drop = FALSE]), 0.5, tolerance = 1e-9)
+  expect_equal(rowSums(algo_pcm(thr, c(-1, 0, 2))$P[, 3:4, drop = FALSE]), 0.5, tolerance = 1e-9)
 })
 
 test_that("kits_pcm_prob()：印出、圖、錯誤", {

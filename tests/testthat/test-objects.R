@@ -81,7 +81,7 @@ test_that("WLE 是 Warm 的加權概似最大值：梯度在估計值是 0", {
     info <- 0
     for (i in unique(parms$item_id)) {
       b <- parms$beta[parms$item_id == i]
-      p <- kits:::pcm_probs(theta, b)
+      p <- kits::algo_pcm(theta, b)$P
       k <- seq_along(p) - 1
       out <- out - log(sum(exp(k * theta - c(0, cumsum(b)))))
       info <- info + sum(k^2 * p) - sum(k * p)^2

@@ -27,7 +27,7 @@
 #' * `kits_stats()`: a `kits_stats`, a list that prints briefly. Its elements:
 #'   `items` (the items, in the order of `sort()`);
 #'   `steps` (one row per step, `item_id`, `item_score` (the step g) and `n` (`n_ig`));
-#'   `item patterns` (one row per item pattern, `pattern_id`, `items` (a list of item ids), `n`
+#'   `patterns` (one row per item pattern, `pattern_id`, `items` (a list of item ids), `n`
 #'   (persons) and `max_raw`);
 #'   `raw` (one row per item pattern and raw score 0 to `max_raw`, `pattern_id`, `raw` and `n`
 #'   (`n_br`));
@@ -147,56 +147,22 @@ kits_thresholds <- function(fit) {
 #' expected <- kits_expected_score(item, items = c("a1", "a2"))
 #' expected(c(-2, 0, 2))
 #' @export
-kits_information <- function(item, ...) UseMethod("kits_information")
-
-#' @rdname kits_information
-#' @export
-kits_information.default <- function(item, items = NULL, pattern_id = NULL, ...) {
+kits_information <- function(item, items = NULL, pattern_id = NULL, ...) {
   no_extra_args(..., fun = "kits_information")
   pcm_function(item, items, pattern_id, "information")
 }
 
 #' @rdname kits_information
 #' @export
-kits_information.kits_item <- kits_information.default
-
-#' @rdname kits_information
-#' @export
-kits_information.kits <- function(item, ...) {
-  kits_information(item$item, ...)   # kits() 的校準
-}
-
-#' @rdname kits_information
-#' @export
-kits_information.kits_fit <- kits_information.default
-
-#' @rdname kits_information
-#' @export
-kits_expected_score <- function(item, ...) UseMethod("kits_expected_score")
-
-#' @rdname kits_information
-#' @export
-kits_expected_score.default <- function(item, items = NULL, pattern_id = NULL, ...) {
+kits_expected_score <- function(item, items = NULL, pattern_id = NULL, ...) {
   no_extra_args(..., fun = "kits_expected_score")
   pcm_function(item, items, pattern_id, "expected_score")
 }
 
-#' @rdname kits_information
-#' @export
-kits_expected_score.kits_item <- kits_expected_score.default
-
-#' @rdname kits_information
-#' @export
-kits_expected_score.kits <- function(item, ...) {
-  kits_expected_score(item$item, ...)   # kits() 的校準
-}
-
-#' @rdname kits_information
-#' @export
-kits_expected_score.kits_fit <- kits_expected_score.default
-
 # 一組題的訊息或期望原始分，寫成 theta 的函數（tcc() 的 slope、tau）
+# item：kits_item、kits()（用它的校準）、kits_fit 或步驟參數的表
 pcm_function <- function(item, items, pattern_id, what) {
+  if (inherits(item, "kits")) item <- item$item
   parms <- param_frame(item)
   its <- function_items(item, parms, items, pattern_id)
   parms <- filter(parms, item_id %in% its)

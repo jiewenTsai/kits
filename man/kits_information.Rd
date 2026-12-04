@@ -2,38 +2,14 @@
 % Please edit documentation in R/stats.R
 \name{kits_information}
 \alias{kits_information}
-\alias{kits_information.default}
-\alias{kits_information.kits_item}
-\alias{kits_information.kits}
-\alias{kits_information.kits_fit}
 \alias{kits_expected_score}
-\alias{kits_expected_score.default}
-\alias{kits_expected_score.kits_item}
-\alias{kits_expected_score.kits}
-\alias{kits_expected_score.kits_fit}
 \alias{print.kits_information}
 \alias{print.kits_expected_score}
 \title{Test information and expected score as functions of theta}
 \usage{
-kits_information(item, ...)
+kits_information(item, items = NULL, pattern_id = NULL, ...)
 
-\method{kits_information}{default}(item, items = NULL, pattern_id = NULL, ...)
-
-\method{kits_information}{kits_item}(item, items = NULL, pattern_id = NULL, ...)
-
-\method{kits_information}{kits}(item, ...)
-
-\method{kits_information}{kits_fit}(item, items = NULL, pattern_id = NULL, ...)
-
-kits_expected_score(item, ...)
-
-\method{kits_expected_score}{default}(item, items = NULL, pattern_id = NULL, ...)
-
-\method{kits_expected_score}{kits_item}(item, items = NULL, pattern_id = NULL, ...)
-
-\method{kits_expected_score}{kits}(item, ...)
-
-\method{kits_expected_score}{kits_fit}(item, items = NULL, pattern_id = NULL, ...)
+kits_expected_score(item, items = NULL, pattern_id = NULL, ...)
 
 \method{print}{kits_information}(x, ...)
 
@@ -43,12 +19,12 @@ kits_expected_score(item, ...)
 \item{item}{The item parameters: a \code{\link[=kits_item]{kits_item()}} result, its \code{fit} (\code{\link[=kits_cml]{kits_cml()}}), a \code{\link[=kits]{kits()}}, or
 a data.frame with \code{item_id}, \code{item_score}, \code{beta}.}
 
-\item{...}{Not used.}
-
 \item{items}{Optional item ids: the items of the test (default: all items).}
 
 \item{pattern_id}{Optional: one item pattern of \code{item$design} (a \code{\link[=kits_item]{kits_item()}} or a \code{\link[=kits_cml]{kits_cml()}}
 result); its items.}
+
+\item{...}{Not used.}
 
 \item{x}{A \code{kits_information} or \code{kits_expected_score} function.}
 }

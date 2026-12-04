@@ -115,7 +115,7 @@ item_fit_plot <- function(x, items) {
 
 # 一題的類別機率曲線：每個分數一條線
 item_curves_panel <- function(item, beta, theta, legend) {
-  category_lines(item, theta, pcm_probs(theta, beta), legend) |>
+  category_lines(item, theta, algo_pcm(theta, beta)$P, legend) |>
     plotly::layout(annotations = panel_title(item), yaxis = list(range = c(0, 1)))
 }
 
@@ -226,7 +226,7 @@ observed_data <- function(x, data, group, persons, scores) {
 
 # 一題的一格：每組的通過率（點和線）、上下的短線、灰色的模型曲線、右下角的適配
 observed_panel <- function(d, item, beta, theta, levels, cols, step, fit, legend, legend_model) {
-  P <- pcm_probs(theta, beta)
+  P <- algo_pcm(theta, beta)$P
   model <- 100 * rowSums(P[, -seq_len(step), drop = FALSE])
   p <- plotly::plot_ly() |>
     plotly::add_lines(x = theta, y = model, name = LAB$model, legendgroup = "model",

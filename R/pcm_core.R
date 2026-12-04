@@ -8,8 +8,7 @@
 #
 # 用到它的地方：
 #   pcm_kernel()       ：p_at_least()（calibrate.R：門檻和它的 SE）、kits_sim() 的抽樣（simulate.R）
-#   pcm_probs()        ：algo_lw()（algo.R）、類別機率圖
-#   algo_pcm()         ：WLE 的加權概似（ability.R）、item_moments()（fit.R：個人適配、
+#   algo_pcm()         ：algo_lw()（algo.R）、類別機率圖、WLE 的加權概似（ability.R）、item_moments()（fit.R：個人適配、
 #                        kits_itemfit(type = "wle")）、tcc()（stats.R：kits_information()、
 #                        kits_expected_score()）、每題期望分數圖（plots_results.R）、
 #                        kits_pcm_prob()、latent_normal()（link_check.R）
@@ -56,14 +55,6 @@ is_ad <- function(x) inherits(x, "advector")
 row_sum <- function(M) {
   if (is_ad(M)) drop(M %*% rep(1, ncol(M))) else rowSums(M)
 }
-
-# 類別機率 P(X_i = k | theta)：列是 theta，欄是分數 0..m
-pcm_probs <- function(theta, beta_i) {
-  q <- pcm_kernel(theta, beta_i)
-  q$ex / q$S
-}
-
-# 類別機率和中央動差（P、E、Var、log_S，third = TRUE 時再加 M3）：algo_pcm()（algo.R）
 
 # 測驗訊息的斜率 I'(theta)：只寫 I(theta)（tcc() 的 slope），導數由 RTMB 給。
 # 每個 I 只和自己的 theta 有關，所以 sum(I) 的梯度就是每個 theta 的 I'

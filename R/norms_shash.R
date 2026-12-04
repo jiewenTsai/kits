@@ -636,8 +636,6 @@ shash_link <- function(X, coef, clamp_fn) {
        delta = exp(clamp_fn(drop(X$delta %*% coef$delta), SHASH_BOUNDS[["log_delta"]])))
 }
 
-# shash 的最大概似（RTMB；x 是已轉換的月齡）：algo_shash()（algo.R，給 kits_norms()）
-
 # 次數太高時的建議：說出參數的名字和較低的值
 lower_degrees_advice <- function(degrees) {
   paste0("Lower the polynomial degrees with the `degrees` argument (now c(", paste(degrees, collapse = ", "), ")), ",

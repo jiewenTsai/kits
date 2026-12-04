@@ -1,3 +1,29 @@
+# kits 0.32.0
+
+Clean-up from the review of 0.28.0: old and duplicated code removed. No number changes: both
+vignettes give the same 139 results as 0.31.0 (apart from the renamed internal fields below).
+
+* Breaking: the old column names `person_id` and `pid` (before 0.23.0) now stop with an error
+  (`kits_error_input`) that says to rename them to `visit_id` and `subj_id`. They were renamed
+  with a message since 0.23.0; dropping them silently would have made a wide `person_id` column
+  an item.
+* `kits_item()` and `kits()` take `fixed_params` as a named argument. Before it went through `...`
+  with `method = "CML"`, a leftover of kitsPreview. Unknown arguments, `method`
+  included, stop as in the other functions ("got argument(s) it does not have").
+* `kits_information()` and `kits_expected_score()` are plain functions instead of generics whose
+  methods only passed the call on. The results are the same for a `kits_item`, a `kits()`, a
+  `kits_fit` or a table of step parameters.
+* Selecting rows or columns (`[`) and dplyr verbs keep the same attributes, one rule
+  (`subset_attrs()`). Before, `[` kept a fixed list and dropped others (for example the `link` of
+  link points and `kits_args` of a norm), while `filter()` kept them. Stacking (`rbind()`,
+  `bind_rows()`) shares one check and one rule for the common scale, RP and records.
+* `coef(item, rp = )` computes its thresholds by the same code as `item$thresholds`.
+* Internal: the `kits_fit` fields `coef$SE_beta` and `est$acov.beta` (dexter's names) are
+  `beta_se` and `vcov`, as in the tables; `inputs$method` is gone. `pcm_probs()` is gone (it was
+  `algo_pcm()$P`). Stale comments and docs fixed: the `$`/`[[` methods of links,
+  the element names of `kits_stats()`, the `sd_true` note of `kits_vertical()`, and the
+  "50% passing" message of the growth chart, which now says the table's RP.
+
 # kits 0.31.0
 
 * `kits_algorithm()` is removed, as announced in 0.30.0: use `jw.tutor::tutor()` from the

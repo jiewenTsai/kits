@@ -130,8 +130,8 @@ growth_plot <- function(norm, items, domains, age_ticks = AGE_TICKS, y_range = N
   y_range <- shared_range(c(norm$P10, norm$P90, items$D), y_range)
   no_x <- filter(items, is.na(x))$item_id
   if (length(no_x) > 0) {
-    kits_inform("Not drawn (no age on the chart; harder than the highest norm median and no age at 50% passing): ",
-                paste(no_x, collapse = ", "), class = "kits_message_data")
+    kits_inform(sprintf("Not drawn (no age on the chart; harder than the highest norm median and no age at %g%% passing): ",
+                        100 * rp), paste(no_x, collapse = ", "), class = "kits_message_data")
   }
   # 圖例每一類只出現一次：百分位線在第一格，DIF 的類別在第一個有這一類的格
   first_panel <- items |>

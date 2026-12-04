@@ -23,7 +23,6 @@
 }
 \value{
 \code{print()}: \code{x} (invisibly). \code{plot()}: a plotly plot. \code{coef()}: \code{c(intercept = , slope = )}.
-\code{$}, \code{[[}: the element.
 }
 \description{
 \code{print()} shows the line, the linking error (when \code{n_boot > 0}), and the dropped points;

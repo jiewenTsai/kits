@@ -101,7 +101,7 @@ test_that("plot(kits_vertical)：月齡的註記、hover 的月齡、cohorts 的
 
 # ---- 泛型、套件裡面不叫被取代的函數 -----------------------------------------------------------------------------
 
-test_that("kits_information()、kits_expected_score() 是泛型：kits_item、kits、kits_fit、參數表的結果相同", {
+test_that("kits_information()、kits_expected_score()：kits_item、kits、kits_fit、參數表的結果相同", {
   k <- kits(X03, scale = "lan M03")
   th <- c(-2, 0, 2)
   for (f in list(kits_information, kits_expected_score)) {
@@ -110,8 +110,6 @@ test_that("kits_information()、kits_expected_score() 是泛型：kits_item、ki
     expect_equal(f(k$item$fit)(th), ref)
     expect_equal(f(coef(k$item))(th), ref)
   }
-  expect_true(all(c("kits_information.kits_item", "kits_information.kits") %in%
-                    as.character(utils::methods("kits_information"))))
   expect_error(kits_information(k$item, step = 1), "does not have", class = "kits_error_input")
 })
 

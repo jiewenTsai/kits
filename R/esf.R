@@ -7,8 +7,6 @@
 #   P(X_i = x | r) = e_ix gamma^(-i)_{r - x} / gamma_r（theta 消掉了）
 #   E(X_i | r) = sum_x x P，Var(X_i | r) = sum_x (x - E)^2 P
 
-# 一個題目組合的 gamma、gamma^(-i)、條件分布和條件期望、變異數：algo_esf()（algo.R）
-
 # 一題的 P(X_i = x | r) = e_ix gamma^(-i)_{r - x} / gamma_r，用置中的值算（c 在分子分母消掉）：
 # e~_ix = exp(-sum_{g <= x} (beta_ig - c))，和 times_item_poly() 的係數相同
 esf_item_prob <- function(beta_i, centre, g_rest, g_all, m_i, top) {

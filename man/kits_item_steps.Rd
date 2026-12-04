@@ -37,7 +37,7 @@ kits_thresholds(fit)
 \item \code{kits_stats()}: a \code{kits_stats}, a list that prints briefly. Its elements:
 \code{items} (the items, in the order of \code{sort()});
 \code{steps} (one row per step, \code{item_id}, \code{item_score} (the step g) and \code{n} (\code{n_ig}));
-\verb{item patterns} (one row per item pattern, \code{pattern_id}, \code{items} (a list of item ids), \code{n}
+\code{patterns} (one row per item pattern, \code{pattern_id}, \code{items} (a list of item ids), \code{n}
 (persons) and \code{max_raw});
 \code{raw} (one row per item pattern and raw score 0 to \code{max_raw}, \code{pattern_id}, \code{raw} and \code{n}
 (\code{n_br}));
