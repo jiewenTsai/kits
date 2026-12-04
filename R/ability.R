@@ -374,7 +374,7 @@ need_items <- function(resp, parms) {
 
 # 每個「題目組合 × 原始分」的 WLE（Jeffreys 眾數估計，PCM 時兩者相同）和 SE：algo_jme()（algo.R；給 kits_subj()、wle_table()、kits_link_check()）。
 # 下面是它用的步驟：
-#   只寫模型，導數交給 RTMB：f = log L(theta) + 1/2 log I(theta)（Warm, 1989），
+#   f = log L(theta) + 1/2 log I(theta)（Warm, 1989），導數用 PCM 的累積量直接寫（wle_solve()），
 #   log S_i 和 Var_i 來自 PCM 的核心 algo_pcm()。SE = 1 / sqrt(I(theta))：WLE 的漸近 SE（Warm, 1989）。
 #   起始值和 TAM 的 tam.wle() 相同：這組題的 beta 的平均，加上 log((r + 0.5) / (滿分 - r + 1))。
 #   加權概似有兩個高點時（題目少、難度差很遠），取比較高的那個（目標函數 f 的值決定）：
@@ -383,13 +383,53 @@ need_items <- function(resp, parms) {
 #   一樣高的兩個高點（對稱的題目），格點不會比較高，這個起始值偏向低的一邊，所以取 theta 小的那個
 #   （和 dexter、0.23.0 相同）。
 
-# 組合 idx 的 WLE：-f 加起來做成 RTMB 的 tape，tape$newton() 從 start 一次解出來
-# （RTMB 解不出來時回傳 NaN；一個組合失敗時整批都是 NaN）
+# 組合 idx 的 WLE：牛頓法，每個組合各走各的，但所有組合一起向量化算（純 R，不建 RTMB 的 tape）。
+#   f' = r - E + 1/2 I'/I，f'' = -I + 1/2 (I''/I - (I'/I)^2)；E、I = sum Var_i、I' = sum kappa3_i、
+#   I'' = sum kappa4_i 都是 PCM 的累積量（log S_i 對 theta 的一到四階導數），wle_derivs() 算。
+#   f'' < 0 時走牛頓步，否則往 f' 的方向走 0.5；每步最多 1。|f'| < 1e-12（或步長 < 1e-12）就停。
+#   以前一個組合一個 RTMB tape，組合多時（幾百個作答組合 x 每個原始分）建 tape 的時間占了大半。
+#   解不出來（不是有限的數，或 200 步還沒停）的組合回傳 NaN。
 wle_solve <- function(setup, raw, idx, start = setup$theta0[idx]) {
   sub <- wle_subset(setup, idx)
-  neg_f <- \(d) -sum(wle_f(start + d, sub, raw[idx]))   # d = theta - start
-  solve_f <- RTMB::MakeTape(neg_f, numeric(length(idx)))$newton(seq_along(idx), grad_tol = 1e-12)
-  start + suppressWarnings(solve_f(numeric(0)))
+  r <- raw[idx]
+  theta <- start
+  done <- rep(FALSE, length(idx))
+  for (iter in seq_len(200)) {
+    act <- which(!done)
+    if (length(act) == 0) break
+    d <- wle_derivs(theta[act], wle_subset(sub, act))
+    g <- r[act] - d$E + 0.5 * d$I1 / d$I
+    h <- -d$I + 0.5 * (d$I2 / d$I - (d$I1 / d$I)^2)
+    step <- ifelse(h < 0, -g / h, 0.5 * sign(g))
+    step <- pmin(pmax(step, -1), 1)
+    bad <- !is.finite(step)
+    theta[act[bad]] <- NaN
+    done[act[bad]] <- TRUE
+    ok <- !bad
+    theta[act[ok]] <- theta[act[ok]] + step[ok]
+    done[act[ok]] <- abs(g[ok]) < 1e-12 | abs(step[ok]) < 1e-12
+  }
+  theta[!done] <- NaN
+  theta
+}
+
+# 每個組合在 theta 的 E = sum E_i、I = sum Var_i、I1 = sum kappa3_i、I2 = sum kappa4_i（只用數值）
+wle_derivs <- function(theta, setup) {
+  n <- length(theta)
+  E <- I <- I1 <- I2 <- numeric(n)
+  for (i in names(setup$rows_of)) {
+    rows <- setup$rows_of[[i]]
+    P <- algo_pcm(theta[rows], setup$beta_of[[i]])$P
+    k <- seq_len(ncol(P)) - 1
+    e <- drop(P %*% k)
+    dev <- outer(-e, k, "+")
+    m2 <- row_sum(P * dev^2)
+    E[rows] <- E[rows] + e
+    I[rows] <- I[rows] + m2
+    I1[rows] <- I1[rows] + row_sum(P * dev^3)
+    I2[rows] <- I2[rows] + row_sum(P * dev^4) - 3 * m2^2
+  }
+  list(E = E, I = I, I1 = I1, I2 = I2)
 }
 
 # 每個組合在格點上 f 最高的點（theta）和它的 f（只算模型的值）。格點是所有組合共用的：從最小的步驟參數 - 2

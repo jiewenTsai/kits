@@ -208,7 +208,7 @@ algo_jme <- function(betas, raw = 0:sum(lengths(betas)),
                      items = rep(list(names(betas)), length(raw))) {
   # JME：theta = argmax f(theta)，f = log L(theta) + 1/2 log I(theta)（PCM 時等於 Warm 的 WLE）；原始分是充分統計量，
   # log L = r theta - sum_i log S_i(theta)，I = sum_i Var_i(theta)（algo_pcm()）。每列一個 theta，
-  # 所有列的 -f 加起來是一個 RTMB tape，tape$newton() 一次解出來（wle_solve()，ability.R）。
+  # 所有列一起用牛頓法解（向量化，導數用 PCM 的累積量直接寫；wle_solve()，ability.R）。
   # f 有兩個高點時取高的（f 的值決定）；一樣高時取 theta 小的。
   # SE = 1 / sqrt(I(theta))：WLE 的漸近 SE（Warm, 1989）
   setup <- wle_setup(betas, items, raw)
@@ -503,9 +503,15 @@ algo_shash_z <- function(fit, x, y) {
 #' rowSums(P)
 #' @export
 algo_lw <- function(theta, betas) {
-  f <- matrix(1, length(theta), 1)
-  for (beta in betas) {
-    p <- algo_pcm(theta, beta)$P   # 這題的類別機率；相乘用 poly_times()（pcm_core.R；和 CML 的 gamma 同一個）
+  # 每題的類別機率；相乘用 poly_times()（pcm_core.R；和 CML 的 gamma 同一個）
+  lw_of_probs(map(betas, \(beta) algo_pcm(theta, beta)$P), length(theta))
+}
+
+# Lord-Wingersky：從每題的類別機率（一題一個矩陣，theta x 類別）乘起來。
+# 同一組 theta 上重複用到同一題時（bechger_rel_of()），類別機率只要算一次
+lw_of_probs <- function(probs, n_theta) {
+  f <- matrix(1, n_theta, 1)
+  for (p in probs) {
     f <- poly_times(f, map(seq_len(ncol(p)), \(k) p[, k]))
   }
   f

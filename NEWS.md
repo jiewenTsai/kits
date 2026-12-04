@@ -1,3 +1,17 @@
+# kits 0.32.1
+
+Faster WLE and marginal reliability. No number changes beyond rounding (largest difference on
+the test data: 8e-14 in theta and SE).
+
+* The WLE (`algo_jme()`, and so `kits_subj()`, `kits_subj_table()` and `kits_marginal_rel()`)
+  is solved by Newton's method in plain vectorized R, with the derivatives written out from the
+  PCM cumulants, instead of one RTMB tape per call. Building the tape took most of the time when
+  there are many item patterns: on 6,000 persons, 20 items and 635 patterns, the WLEs of every
+  pattern and raw score took 47 s, now 3 to 8 s. The grid check for two maxima is unchanged.
+* `kits_marginal_rel()` solves the WLEs of all patterns at once and computes the category
+  probabilities of each item on the grid once (new internal `lw_of_probs()`). One wave of the
+  data above: 82 s before, 28 s now, same results.
+
 # kits 0.32.0
 
 Clean-up from the review of 0.28.0: old and duplicated code removed. No number changes: both

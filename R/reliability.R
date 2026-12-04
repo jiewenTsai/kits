@@ -133,9 +133,15 @@ bechger_rel_of <- function(mu, sigma, parms, sets, n) {
   w <- stats::dnorm(z) / sum(stats::dnorm(z))
   theta <- mu + sigma * z
   betas <- betas_by_item(parms)
-  moments <- map(sets, \(items) {
-    wle <- algo_jme(betas[items])$theta
-    p <- algo_lw(theta, betas[items])
+  # 所有組合的 WLE 一次算（algo_jme() 一次），每題在格點上的類別機率也只算一次
+  top <- map_dbl(sets, \(items) sum(lengths(betas[items])))
+  of_set <- rep(seq_along(sets), top + 1)
+  raw <- unlist(map(top, \(t) 0:t))
+  wle_of <- split(algo_jme(betas, raw, sets[of_set])$theta, of_set)
+  P_of <- map(betas[unique(unlist(sets))], \(beta) algo_pcm(theta, beta)$P)
+  moments <- map(seq_along(sets), \(j) {
+    wle <- wle_of[[j]]
+    p <- lw_of_probs(P_of[sets[[j]]], length(theta))
     t <- as.vector(p %*% wle)                       # E[WLE | theta]
     c(m1 = sum(w * t), m2 = sum(w * t^2), err = sum(w * (as.vector(p %*% wle^2) - t^2)))
   })
