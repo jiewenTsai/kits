@@ -1,3 +1,12 @@
+# kits 0.28.0.9000 (development, toward 0.29.0)
+
+* `kits_item()` and `kits()` stop (`kits_error_fit`) when `fixed_params` is given but none of the
+  fixed items stays in the calibration (each one unanswered, without a zero score, or with one
+  score only in the new data). Before, CML then fell back to "the betas sum to 0" while the result
+  kept the label of the fixed scale: a different origin under the old name, with no error. Rerun
+  on the real KIT files of 2026-10-30 through kitsUI (8 rounds x 5 domains): the case never
+  occurred and all 461,802 D scores are identical to the October run.
+
 # kits 0.28.0
 
 * `kits_marginal_rel()` adds `bechger`: the reliability of the WLE itself, rho_B (Bechger et al.,

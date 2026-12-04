@@ -127,10 +127,25 @@ calibrate <- function(resp, args, scale, default, call, input = NULL) {
 calibration_stats <- function(resp, fixed, info = NULL) {
   bad <- left_out_items(resp, fixed)
   calib <- filter(resp, !item_id %in% bad)
+  need_anchor(fixed, calib)
   check_consecutive(calib, fixed)
   stats <- cml_stats(calib, fixed, left_out = bad)
   stats$info <- info
   stats
+}
+
+# 有固定參數時，至少一題固定題要留在校準裡：全部都沒放進去（這些資料裡沒有 0 分或只有一種分數，
+# 或根本沒有作答）時，CML 會改用「beta 的和是 0」當原點，新的參數就不在固定的量尺上，所以停下來
+need_anchor <- function(fixed, calib) {
+  if (is.null(fixed) || nrow(fixed) == 0 || any(fixed$item_id %in% calib$item_id)) {
+    return(invisible())
+  }
+  kits_abort("None of the items in `fixed_params` stays in the calibration: in these data each one ",
+             "is unanswered, has no zero score, or has one score only (",
+             paste(sort(unique(fixed$item_id)), collapse = ", "), "). Without one, the new ",
+             "parameters would not be on the scale of `fixed_params`. Fix items that these persons ",
+             "pass and fail, or calibrate without `fixed_params` and link afterwards.",
+             class = "kits_error_fit")
 }
 
 # kits_item 的物件：門檻表記下量尺和資料，加上題本的設計、題目適配、診斷
