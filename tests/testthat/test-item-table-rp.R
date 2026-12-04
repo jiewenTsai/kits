@@ -53,11 +53,10 @@ sim_dif <- function(girl, seed) {
 }
 c1 <- sim_dif(list(a2 = -0.5, a4 = 1, a5 = 2), 1)
 c2 <- sim_dif(list(a2 = -0.5, a4 = -1, a5 = 2), 3)
-# 5 題裡 3 題有 DIF：DIF 不是少數，Gini 的前提不成立；這裡測的是標籤，用平均當原點
-d1_boy <- quiet(kits_dif(c1$X, c1$sex, anchor = "mean"))
-d2_boy <- quiet(kits_dif(c2$X, c2$sex, anchor = "mean"))
-d1_girl <- quiet(kits_dif(c1$X, c1$sex, ref = "girl", anchor = "mean"))
-d2_girl <- quiet(kits_dif(c2$X, c2$sex, ref = "girl", anchor = "mean"))
+d1_boy <- quiet(kits_dif(c1$X, c1$sex))
+d2_boy <- quiet(kits_dif(c2$X, c2$sex))
+d1_girl <- quiet(kits_dif(c1$X, c1$sex, ref = "girl"))
+d2_girl <- quiet(kits_dif(c2$X, c2$sex, ref = "girl"))
 thr <- data.frame(item_id = d1_boy$item_id, item_score = 1, thr = seq(-2, 2, length.out = 5))
 
 test_that("dif_direction()：大於 cut 對 focal 有利，小於 -cut 對 ref 有利；NA 留 NA", {

@@ -1,26 +1,25 @@
 # kits 0.33.0
 
-The item DIF of `kits_dif()` has a new default origin. The LR test, the overall DIF test and the
-step differences are unchanged.
+`kits_dif()` can anchor the item DIF on one item. The default is unchanged.
 
-* `kits_dif(anchor = "gini")`, the new default: the item DIF (two groups) is taken relative to one
-  anchor item, the item that makes the DIF of the others most concentrated on a few items (largest
-  Gini index of |dif|; Strobl, Kopf, Kohler, von Oertzen & Zeileis, 2021, the default of
+* `kits_dif(anchor = "gini")`: the item DIF (two groups) is taken relative to one anchor item,
+  the item that makes the DIF of the others most concentrated on a few items (largest Gini index
+  of |dif|; Strobl, Kopf, Kohler, von Oertzen & Zeileis, 2021, the default of
   `psychotools::anchor()`, which picks the same item). The anchor's `dif` is 0 and its SE is NA;
-  `attr(x, "anchor")` and `print()` name it. The SEs of the other items are those of the
-  difference from the anchor, from each group's covariance of the steps.
-* `anchor = "mean"` gives the item DIF of earlier versions (and of dexter's `DIF()`): the mean DIF
-  of all compared items is 0. Only the origin differs: `dif` under "gini" is `dif` under "mean"
-  minus the anchor's, so every difference between two items is the same.
-* Why: when the DIF of several items goes the same way, the mean is pulled with them, so DIF-free
-  items look like DIF the other way and the real DIF looks smaller. In a simulation (1,000 per
-  group, 20 items, 100 replications), with 4 of 20 items 0.6 logits harder for one group, "mean"
-  flagged 23% of the DIF-free items (Wald z, 5%) and moved them by 0.12 logits on average; with
-  6 of 20 polytomous items, 51% and 0.15. "gini" moved them by at most 0.02. With no DIF, or DIF
-  that cancels out, both work; "gini" then adds a little noise (it rests on one item). When most
-  items have DIF, no anchor method can tell which ones; use `anchor = "mean"` and read the
-  item-pair differences.
-* With fewer than 3 compared items, the anchor is the mean (with a message).
+  `attr(x, "anchor")`, `print()` and `plot()` name it. The SEs of the other items are those of
+  the difference from the anchor, from each group's covariance of the steps.
+* `anchor = "mean"` (default) gives the same item DIF as before (and as dexter's `DIF()`): the
+  mean DIF of all compared items is 0. Only the origin differs: `dif` under "gini" is `dif` under
+  "mean" minus the anchor's, so every difference between two items is the same. The LR test, the
+  overall DIF test and the step differences do not depend on the anchor.
+* When to use "gini": when the DIF of several items may go the same way, the mean is pulled with
+  them, so DIF-free items look like DIF the other way and the real DIF looks smaller. In a
+  simulation (1,000 per group, 20 items, 100 replications), with 4 of 20 items 0.6 logits harder
+  for one group, "mean" flagged 23% of the DIF-free items (Wald z, 5%) and moved them by 0.12
+  logits on average; with 6 of 20 polytomous items, 51% and 0.15. "gini" moved them by at most
+  0.02. With no DIF, or DIF that cancels out, both work; "gini" then adds a little noise (it rests
+  on one item). When most items have DIF, no anchor method can tell which ones.
+* With `anchor = "gini"` and fewer than 3 compared items, the anchor is the mean (with a message).
 
 # kits 0.32.4
 

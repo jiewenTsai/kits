@@ -1,4 +1,4 @@
-# 0.33.0: the origin (anchor) of the item DIF of kits_dif()
+# 0.33.0: the origin (anchor) of the item DIF of kits_dif(): "mean" (default) or "gini"
 
 one_sided <- function(seed = 1, n = 1000) {
   ids <- sprintf("i%02d", 1:20)
@@ -11,9 +11,9 @@ one_sided <- function(seed = 1, n = 1000) {
   list(X = X, g = rep(c("ref", "foc"), each = n), ids = ids)
 }
 
-test_that("anchor = \"gini\" (default): a DIF-free anchor, the clean items near 0", {
+test_that("anchor = \"gini\": a DIF-free anchor, the clean items near 0", {
   s <- one_sided()
-  d <- suppressMessages(kits_dif(s$X, s$g, ref = "ref"))
+  d <- suppressMessages(kits_dif(s$X, s$g, ref = "ref", anchor = "gini"))
   an <- attr(d, "anchor")
   expect_identical(an$method, "gini")
   expect_false(an$items %in% s$ids[1:4])
@@ -25,15 +25,15 @@ test_that("anchor = \"gini\" (default): a DIF-free anchor, the clean items near 
   expect_identical(kits_info(d)$settings$anchor, "gini")
 })
 
-test_that("anchor = \"mean\" keeps the item DIF of kits before 0.33.0 (mean 0)", {
+test_that("anchor = \"mean\" (default) keeps the item DIF of earlier kits (mean 0)", {
   s <- one_sided()
-  m <- suppressMessages(kits_dif(s$X, s$g, ref = "ref", anchor = "mean"))
+  m <- suppressMessages(kits_dif(s$X, s$g, ref = "ref"))
   expect_equal(mean(m$dif), 0, tolerance = 1e-12)
   expect_identical(attr(m, "anchor")$method, "mean")
   # the clean items are pushed the other way by about 4 x 0.6 / 20
   expect_gt(mean(m$dif[5:20]), 0.08)
   # the LR test, the overall test and the step differences do not depend on the anchor
-  g <- suppressMessages(kits_dif(s$X, s$g, ref = "ref"))
+  g <- suppressMessages(kits_dif(s$X, s$g, ref = "ref", anchor = "gini"))
   expect_identical(attr(g, "lrtest"), attr(m, "lrtest"))
   expect_identical(attr(g, "overall"), attr(m, "overall"))
   expect_identical(attr(g, "diff"), attr(m, "diff"))
@@ -44,7 +44,7 @@ test_that("anchor = \"mean\" keeps the item DIF of kits before 0.33.0 (mean 0)",
 
 test_that("the SE of dif_i - dif_anchor comes from the covariance of each group's steps", {
   s <- one_sided(seed = 5, n = 400)
-  g <- suppressMessages(kits_dif(s$X, s$g, ref = "ref"))
+  g <- suppressMessages(kits_dif(s$X, s$g, ref = "ref", anchor = "gini"))
   a <- attr(g, "anchor")$items
   # dichotomous items: dif_i - dif_a = (b_i - b_a in ref) - (b_i - b_a in foc), groups independent
   fit_of <- function(rows) kits:::cml_fit(kits:::resp_long(s$X[rows, ]))
@@ -63,7 +63,8 @@ test_that("anchor: fewer than 3 items falls back to the mean, with a message", {
   b <- list(a1 = 0, a2 = 0.5)
   X <- rbind(kits_sim(seq(-2, 2, length.out = 300), b, prefix = "b", seed = 1),
              kits_sim(seq(-2, 2, length.out = 300), b, prefix = "g", seed = 2))
-  expect_message(d <- kits_dif(X, rep(c("boy", "girl"), each = 300)), "Fewer than 3 items")
+  g <- rep(c("boy", "girl"), each = 300)
+  expect_message(d <- kits_dif(X, g, anchor = "gini"), "Fewer than 3 items")
   expect_identical(attr(d, "anchor")$method, "mean")
   expect_error(kits_dif(X, rep(c("boy", "girl"), each = 300), anchor = "x"), "anchor")
 })
@@ -72,7 +73,7 @@ test_that("the anchor item is the one psychotools::anchor() picks (Gini, dichoto
   skip_if_not_installed("multcomp")   # psychotools::anchor() needs it
   for (seed in c(1, 7, 11)) {
     s <- one_sided(seed = seed, n = 600)
-    g <- suppressMessages(kits_dif(s$X, s$g, ref = "ref"))
+    g <- suppressMessages(kits_dif(s$X, s$g, ref = "ref", anchor = "gini"))
     df <- data.frame(grp = factor(s$g, levels = c("ref", "foc")))
     df$y <- unname(s$X)
     colnames(df$y) <- colnames(s$X)

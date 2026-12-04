@@ -71,9 +71,7 @@ test_that("plot(kits_dif)：每題的 dif 和 95% 信賴區間；超過 cut 的�
   dif <- kits_dif(rbind(boys, girls), rep(c("boy", "girl"), each = 400))
   se <- attr(dif, "se")
   expect_identical(names(se), dif$item_id)
-  anchor <- attr(dif, "anchor")$items   # 錨題：dif 是 0，SE 是 NA
-  expect_true(is.na(se[anchor]) && dif$dif[dif$item_id == anchor] == 0)
-  expect_true(all(se[names(se) != anchor] > 0 & se[names(se) != anchor] < 1))
+  expect_true(all(se > 0 & se < 1))
   p <- plot(dif)
   data <- built_of(p)$data
   flagged <- data[[which(grepl("Favors boy", names_of(p)))]]

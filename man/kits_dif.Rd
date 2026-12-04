@@ -16,7 +16,7 @@ kits_dif(
   by = NULL,
   persons = NULL,
   unobserved = c("steps", "drop"),
-  anchor = c("gini", "mean"),
+  anchor = c("mean", "gini"),
   ...
 )
 
@@ -59,7 +59,7 @@ are boy and girl, otherwise the first group.}
 on the steps it observes; \code{"drop"} leaves an item that lacks a score category in any group out
 of every group and of the joint calibration (as eRm's \code{LRtest()}).}
 
-\item{anchor}{The origin of the item DIF (two groups): \code{"gini"} (default) or \code{"mean"}; see
+\item{anchor}{The origin of the item DIF (two groups): \code{"mean"} (default) or \code{"gini"}; see
 Details.}
 
 \item{...}{In \code{kits_dif()}: not used (an argument the function does not have stops with an
@@ -120,13 +120,14 @@ the \code{ref} group (with \code{ref = "boy"}, favors girls). \code{print(d)} sh
 }
 \details{
 Only differences between items are fixed by the data; the origin of the item DIF is a choice
-(the anchor). By default (\code{anchor = "gini"}, Strobl et al., 2021, the default of
-\code{psychotools::anchor()}) one item is taken as DIF-free: the item that makes the DIF of the
-others most concentrated on a few items (largest Gini index of |dif|). Its \code{dif} is 0 and its
-SE is NA. With \code{anchor = "mean"} (kits before 0.33.0, and dexter's \code{DIF()}), the mean DIF of all
-compared items is 0: when the DIF of several items goes the same way, the other items then
-look like DIF the other way and the real DIF looks smaller. The LR test, the overall DIF test
-and the step differences (\code{diff}) do not depend on the anchor.
+(the anchor). By default (\code{anchor = "mean"}, as dexter's \code{DIF()}), the mean DIF of all compared
+items is 0: when the DIF of several items goes the same way, the other items then look like
+DIF the other way and the real DIF looks smaller. With \code{anchor = "gini"} (Strobl et al., 2021,
+the default of \code{psychotools::anchor()}) one item is taken as DIF-free: the item that makes the
+DIF of the others most concentrated on a few items (largest Gini index of |dif|). Its \code{dif} is
+0 and its SE is NA. Use it when a few items may have DIF in the same direction; when most
+items have DIF, no anchor can tell which ones. The LR test, the overall DIF test and the step
+differences (\code{diff}) do not depend on the anchor.
 
 Details: \code{jw.tutor::tutor("dif")} and tutorial_algorithms/05_checks.html.
 }

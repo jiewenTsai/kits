@@ -25,13 +25,14 @@
 #' the `ref` group (with `ref = "boy"`, favors girls). `print(d)` shows the LR test.
 #'
 #' Only differences between items are fixed by the data; the origin of the item DIF is a choice
-#' (the anchor). By default (`anchor = "gini"`, Strobl et al., 2021, the default of
-#' `psychotools::anchor()`) one item is taken as DIF-free: the item that makes the DIF of the
-#' others most concentrated on a few items (largest Gini index of |dif|). Its `dif` is 0 and its
-#' SE is NA. With `anchor = "mean"` (kits before 0.33.0, and dexter's `DIF()`), the mean DIF of all
-#' compared items is 0: when the DIF of several items goes the same way, the other items then
-#' look like DIF the other way and the real DIF looks smaller. The LR test, the overall DIF test
-#' and the step differences (`diff`) do not depend on the anchor.
+#' (the anchor). By default (`anchor = "mean"`, as dexter's `DIF()`), the mean DIF of all compared
+#' items is 0: when the DIF of several items goes the same way, the other items then look like
+#' DIF the other way and the real DIF looks smaller. With `anchor = "gini"` (Strobl et al., 2021,
+#' the default of `psychotools::anchor()`) one item is taken as DIF-free: the item that makes the
+#' DIF of the others most concentrated on a few items (largest Gini index of |dif|). Its `dif` is
+#' 0 and its SE is NA. Use it when a few items may have DIF in the same direction; when most
+#' items have DIF, no anchor can tell which ones. The LR test, the overall DIF test and the step
+#' differences (`diff`) do not depend on the anchor.
 #'
 #' Details: `jw.tutor::tutor("dif")` and tutorial_algorithms/05_checks.html.
 #'
@@ -56,7 +57,7 @@
 #' @param unobserved Steps that a group does not observe: `"steps"` (default) calibrates each group
 #'   on the steps it observes; `"drop"` leaves an item that lacks a score category in any group out
 #'   of every group and of the joint calibration (as eRm's `LRtest()`).
-#' @param anchor The origin of the item DIF (two groups): `"gini"` (default) or `"mean"`; see
+#' @param anchor The origin of the item DIF (two groups): `"mean"` (default) or `"gini"`; see
 #'   Details.
 #' @return A data.frame (class `kits_dif`): with two groups one row per compared item, `item_id`
 #'   and `dif` (logits; no rows with more groups), and the attributes
@@ -111,12 +112,12 @@
 #' kits_dif(resp, "wave")
 #' @export
 kits_dif <- function(data, group, item = NULL, ref = NULL, by = NULL, persons = NULL,
-                     unobserved = c("steps", "drop"), anchor = c("gini", "mean"), ...) {
+                     unobserved = c("steps", "drop"), anchor = c("mean", "gini"), ...) {
   no_extra_args(..., fun = "kits_dif")
   call <- call_text(sys.call())
   data_expr <- substitute(data)
   unobserved <- match_option(unobserved, c("steps", "drop"), "unobserved")
-  anchor <- match_option(anchor, c("gini", "mean"), "anchor")
+  anchor <- match_option(anchor, c("mean", "gini"), "anchor")
   if (missing(group)) group <- dif_by(data, by, persons)
   all_resp <- resp_long(data)
   item <- lrt_check_item(item, all_resp)
@@ -509,7 +510,7 @@ lrt_diff <- function(steps, levels) {
 # 每組各自用它所有的作答校準（和 dexter 的 DIF() 相同）；這組不能校準的題（沒有 0 分、只有一種分數、
 # 分數有缺）這組不用。兩組都有、分數也相同的題才比較。多於兩組（或可以比的題少於 2 題、一組不能
 # 校準）時沒有列
-dif_items <- function(resp, levels, ref, anchor = "gini") {
+dif_items <- function(resp, levels, ref, anchor = "mean") {
   out <- kits_table(data.frame(item_id = character(), dif = numeric()), "kits_dif")
   if (length(levels) != 2) {
     return(out)
@@ -601,7 +602,7 @@ dif_overall <- function(steps) {
 
 # 每題 dif 的 SE（給 plot() 的信賴區間）：置中的步驟差 C d 的共變異 C (V_1 + V_2) C'，
 # 一題的 dif 是它的步驟的平均（權重 w），所以 SE = sqrt(w' C (V_1 + V_2) C' w)
-# 錨題（anchor = "gini"，Strobl, Kopf, Kohler, von Oertzen & Zeileis, 2021；psychotools 的 anchor() 預設）。
+# 錨題（anchor = "gini"，非預設；Strobl, Kopf, Kohler, von Oertzen & Zeileis, 2021；psychotools 的 anchor() 預設）。
 # 每題的 dif 只有相對的差是確定的（Bechger & Maris, 2015）：原點要另外假設。"mean" 假設所有題的 DIF 平均是 0；
 # DIF 都偏向同一邊時，沒有 DIF 的題被推向另一邊，真的 DIF 被低估。"gini" 輪流把每一題當原點（d_i - d_j），
 # 選讓 |d_i - d_j| 最不平均（Gini 係數最大：DIF 集中在少數幾題）的 j，假設它沒有 DIF。
