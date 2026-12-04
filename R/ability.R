@@ -475,11 +475,18 @@ wle_parts <- function(theta, setup) {
 
 # 每題的步驟參數（beta_of：一題一個向量，有名字）、答這題的組合，和起始值 theta0
 wle_setup <- function(beta_of, sets, raw) {
-  max_raw <- map_dbl(sets, \(s) sum(lengths(beta_of[s])))
-  mean_beta <- map_dbl(sets, \(s) mean(unlist(beta_of[s])))
-  items <- sort(unique(unlist(sets)))
-  rows_of <- map(items, \(i) which(map_lgl(sets, \(s) i %in% s)))
-  names(rows_of) <- items
+  # 答每題的組合：一列（組合）一題攤平，再用 split() 分到每題
+  row <- rep(seq_along(sets), lengths(sets))
+  item <- unlist(sets, use.names = FALSE)
+  # 同一個組合常常出現很多次（每個原始分一列）：滿分和 beta 的平均每個不同的組合只算一次
+  key <- vapply(sets, paste, character(1), collapse = "\r")
+  first <- !duplicated(key)
+  of_key <- match(key, key[first])
+  max_raw <- map_dbl(sets[first], \(s) sum(lengths(beta_of[s])))[of_key]
+  mean_beta <- map_dbl(sets[first], \(s) mean(unlist(beta_of[s])))[of_key]
+  items <- sort(unique(item))
+  rows_of <- split(row, factor(item, levels = items))
+  rows_of <- lapply(rows_of, unique)
   list(beta_of = beta_of[items], rows_of = rows_of,
        theta0 = mean_beta + log((raw + 0.5) / (max_raw - raw + 1)))
 }

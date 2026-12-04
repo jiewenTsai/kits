@@ -14,6 +14,12 @@ the test data: 8e-14 in theta and SE).
   201 points over mean +/- 10 SD, as `TMB::SR()` does) for all item patterns at once, instead of
   one `integrate()` per pattern. On 635 patterns the two differ by at most 2e-14; the time went
   from 14 s to under 0.01 s. `attr(x, "info")` names the new method.
+* WLE set-up (internal `wle_setup()`): the items of each pattern are found with one `split()`
+  instead of checking every item against every row, and the top score and mean step of each
+  distinct pattern are computed once. A score table for 2,691 patterns at once took 8.4 s, now
+  6.6 s, same numbers.
+* On 6,000 persons x 20 items x 15 waves: `kits_subj()` 30 s -> 5.5 s; `kits_subj_table()` once
+  per pattern for 2,691 patterns 162 s -> 50 s.
 * One wave of the data above (6,000 persons, 20 items, 635 patterns): `kits_marginal_rel()` took
   82 s, now 16 s, with the same results.
 
