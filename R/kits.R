@@ -21,7 +21,8 @@
 #'   Scores are whole numbers from 0, with no gaps within an item (0 and 2 without 1: recode
 #'   first); every free item needs a 0 and at least two scores. Include only the items of one
 #'   domain. Rows without ids are numbered, empty rows and items are dropped (with a message).
-#' @param ... Only `fixed_params`: items to fix at earlier estimates, for example
+#' @param ... Not used (an unknown argument stops with an error).
+#' @param fixed_params Items to fix at earlier estimates (default none), for example
 #'   `fixed_params = dplyr::filter(coef(old), item_id %in% fix)` (a whole `kits_item` is also
 #'   accepted). Steps are fixed one by one: a fixed item with a higher score in `data` than in
 #'   `fixed_params` keeps its fixed steps (their `beta`), and the new steps are estimated (a new
@@ -92,28 +93,19 @@
 #' # Thresholds at RP80: the theta at which P(X >= k) = .8
 #' coef(item, rp = 0.8)
 #' @export
-kits_item <- function(data, ..., scale = NULL) {
-  check_dots(match.call(expand.dots = FALSE)$..., "kits_item")
+kits_item <- function(data, ..., scale = NULL, fixed_params = NULL) {
+  no_extra_args(..., fun = "kits_item")
   data_expr <- substitute(data)
-  resp <- resp_long(data, gaps = is.null(list(...)$fixed_params))   # fixed items may skip a score
+  resp <- resp_long(data, gaps = is.null(fixed_params))   # fixed items may skip a score
   # 預設的標籤只在沒有 scale、固定參數也沒有記錄量尺時才算（default 是 promise）
-  calibrate(resp, list(...), scale, default_scale(data_expr, data), call_text(sys.call()),
+  calibrate(resp, fixed_params, scale, default_scale(data_expr, data), call_text(sys.call()),
             data_input(data, data_expr))
 }
 
-# kits_item() 不收 predicate（沒有名字的參數）
-check_dots <- function(dots, fun) {
-  nms <- names(dots)
-  abort_if(length(dots) > 0 && (is.null(nms) || any(nms %in% c("", "predicate"))),
-           fun, "() takes no predicate; give other arguments by name (e.g. fixed_params = ...). ",
-           "To use part of the data, select rows and columns of the matrix first, e.g. X[keep, items].")
-}
-
-# 校準（給 kits_item()、kits()）。resp：長格式；args：fixed_params、method；default：預設的量尺標籤
-calibrate <- function(resp, args, scale, default, call, input = NULL) {
-  check_calibrate_args(args)
+# 校準（給 kits_item()、kits()）。resp：長格式；default：預設的量尺標籤
+calibrate <- function(resp, fixed_params, scale, default, call, input = NULL) {
   if (!is.null(scale)) need_scale_arg(scale)
-  ref <- fixed_reference(args$fixed_params, scale)
+  ref <- fixed_reference(fixed_params, scale)
   scale <- if (is.null(ref$scale)) default else ref$scale
   data <- data_fingerprint(resp)
   info <- make_info(call, list(fixed_params = fixed_text(ref$fixed), method = "CML", scale = scale), data,
@@ -177,16 +169,6 @@ item_result <- function(resp, stats, fit, thr, scale, info) {
 item_itemfit <- function(resp, item, sets = person_sets(resp)) {
   tryCatch(list(table = itemfit_table(resp, item, item$info$call, item$info$data, sets = sets)),
            error = function(e) list(table = NULL, reason = conditionMessage(e)))
-}
-
-# kits_item() 的 ... 只收 fixed_params 和 method = "CML"
-check_calibrate_args <- function(args) {
-  unknown <- setdiff(names(args), c("fixed_params", "method"))
-  abort_if(length(unknown) > 0,
-           "kits_item() in kits accepts only `fixed_params` (and `method = \"CML\"`); unknown argument(s): ",
-           paste(unknown, collapse = ", "), ".")
-  abort_if(!is.null(args$method) && !identical(args$method, "CML"),
-           "Only CML calibrations are supported (the default method = \"CML\" of kits_item()).")
 }
 
 # 固定參數：步驟參數的表（fixed）、來源（reference），和量尺（固定參數記錄的量尺定新的校準的量尺；沒有時是 scale）
@@ -454,13 +436,13 @@ category_row <- function(cells, low) {
 
 # 很大的估計或 SE（自由估的步驟）：估計可能不存在或幾乎不存在（例如一題幾乎只有滿分的孩子通過）
 extreme_row <- function(cf, max_se = 10, max_beta = 15) {
-  free <- cf$SE_beta > 0
+  free <- cf$beta_se > 0
   if (!any(free)) {
     return(NULL)
   }
-  big <- free & (cf$SE_beta > max_se | abs(cf$beta) > max_beta)
+  big <- free & (cf$beta_se > max_se | abs(cf$beta) > max_beta)
   steps <- paste0(cf$item_id, ":", cf$item_score)[big]
-  largest_se <- max(cf$SE_beta[free])
+  largest_se <- max(cf$beta_se[free])
   status <- if (any(big)) "warn" else "ok"
   message <- if (any(big)) {
     sprintf(paste("largest SE %.3g; step(s) with SE above %g or |beta| above %g: %s. The estimate may not exist",
@@ -593,13 +575,13 @@ coef.kits_item <- function(object, rp = 0.5, ...) {
 #' p <- plot(k)
 #' if (interactive()) p
 #' @export
-kits <- function(data, ..., scale = NULL, persons = NULL) {
-  check_dots(match.call(expand.dots = FALSE)$..., "kits")
+kits <- function(data, ..., scale = NULL, fixed_params = NULL, persons = NULL) {
+  no_extra_args(..., fun = "kits")
   call <- call_text(sys.call())
   data_expr <- substitute(data)
-  resp <- resp_mark(resp_long(data, gaps = is.null(list(...)$fixed_params)))   # 已經檢查過、轉成長格式
+  resp <- resp_mark(resp_long(data, gaps = is.null(fixed_params)))   # 已經檢查過、轉成長格式
   input <- data_input(data, data_expr)
-  item <- calibrate(resp, list(...), scale, default_scale(data_expr, data), call, input)
+  item <- calibrate(resp, fixed_params, scale, default_scale(data_expr, data), call, input)
   if (is.null(persons)) persons <- resp_persons(data)   # 作答表：孩子的欄跟著走
   subj <- kits_subj(resp, item, persons = persons)
   info <- attr(subj, "info")

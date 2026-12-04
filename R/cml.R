@@ -111,16 +111,16 @@ cml_inputs <- function(stats) {
 
 # ---- 2 條件最大概似 ----------------------------------------------------------------------------------------
 # algo_cml()（algo.R）：cml_inputs() -> cml_constraint() -> cml_nll() -> cml_optimize()；這裡包成 kits_fit：
-# 步驟參數的表（algo_cml() 的 se 叫 SE_beta）、共變異、題本的設計
+# 步驟參數的表（algo_cml() 的 se 叫 beta_se，和 kits_item() 的表相同）、共變異、作答組合的設計
 cml_estimate <- function(stats) {
   cml <- algo_cml(stats)
   cf <- cml$coef
-  names(cf)[names(cf) == "se"] <- "SE_beta"
+  names(cf)[names(cf) == "se"] <- "beta_se"
   design <- data.frame(pattern_id = rep(stats$patterns$pattern_id, lengths(stats$patterns$items)),
                        item_id = unlist(stats$patterns$items, use.names = FALSE))
   structure(list(coef = cf,
-                 est = list(beta = cml$coef$beta, acov.beta = cml$vcov, nll = cml$nll),
-                 inputs = list(design = design, method = "CML", n_persons = stats$n_persons, left_out = stats$left_out),
+                 est = list(beta = cml$coef$beta, vcov = cml$vcov, nll = cml$nll),
+                 inputs = list(design = design, n_persons = stats$n_persons, left_out = stats$left_out),
                  optim = cml$optim),
             class = "kits_fit")
 }

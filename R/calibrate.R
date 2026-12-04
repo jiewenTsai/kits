@@ -12,27 +12,27 @@ step_threshold <- function(betas, k = 1, rp = 0.5) {
   c(thr = stats::uniroot(function(t) p_at_least(t, betas, k) - rp, c(-40, 40), tol = 1e-10)$root)
 }
 
-# 步驟參數加門檻的表（內部用，給 kits_item()、kits_thresholds()）。一列一題的一個步驟。
+# 步驟參數加門檻的表（內部用，給 kits_item()、kits_thresholds()、coef(item, rp = )）。一列一題的一個步驟。
 # fit 是 cml_estimate() 的結果（題照名字排，每題的步驟照順序）；門檻和 SE 是 algo_thresholds()（algo.R）。
 # 沒放進校準的固定題（fit$inputs$left_out）：步驟參數照抄，門檻從固定的 beta 算，SE 是 0；再照題號排。
-item_thresholds <- function(fit) {
+item_thresholds <- function(fit, rp = 0.5) {
   abort_if(!inherits(fit, "kits_fit"),
            "`fit` must be the result of the CML calibration (kits_cml(), or kits_item()$fit).")
-  thr <- algo_thresholds(list(coef = rename(fit$coef, se = SE_beta), vcov = fit$est$acov.beta))
+  thr <- algo_thresholds(list(coef = rename(fit$coef, se = "beta_se"), vcov = fit$est$vcov), rp)
   left_out <- fit$inputs$left_out
   if (is.null(left_out) || nrow(left_out) == 0) {
     return(thr)
   }
-  bind_rows(thr, copied_thresholds(left_out, unique(left_out$item_id))) |>
+  bind_rows(thr, copied_thresholds(left_out, unique(left_out$item_id), rp)) |>
     arrange(sort_rank(item_id), item_score)
 }
 
 # 沒放進校準的固定題：步驟參數照抄，門檻從固定的 beta 算（step_thresholds()），SE 是 0
-copied_thresholds <- function(fixed, bad) {
+copied_thresholds <- function(fixed, bad, rp = 0.5) {
   fixed |>
     filter(item_id %in% bad) |>
     arrange(item_id, item_score) |>
-    mutate(beta_se = 0, thr = step_thresholds(beta)$thr, thr_se = 0, .by = item_id) |>
+    mutate(beta_se = 0, thr = step_thresholds(beta, rp = rp)$thr, thr_se = 0, .by = item_id) |>
     select(item_id, item_score, beta, beta_se, thr, thr_se)
 }
 
@@ -74,24 +74,14 @@ need_rp <- function(rp, arg = "rp") {
   need_number(rp, arg, "one probability between 0 and 1, for example 0.5 or 0.8", above = 0, below = 1)
 }
 
-# 每個步驟在 RP rp 的門檻和 SE（內部用，給 coef(item, rp = )）。beta 和它的共變異來自校準；
-# 沒放進校準的固定題（不在 fit 裡）SE 是 0。
+# 每個步驟在 RP rp 的門檻和 SE（內部用，給 coef(item, rp = )）：和 item$thresholds 同一段計算，
+# 只換 rp；表的其他欄和屬性照 item$thresholds
 item_thresholds_rp <- function(item, rp) {
-  V <- item$fit$est$acov.beta
-  fit_rows <- item$fit$coef |>
-    transmute(item_id, item_score, fit_row = row_number())
-  thr <- item$thresholds |>
-    left_join(fit_rows, by = c("item_id", "item_score")) |>
-    mutate(rp_thresholds(beta, fit_row, V, rp), .by = item_id) |>
-    select(-fit_row)
+  thr <- item$thresholds
+  at_rp <- item_thresholds(item$fit, rp)
+  stopifnot(identical(paste(thr$item_id, thr$item_score), paste(at_rp$item_id, at_rp$item_score)))
+  thr$thr <- at_rp$thr
+  thr$thr_se <- at_rp$thr_se
   attr(thr, "rp") <- rp
   thr
-}
-
-# 一題在 RP rp 的門檻（步驟照順序）；這題的步驟不全在校準裡時（沒放進校準的固定題）SE 是 0
-rp_thresholds <- function(beta, fit_row, V, rp) {
-  Vi <- if (anyNA(fit_row) || is.null(V)) NULL else V[fit_row, fit_row, drop = FALSE]
-  out <- step_thresholds(beta, Vi, rp)
-  if (is.null(Vi)) out$thr_se <- 0
-  out
 }

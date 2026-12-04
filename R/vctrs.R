@@ -16,40 +16,57 @@ KITS_TABLE_CLASSES <- c("kits_table", "kits_subj", "kits_subj_table", "kits_patt
 # 一般的表：沒有量尺
 PLAIN_TABLE_CLASSES <- c("data.frame", "tbl_df")
 
-# 兩張 kits 的表的量尺要相同（沒有記錄的不比）
-check_bind_scales <- function(x, y) {
-  sx <- scale_of(x)
-  sy <- scale_of(y)
-  need_same_scale(sx, sy, "The tables are on different scales: ", sx, " and ", sy,
-                  ". Convert them to one scale with kits_convert() first.")
-  abort_if(rp_of(x) != rp_of(y),
-           "The tables hold thresholds at different response probabilities (RP): ", 100 * rp_of(x), " and ", 100 * rp_of(y),
+# ---- 表的屬性：兩種規則 ----
+# 選出一部分（`[`、dplyr 的動詞）：屬性都留著；診斷和來源描述整張表，拿掉；組的欄拿掉了就不再照組
+subset_attrs <- function(out, x) {
+  keep <- setdiff(names(attributes(x)), c("names", "row.names", "class", "diagnostics", "info"))
+  for (a in keep) attr(out, a) <- attr(x, a)
+  attr(out, "diagnostics") <- NULL
+  attr(out, "info") <- NULL
+  if (!all(attr(out, "by") %in% names(out))) attr(out, "by") <- NULL
+  out
+}
+
+# 疊起來（rbind()、bind_rows()）：只留整串表共同的量尺、beta 的量尺、RP，和合起來的紀錄
+# （其他屬性描述一張表，疊起來後不再適用）。parts 裡不是 kits 的表的不算。
+check_stack <- function(parts) {
+  parts <- Filter(\(p) inherits(p, "kits_table"), parts)
+  scales <- recorded(map_chr(parts, scale_of))
+  abort_if(length(scales) > 1, "The tables are on different scales: ", paste(scales, collapse = " and "),
+           ". Convert them to one scale with kits_convert() first.", class = "kits_error_scale")
+  rps <- unique(map_dbl(parts, rp_of))
+  abort_if(length(rps) > 1,
+           "The tables hold thresholds at different response probabilities (RP): ", paste(100 * rps, collapse = " and "),
            ".")
 }
 
-# kits 的表的屬性（量尺、beta 的量尺、RP）留在共同的型別上；量尺從有記錄的那一張拿
-kits_attrs <- function(out, x, y = NULL) {
-  for (a in c("scale", "beta_scale", "rp")) {
-    v <- attr(x, a)
-    if (is.null(v) && !is.null(y)) v <- attr(y, a)
-    attr(out, a) <- v
-  }
-  attr(out, "links_without_se") <- combine_no_se_records(list(x, y))   # 連結誤差沒有帶下來的連結：兩張表的合起來
-  attr(out, "raw_theta") <- combine_raw_theta(list(x, y))
+# 有記錄的量尺（不重複）
+recorded <- function(scales) unique(scales[!is.na(scales)])
+
+stack_attrs <- function(out, parts) {
+  kits <- Filter(\(p) inherits(p, "kits_table"), parts)
+  scale <- recorded(map_chr(kits, scale_of))
+  beta <- recorded(map_chr(kits, beta_scale_of))
+  rp <- unique(map_dbl(kits, rp_of))
+  attr(out, "scale") <- if (length(scale) == 1) scale
+  attr(out, "beta_scale") <- if (length(scale) == 1 && length(beta) == 1 && beta != scale) beta
+  attr(out, "rp") <- if (length(rp) == 1 && rp != 0.5) rp
+  attr(out, "links_without_se") <- combine_no_se_records(parts)   # 有一張表的連結誤差沒有帶下來：疊起來也沒有
+  attr(out, "raw_theta") <- combine_raw_theta(parts)                # 每張分數表的原始分 -> theta 的來源
   out
 }
 
 # 共同的型別：同一種 kits 的表
 ptype2_same <- function(x, y, ...) {
-  check_bind_scales(x, y)
+  check_stack(list(x, y))
   out <- vctrs::df_ptype2(x, y, ...)
   class(out) <- class(x)
-  kits_attrs(out, x, y)
+  stack_attrs(out, list(x, y))
 }
 
 # 共同的型別：不同種的 kits 的表，給一般的 data.frame
 ptype2_mixed <- function(x, y, ...) {
-  check_bind_scales(x, y)
+  check_stack(list(x, y))
   vctrs::df_ptype2(x, y, ...)
 }
 
@@ -60,14 +77,14 @@ ptype2_plain <- function(x, y, ..., kits_first = TRUE) {
             ": its scale was not checked.", class = "kits_warning_scale")
   out <- vctrs::df_ptype2(x, y, ...)
   class(out) <- class(k)
-  kits_attrs(out, k)
+  stack_attrs(out, list(k))
 }
 
 # 轉到 kits 的表：欄照共同的型別，屬性照 to
 cast_to_kits <- function(x, to, ...) {
   out <- vctrs::df_cast(x, to, ...)
   class(out) <- class(to)
-  kits_attrs(out, to)
+  stack_attrs(out, list(to))
 }
 
 # 轉到一般的 data.frame（或 tibble）

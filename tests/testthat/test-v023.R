@@ -75,19 +75,15 @@ test_that("分數表的欄：visit_id、pattern_id、raw、raw_max；persons 的
   expect_identical(names(kits_subj_table(item03))[1:2], c("pattern_id", "raw"))
 })
 
-test_that("舊的欄名 person_id、pid 這一版照常認得，並說一聲（kits_message_data）", {
+test_that("舊的欄名 person_id、pid 報錯（0.32.0 起不再自動改名）", {
   wide <- data.frame(person_id = rownames(X03), X03, row.names = NULL)
-  expect_message(item_old <- kits_item(wide, scale = "lan M03"), "person_id",
-                 class = "kits_message_data")
-  expect_identical(coef(item_old), coef(item03))
+  expect_error(kits_item(wide, scale = "lan M03"), "person_id", class = "kits_error_input")
   persons <- data.frame(person_id = rownames(X03), pid = rownames(X03), wave_m = 6)
-  expect_message(s <- kits_subj(X03, item03, persons = persons), "pid", class = "kits_message_data")
-  expect_identical(s$subj_id, rownames(X03))
+  expect_error(kits_subj(X03, item03, persons = persons), "pid", class = "kits_error_input")
   long <- kitm03$responses |>
     dplyr::filter(domain == "lan", wave_m == 3) |>
     dplyr::rename(person_id = visit_id, pid = subj_id)
-  expect_message(resp <- kits_resp(long), "visit_id, subj_id", class = "kits_message_data")
-  expect_true(all(c("visit_id", "subj_id") %in% names(resp)))
+  expect_error(kits_resp(long), "visit_id, subj_id", class = "kits_error_input")
 })
 
 test_that("print(kits())：下一步是分數表之後的", {

@@ -6,7 +6,7 @@
 \alias{plot.kits}
 \title{Calibrate and score in one step}
 \usage{
-kits(data, ..., scale = NULL, persons = NULL)
+kits(data, ..., scale = NULL, fixed_params = NULL, persons = NULL)
 
 \method{print}{kits}(x, digits = 2, ...)
 
@@ -20,6 +20,14 @@ kits(data, ..., scale = NULL, persons = NULL)
 \item{scale}{A label for the scale this calibration defines, for example \code{"lan M03"}. Always give
 it; by default the domain and cohort of a \code{\link[=kits_resp]{kits_resp()}}, the name of \code{data}, or \code{"scale 1"}.
 With \code{fixed_params} that record a scale, that scale is used (another \code{scale} stops).}
+
+\item{fixed_params}{Items to fix at earlier estimates (default none), for example
+\code{fixed_params = dplyr::filter(coef(old), item_id \%in\% fix)} (a whole \code{kits_item} is also
+accepted). Steps are fixed one by one: a fixed item with a higher score in \code{data} than in
+\code{fixed_params} keeps its fixed steps (their \code{beta}), and the new steps are estimated (a new
+wave where older children reach a score no younger child had); such an item needs no 0 score,
+but its scores above the fixed steps must be consecutive. The thresholds \code{thr} of the item
+change, as they depend on all its steps.}
 
 \item{persons}{For \code{type = "observed"}: optional data.frame with \code{visit_id} and the column named
 by \code{group}, as in \code{\link[=kits_dif]{kits_dif()}}.}

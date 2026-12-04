@@ -8,8 +8,8 @@ cml <- kits_stats(X) |>
 
 test_that("kits_stats() |> algo_cml() |> algo_thresholds() 就是 kits_item() 的參數和門檻", {
   expect_identical(cml$coef$beta, item$fit$coef$beta)
-  expect_identical(cml$coef$se, item$fit$coef$SE_beta)
-  expect_identical(cml$vcov, item$fit$est$acov.beta)
+  expect_identical(cml$coef$se, item$fit$coef$beta_se)
+  expect_identical(cml$vcov, item$fit$est$vcov)
   expect_identical(cml$nll, item$fit$est$nll)
   thr <- kits_stats(X) |>
     algo_cml() |>

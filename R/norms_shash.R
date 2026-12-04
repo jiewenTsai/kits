@@ -47,7 +47,7 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #'   * `n`, `neg_loglik` (the -log-likelihood of the kept solution).
 #'   * the percentiles `P3`, `P5`, ...
 #'   * `attr(, "kits_args")`: the settings (`ages_in`, `degrees`, `pad`, `delta_starts`, `age_x`,
-#'     `pct`, `delta_max`, as in kitsPreview).
+#'     `pct`, `delta_max`).
 #'   * `attr(, "scale")`, `attr(, "diagnostics")` ([kits_check()]), `attr(, "info")`
 #'     ([kits_info()]).
 #'   * With `by`: the group columns first; `attr(, "by")` names them, `attr(, "groups")` keeps
@@ -97,7 +97,7 @@ kits_norms.default <- function(d, age_m, ages, degrees = c(5, 4, 3, 2), age_x = 
                                by = NULL, ...) {
   no_extra_args(..., fun = "kits_norms")
   call <- call_text(sys.call(), name = "kits_norms")
-  age_x_text <- age_x_code(substitute(age_x), age_x)   # 例如 "sqrt"（和 kitsPreview 的 kits_args 相同）
+  age_x_text <- age_x_code(substitute(age_x), age_x)   # 例如 "sqrt"
   d_expr <- substitute(d)
   if (missing(ages)) {
     kits_abort("Give the ages of the norms: kits_norms(d, age_m, ages).", class = "kits_error_input")
@@ -327,14 +327,14 @@ norm_table_step <- function(fit, pct, delta_max, call, input = NULL) {
   out <- data.frame(age_m = ages, mu = par$mu, sigma = par$sigma, epsilon = par$epsilon, delta = par$delta,
                     n = nrow(fit$data), neg_loglik = fit$model$value)
   out <- bind_cols(out, norm_percentiles(out, pct))
-  attr(out, "kits_args") <- list(ages_in = setting$ages_in, degrees = fit$degrees, pad = setting$pad,
-                                 delta_starts = fit$delta_starts, age_x = setting$age_x_text, pct = pct,
-                                 delta_max = delta_max)
+  args <- list(ages_in = setting$ages_in, degrees = fit$degrees, pad = setting$pad,
+               delta_starts = fit$delta_starts, age_x = setting$age_x_text, pct = pct, delta_max = delta_max)
   out <- kits_table(out, "kits_norms")
+  attr(out, "kits_args") <- args
   attr(out, "scale") <- setting$scale
   attr(out, "diagnostics") <- norm_diagnostics(fit$model, par, delta_max, fit$data, setting$age_x)
-  settings <- list(degrees = fit$degrees, age_x = setting$age_x_text, pad = setting$pad, delta_starts = fit$delta_starts,
-                   delta_max = delta_max, ages = range(ages))
+  # kits_info() 的設定：同樣的值（拿掉 ages_in、pct），加上常模的月齡範圍
+  settings <- c(args[c("degrees", "age_x", "pad", "delta_starts", "delta_max")], list(ages = range(ages)))
   attr(out, "info") <- make_info(call, settings, values_fingerprint(fit$data$d, fit$data$age_m), input = input)
   attr(out, "fitted") <- list(from = min(ages), to = max(ages), rows = nrow(out))
   out
@@ -688,7 +688,7 @@ shash_parameters <- function(model, x) {
   as.data.frame(shash_link(X, coef, clamp))
 }
 
-# age_x 寫成文字：base 的函數用名字（sqrt、log），其他的寫出函數本身（和 kitsPreview 的 kits_args 相同）
+# age_x 寫成文字：base 的函數用名字（sqrt、log），其他的寫出函數本身
 age_x_code <- function(expr, fun) {
   if (is.symbol(expr) && exists(as.character(expr), envir = baseenv()) && identical(fun, get(as.character(expr),
       envir = baseenv()))) {

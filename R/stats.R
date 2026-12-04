@@ -34,8 +34,8 @@
 #'   `fixed` (the fixed parameters of the items in the counts, or `NULL`) and `left_out` (the fixed
 #'   parameters of the fixed items left out, or `NULL`);
 #'   `n_persons` (the number of person-waves) and `info` (see [kits_info()]).
-#' * `kits_cml()`: a `kits_fit`, with `coef` (`item_id`, `item_score`, `beta`, `SE_beta`), `est`
-#'   (`beta`, `acov.beta`, `nll`), `inputs` (`design`, `method = "CML"`, `n_persons`, `left_out`)
+#' * `kits_cml()`: a `kits_fit`, with `coef` (`item_id`, `item_score`, `beta`, `beta_se`), `est`
+#'   (`beta`, `vcov`, `nll`), `inputs` (`design`, `n_persons`, `left_out`)
 #'   and `optim` (the convergence record).
 #' * `kits_thresholds()`: a table with one row per step: `item_id`, `item_score`, `beta`, `beta_se`,
 #'   `thr`, `thr_se`.

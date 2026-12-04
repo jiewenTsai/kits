@@ -156,7 +156,7 @@ utils::globalVariables(c(
   "ok", "outfit", "P50", "p_sup", "pass", "pct", "person", "visit_id", "pvalue",
   "reason",
   "rel",
-  "resid", "rir", "row", "score", "scores", "scores_1", "scores_2", "sd", "sd_1", "se", "SE_beta",
+  "resid", "rir", "row", "score", "scores", "scores_1", "scores_2", "sd", "sd_1", "se",
   "se_diff", "se_link", "se_link_1", "se_method", "set", "sex", "share", "sigma", "status", "stem",
   "step", "suggest_fix", "tau", "theta", "thetas", "thr", "thr_from", "thr_new", "thr_ref", "thr_se",
   "thr_to", "top", "total", "type", "value", "var_theta", "W", "wave_m", "wave_n", "x", "y", "y_se", "z", "z_both", "z_link",

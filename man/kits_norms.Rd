@@ -82,7 +82,7 @@ A \code{kits_norms} (a data.frame; \code{plot()} draws the percentile curves) wi
 \item \code{n}, \code{neg_loglik} (the -log-likelihood of the kept solution).
 \item the percentiles \code{P3}, \code{P5}, ...
 \item \code{attr(, "kits_args")}: the settings (\code{ages_in}, \code{degrees}, \code{pad}, \code{delta_starts}, \code{age_x},
-\code{pct}, \code{delta_max}, as in kitsPreview).
+\code{pct}, \code{delta_max}).
 \item \code{attr(, "scale")}, \code{attr(, "diagnostics")} (\code{\link[=kits_check]{kits_check()}}), \code{attr(, "info")}
 (\code{\link[=kits_info]{kits_info()}}).
 \item With \code{by}: the group columns first; \code{attr(, "by")} names them, \code{attr(, "groups")} keeps

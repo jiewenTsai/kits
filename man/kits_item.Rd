@@ -7,7 +7,7 @@
 \alias{plot.kits_item}
 \title{Item calibration: the PCM by CML in RTMB, plus the threshold of every step}
 \usage{
-kits_item(data, ..., scale = NULL)
+kits_item(data, ..., scale = NULL, fixed_params = NULL)
 
 \method{print}{kits_item}(x, digits = 2, n = 6, ...)
 
@@ -29,17 +29,19 @@ kits_item(data, ..., scale = NULL)
 \arguments{
 \item{data}{For \code{type = "observed"}: the responses (as in \code{\link[=kits_item]{kits_item()}}).}
 
-\item{...}{Only \code{fixed_params}: items to fix at earlier estimates, for example
+\item{...}{Not used (an unknown argument stops with an error).}
+
+\item{scale}{A label for the scale this calibration defines, for example \code{"lan M03"}. Always give
+it; by default the domain and cohort of a \code{\link[=kits_resp]{kits_resp()}}, the name of \code{data}, or \code{"scale 1"}.
+With \code{fixed_params} that record a scale, that scale is used (another \code{scale} stops).}
+
+\item{fixed_params}{Items to fix at earlier estimates (default none), for example
 \code{fixed_params = dplyr::filter(coef(old), item_id \%in\% fix)} (a whole \code{kits_item} is also
 accepted). Steps are fixed one by one: a fixed item with a higher score in \code{data} than in
 \code{fixed_params} keeps its fixed steps (their \code{beta}), and the new steps are estimated (a new
 wave where older children reach a score no younger child had); such an item needs no 0 score,
 but its scores above the fixed steps must be consecutive. The thresholds \code{thr} of the item
 change, as they depend on all its steps.}
-
-\item{scale}{A label for the scale this calibration defines, for example \code{"lan M03"}. Always give
-it; by default the domain and cohort of a \code{\link[=kits_resp]{kits_resp()}}, the name of \code{data}, or \code{"scale 1"}.
-With \code{fixed_params} that record a scale, that scale is used (another \code{scale} stops).}
 
 \item{x, object}{A \code{kits_item}.}
 

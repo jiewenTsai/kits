@@ -115,7 +115,7 @@ confint.kits_dif <- function(object, parm = NULL, level = 0.95, ...) {
 #' @export
 vcov.kits_item <- function(object, ...) {
   cf <- object$fit$coef
-  V <- object$fit$est$acov.beta
+  V <- object$fit$est$vcov
   dimnames(V) <- rep(list(paste0(cf$item_id, ":", cf$item_score)), 2)
   V
 }
@@ -123,7 +123,7 @@ vcov.kits_item <- function(object, ...) {
 #' @rdname kits_methods
 #' @export
 logLik.kits_item <- function(object, ...) {
-  V <- object$fit$est$acov.beta
+  V <- object$fit$est$vcov
   free <- qr(V)$rank   # 自由的步驟參數（CML 有一個限制，固定的步驟不算）
   structure(-object$fit$est$nll, df = free, nobs = object$n_persons, class = "logLik")
 }

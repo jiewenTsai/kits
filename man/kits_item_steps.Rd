@@ -44,8 +44,8 @@ kits_thresholds(fit)
 \code{fixed} (the fixed parameters of the items in the counts, or \code{NULL}) and \code{left_out} (the fixed
 parameters of the fixed items left out, or \code{NULL});
 \code{n_persons} (the number of person-waves) and \code{info} (see \code{\link[=kits_info]{kits_info()}}).
-\item \code{kits_cml()}: a \code{kits_fit}, with \code{coef} (\code{item_id}, \code{item_score}, \code{beta}, \code{SE_beta}), \code{est}
-(\code{beta}, \code{acov.beta}, \code{nll}), \code{inputs} (\code{design}, \code{method = "CML"}, \code{n_persons}, \code{left_out})
+\item \code{kits_cml()}: a \code{kits_fit}, with \code{coef} (\code{item_id}, \code{item_score}, \code{beta}, \code{beta_se}), \code{est}
+(\code{beta}, \code{vcov}, \code{nll}), \code{inputs} (\code{design}, \code{n_persons}, \code{left_out})
 and \code{optim} (the convergence record).
 \item \code{kits_thresholds()}: a table with one row per step: \code{item_id}, \code{item_score}, \code{beta}, \code{beta_se},
 \code{thr}, \code{thr_se}.

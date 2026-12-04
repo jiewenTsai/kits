@@ -1,6 +1,7 @@
 # 0.18.0：連結和常模的分步函數、as.data.frame()、專家審查 Part B（B1 重複的 id、B2 CML 的速度、B4 完全分離、
 # B5 參數改名和 S3、B6 風格）。
 
+set.seed(18)   # young/old 的能力用全域亂數：固定下來，單獨跑和整套跑相同
 betas7 <- list(a1 = -2, a2 = -1, a3 = c(-0.5, 0.5), a4 = 0, a5 = c(0.5, 1.5), a6 = 2, a7 = 3)
 young <- kits_sim(rnorm(500, 0), betas7[1:5], prefix = "y", seed = 1)
 old <- kits_sim(rnorm(500, 2), betas7[3:7], prefix = "o", seed = 2)

@@ -321,7 +321,6 @@ param_frame <- function(parms) {
   if (inherits(parms, "kits")) parms <- parms$item
   if (inherits(parms, "kits_item")) parms <- parms$thresholds   # 也包括沒放進校準的固定題
   if (inherits(parms, "kits_fit")) {
-    need_cml(parms)
     left_out <- parms$inputs$left_out   # 沒放進校準的固定題：參數是固定的值（和 kits_item 的門檻表相同）
     parms <- stats::coef(parms)
     if (!is.null(left_out) && nrow(left_out) > 0) parms <- bind_rows(parms, as.data.frame(left_out)[c("item_id", "item_score", "beta")])
@@ -344,13 +343,6 @@ param_frame <- function(parms) {
     kits_abort("`parms` has repeated item steps.", class = "kits_error_items")
   }
   parms
-}
-
-# 只支援 CML 的校準結果
-need_cml <- function(fit) {
-  if (!identical(fit$inputs$method, "CML")) {
-    kits_abort("Only CML calibrations are supported (the default method = \"CML\" of kits_item()).", class = "kits_error_input")
-  }
 }
 
 # resp 的題目都要有參數

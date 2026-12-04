@@ -94,22 +94,14 @@ itemfit_type_text <- function(type) {
 #' @export
 `[.kits_table` <- function(x, i, j, ...) {
   out <- NextMethod()
-  if (is.data.frame(out)) {
-    keep <- c("scale", "beta_scale", "source", "rp", "links_without_se", "by",
-              "items", "domain", "cohort", "raw_theta", "fitted", "type", "dif_labels")
-    for (a in keep) attr(out, a) <- attr(x, a)
-    if (!all(attr(out, "by") %in% names(out))) attr(out, "by") <- NULL   # 組的欄拿掉了：不再照組
-    attr(out, "diagnostics") <- NULL   # 診斷和來源描述整張表，選出一部分後不再適用
-    attr(out, "info") <- NULL
-  }
+  if (is.data.frame(out)) out <- subset_attrs(out, x)
   out
 }
 
-# dplyr 的動詞（filter()、mutate()、arrange()、join 等）做完之後：類別和量尺留著，
-# 診斷和來源描述整張表，所以拿掉（和 `[.kits_table` 相同）
+# dplyr 的動詞（filter()、mutate()、arrange()、join 等）做完之後：和 `[.kits_table` 相同的規則
 #' @export
 dplyr_reconstruct.kits_table <- function(data, template) {
-  out <- NextMethod()
+  out <- subset_attrs(NextMethod(), template)
   for (a in c("scale", "beta_scale", "rp")) {   # bind_rows()：第一張表沒有記錄時，用 vctrs 求出的共同量尺
     if (is.null(attr(template, a)) && !is.null(attr(data, a))) attr(out, a) <- attr(data, a)
   }
@@ -122,8 +114,6 @@ dplyr_reconstruct.kits_table <- function(data, template) {
               "stack kits tables with rbind() or purrr::list_rbind(), which keep them all.",
               class = "kits_warning_scale")
   }
-  attr(out, "diagnostics") <- NULL
-  attr(out, "info") <- NULL
   out
 }
 
@@ -134,13 +124,12 @@ rbind.kits_table <- function(..., deparse.level = 1) {
   parts <- compact(list(...))
   is_kits <- map_lgl(parts, \(p) inherits(p, "kits_table"))
   scales <- map_chr(parts, \(p) if (inherits(p, "kits_table")) scale_of(p) else NA_character_)
-  recorded <- unique(scales[!is.na(scales)])
-  abort_if(length(recorded) > 1, "The tables are on different scales: ", paste(recorded, collapse = " and "),
-           ". Convert them to one scale with kits_convert() first.", class = "kits_error_scale")
+  common <- recorded(scales)
+  check_stack(parts[is_kits])
   unchecked <- !is_kits & map_lgl(parts, is.data.frame)
-  if (length(recorded) == 1) unchecked <- unchecked | (is_kits & is.na(scales))
+  if (length(common) == 1) unchecked <- unchecked | (is_kits & is.na(scales))
   if (any(unchecked)) {
-    kits_warn(sum(unchecked), " table(s) without a recorded scale bound to tables on scale ", scale_label(recorded),
+    kits_warn(sum(unchecked), " table(s) without a recorded scale bound to tables on scale ", scale_label(common),
               ": their scale was not checked.", class = "kits_warning_scale")
   }
   # 先拿掉 kits 的類別和屬性，用 data.frame 的 rbind 疊起來（列名、因子的規則和 base 的 rbind 相同），
@@ -151,17 +140,7 @@ rbind.kits_table <- function(..., deparse.level = 1) {
   plain <- map(plain, \(p) add_na_columns(p, extra))
   out <- do.call(rbind, c(plain, list(deparse.level = deparse.level)))
   class(out) <- class(parts[[which(is_kits)[1]]])
-  if (length(recorded) == 1) attr(out, "scale") <- recorded
-  beta_scales <- unique(map_chr(parts[is_kits], beta_scale_of))
-  if (length(recorded) == 1 && length(beta_scales) == 1 && !identical(beta_scales, recorded)) attr(out,
-      "beta_scale") <- beta_scales
-  rps <- unique(map_dbl(parts[is_kits], rp_of))
-  abort_if(length(rps) > 1,
-           "The tables hold thresholds at different response probabilities (RP): ", paste(100 * rps, collapse = " and "),
-           ".")
-  if (length(rps) == 1 && rps != 0.5) attr(out, "rp") <- rps
-  attr(out, "links_without_se") <- combine_no_se_records(parts)   # 有一張表的連結誤差沒有帶下來：疊起來也沒有
-  attr(out, "raw_theta") <- combine_raw_theta(parts)                # 每張分數表的原始分 -> theta 的來源
+  out <- stack_attrs(out, parts)
   attr(out, "diagnostics") <- stacked_diagnostics(out, parts[is_kits])
   out
 }

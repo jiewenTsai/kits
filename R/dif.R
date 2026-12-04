@@ -204,7 +204,7 @@ lrt_raw_split <- function(resp) {
 # 孩子的一欄（wave_m、sex、...）：從 persons，或作答表（kits_resp）的欄，照 visit_id 對上長格式每一列
 lrt_person_column <- function(col, data, resp, persons) {
   if (!is.null(persons)) {
-    src <- old_ids(persons, "persons", quiet = TRUE)
+    src <- persons
     need_cols(src, c("visit_id", col), "persons")
   } else if (inherits(data, "kits_resp")) {
     abort_if(!col %in% resp_person_cols(data),
@@ -425,7 +425,7 @@ lrt_group_fit <- function(found, n) {
   part <- item_groups(map(sets, \(s) match(set_items(s), items)), length(items))
   fits <- map(split(items, part), \(its) cml_fit(d[d$item_id %in% its, ]))
   coef <- imap(unname(fits), \(f, k) {
-    data.frame(f$coef[c("item_id", "item_score", "beta", "SE_beta")], part = k)
+    data.frame(f$coef[c("item_id", "item_score", "beta", "beta_se")], part = k)
   }) |>
     list_rbind()
   coef$item_score <- as.integer(coef$item_score + found$lo[coef$item_id])
@@ -437,7 +437,7 @@ lrt_group_fit <- function(found, n) {
 lrt_result <- function(fits, full, levels) {
   fc <- full$coef
   full_tab <- data.frame(item_id = fc$item_id, item_score = fc$item_score, beta = fc$beta,
-                         se = fc$SE_beta)
+                         se = fc$beta_se)
   n_par_all <- nrow(fc) - 1L
   ll_g <- map_dbl(fits, \(f) -f$nll)
   LR <- 2 * (sum(ll_g) + full$est$nll)
@@ -463,7 +463,7 @@ lrt_align <- function(cf, full_tab, g) {
   ref <- full_tab$beta[match(key, paste(full_tab$item_id, full_tab$item_score))]
   shift <- stats::ave(ref, cf$part) - stats::ave(cf$beta, cf$part)
   data.frame(group = g, item_id = cf$item_id, item_score = cf$item_score, beta = cf$beta + shift,
-             se = cf$SE_beta)
+             se = cf$beta_se)
 }
 
 # 每兩組（照組的順序 g < h）都有的步驟：差 = beta_h - beta_g，SE = sqrt(SE_g^2 + SE_h^2)，Wald z
@@ -557,7 +557,7 @@ dif_comparable <- function(items, groups) {
 group_steps <- function(g, common) {
   fit <- cml_fit(g)
   keep <- fit$coef$item_id %in% common
-  list(item_id = fit$coef$item_id[keep], beta = fit$est$beta[keep], V = fit$est$acov.beta[keep, keep, drop = FALSE])
+  list(item_id = fit$coef$item_id[keep], beta = fit$est$beta[keep], V = fit$est$vcov[keep, keep, drop = FALSE])
 }
 
 # 整體檢定：比較的步驟先各自置中（減去這組比較的步驟的平均，C = I - 11'/S），再算拿掉第一個步驟的 Mahalanobis 距離。

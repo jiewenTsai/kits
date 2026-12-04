@@ -58,23 +58,13 @@ resp_long <- function(data, arg = "data", gaps = TRUE) {
   resp
 }
 
-# 0.22.0 以前的欄名：person_id 是 visit_id、pid 是 subj_id。這一版照常認得，說一聲；下一版拿掉。
-# quiet = TRUE：同一份資料第二次讀時不再說
-old_ids <- function(x, arg = "data", quiet = FALSE) {
-  if (!is.data.frame(x)) {
-    return(x)
-  }
+# 0.22.0 以前的欄名（person_id、pid）：0.23.0–0.31.0 照常認得，現在報錯（不報錯的話寬格式會把它當成一題）
+old_ids <- function(x, arg = "data") {
   old <- c(person_id = "visit_id", pid = "subj_id")
-  found <- names(old)[names(old) %in% names(x) & !old %in% names(x)]
-  if (length(found) == 0) {
-    return(x)
-  }
-  if (!quiet) {
-    kits_inform(sprintf("`%s` has the old column name(s) %s; kits 0.23.0 calls them %s. ", arg,
-                        paste(found, collapse = ", "), paste(old[found], collapse = ", ")),
-                "They are renamed for now; rename them in your data.", class = "kits_message_data")
-  }
-  names(x)[match(found, names(x))] <- old[found]
+  found <- if (is.data.frame(x)) names(old)[names(old) %in% names(x) & !old %in% names(x)] else character()
+  abort_if(length(found) > 0,
+           sprintf("`%s` has the old column name(s) %s; since kits 0.23.0 they are called %s. Rename them.",
+                   arg, paste(found, collapse = ", "), paste(old[found], collapse = ", ")))
   x
 }
 
@@ -251,7 +241,7 @@ row_ids <- function(data) {
   if (is.matrix(data)) {
     return(rownames(data))
   }
-  data <- old_ids(data, quiet = TRUE)
+  data <- old_ids(data)
   if (is_long(data) || "visit_id" %in% names(data)) as.character(data$visit_id) else rownames(data)
 }
 

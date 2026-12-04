@@ -186,7 +186,7 @@ test_that("confint()、vcov()、logLik()、nobs()、AIC()、update()、simulate(
   expect_equal(ci$lower, ci$thr - qnorm(0.975) * ci$thr_se)
   expect_equal(confint(item, level = 0.9)$upper, ci$thr + qnorm(0.95) * ci$thr_se)
   V <- vcov(item)
-  expect_equal(sqrt(diag(V)), item$fit$coef$SE_beta, ignore_attr = TRUE)
+  expect_equal(sqrt(diag(V)), item$fit$coef$beta_se, ignore_attr = TRUE)
   expect_identical(rownames(V)[1],
                    paste0(item$fit$coef$item_id[1], ":", item$fit$coef$item_score[1]))
   ll <- logLik(item)
