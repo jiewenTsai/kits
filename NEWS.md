@@ -18,6 +18,10 @@
   (`kits_item_table`, `kits_link_points`, `kits_link_screen`, `kits_norm_data`, `kits_resp`,
   `kits_marginal_rel`, `kits_item_restscore`), so tables on different scales were stacked under
   the first scale without an error (`rbind()` did stop).
+* `logLik()`, `nobs()` and `AIC()` of a norm follow its rows: after `filter()` they count only the
+  groups left (before, a norm by sex filtered to boys still returned both groups); a norm stacked
+  with another (`rbind()`, `bind_rows()`) or stripped of its `n` and `neg_loglik` columns stops
+  instead of returning the first norm's values or df = 0.
 * A wide data.frame with a `subj_id` column stops: `subj_id` was calibrated as an item. One list of
   person columns is used everywhere, and the message no longer suggests a `wave_m =` argument.
 
