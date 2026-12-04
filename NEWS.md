@@ -1,3 +1,12 @@
+# kits 0.29.0
+
+* Accessors for packages that read kits results, so they need no internal functions:
+  `kits_scale()` (the scale of a result, or of its step parameters), `kits_screen_rule()` (the
+  screening rule of a link as one line) and `kits_link_has_error()` (whether a link carries
+  resamples). The new package jw.tutor uses them: its `tutor()` is `kits_algorithm()` moved out.
+* `kits_marginal_rel()` records its methods in `kits_info()` (the ability distribution, the
+  integration of the conditional reliability, the grid of `bechger`).
+
 # kits 0.28.1
 
 Fixes from a review of the package (none changes the D scores of the KIT data: rerunning the
