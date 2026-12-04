@@ -219,3 +219,29 @@ test_that("kits_subj_table(design = ) gives every pattern in one call, the same 
   scores <- kits_subj(X, item)
   expect_error(kits_subj_table(scores, design = design), class = "kits_error_input")
 })
+
+test_that("algo_jme() solves in blocks with the same numbers as one block", {
+  betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-0.5, 0.5, 1.5))
+  sets <- list(names(betas), c("a1", "a3", "a5"), c("a2", "a4"), "a5")
+  top <- vapply(sets, \(s) sum(lengths(betas[s])), 0)
+  raw <- unlist(lapply(top, \(t) 0:t))
+  items <- rep(sets, top + 1)
+  one <- algo_jme(betas, raw, items)
+  testthat::local_mocked_bindings(JME_BLOCK = 4L)
+  blocks <- algo_jme(betas, raw, items)
+  expect_identical(blocks, one)
+  expect_equal(nrow(blocks), length(raw))
+})
+
+test_that("hash_of() streams to a file and gives the md5 of the serialization without its header", {
+  old_hash <- function(x) {
+    f <- tempfile()
+    on.exit(unlink(f))
+    writeBin(serialize(kits:::utf8_deep(x), NULL, version = 2L)[-(1:14)], f)
+    unname(tools::md5sum(f))
+  }
+  for (x in list(1:3, letters, list(a = "中文", b = NULL, c = 1.5), numeric(0),
+                 list(rep(c("p1", "p2"), 1e5), rnorm(2e5)))) {
+    expect_identical(kits:::hash_of(x), old_hash(x))
+  }
+})

@@ -17,9 +17,12 @@
 #   3 item_thresholds()：門檻（kits_thresholds()，item$thresholds；在 calibrate.R，計算在 algo_thresholds()）
 
 # resp：長格式作答（只有要校準的題）；fixed：item_id、item_score、beta 的表，或 NULL
-cml_fit <- function(resp, fixed = NULL) {
-  cml_stats(resp, fixed) |>
-    cml_estimate()
+# start：起始值（item_id、item_score、beta 的表，例如全部一起的校準），NULL 時從 0 開始。只影響牛頓法走幾步，
+# 不影響估計值（收斂的標準相同）
+cml_fit <- function(resp, fixed = NULL, start = NULL) {
+  stats <- cml_stats(resp, fixed)
+  stats$start <- start
+  cml_estimate(stats)
 }
 
 # ---- 1 充分統計量 ------------------------------------------------------------------------------------------
@@ -199,13 +202,23 @@ times_item_poly <- function(g, beta_i, centre) {
 
 # 最佳化：交給 fit_ad()（RTMB 給梯度和 Hessian）；共變異用最後那一點的 Hessian。
 # 收斂的紀錄（給 kits_item() 的診斷）：nlminb 的代碼和訊息、最後的最大梯度、Hessian 是否正定
-cml_optimize <- function(nll, con) {
+# 起始值 b：stats$start 的 beta 照步驟對上，平移到總和 0（沒有固定參數時 beta = A b，最後一個步驟是其他的負和）。
+# 有固定參數、或有步驟對不上時，從 0 開始
+cml_start <- function(inp, con, start) {
+  n_step <- length(inp$step_item)
+  if (is.null(start) || any(con$beta0 != 0) || ncol(con$A) != n_step - 1L) return(NULL)
+  beta <- start$beta[match(paste(inp$step_item, inp$step_k), paste(start$item_id, start$item_score))]
+  if (anyNA(beta) || any(!is.finite(beta))) return(NULL)
+  (beta - mean(beta))[-n_step]
+}
+
+cml_optimize <- function(nll, con, start = NULL) {
   n_step <- length(con$beta0)
   if (ncol(con$A) == 0) {   # 每個步驟都固定：沒有東西要估
     return(list(beta = con$beta0, V = matrix(0, n_step, n_step), value = nll(list(b = numeric(0))),
                 optim = list(convergence = NA_integer_, message = "", max_gradient = NA_real_, hessian_pd = NA)))
   }
-  obj <- RTMB::MakeADFun(nll, list(b = numeric(ncol(con$A))), silent = TRUE)
+  obj <- RTMB::MakeADFun(nll, list(b = if (is.null(start)) numeric(ncol(con$A)) else start), silent = TRUE)
   fit <- fit_ad(obj)
   H <- fit$hessian
   H_inv <- tryCatch(if (all(is.finite(H)) && rcond(H) > 1e-14) solve(H) else stop("reciprocal condition number below 1e-14"),

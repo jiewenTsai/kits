@@ -121,10 +121,12 @@ kits_dif <- function(data, group, item = NULL, ref = NULL, by = NULL, persons = 
   lrt_tell_unobserved(use$unobserved)
 
   # 3 每組的 CML，和全部一起的 CML（同一份作答）
-  fits <- imap(use$groups, \(d, g) lrt_group_fit(d, n = n_distinct(resp$visit_id[resp$group == g])))
+  # 全部一起的先估：它的步驟參數當每組的起始值（每組的牛頓法少走很多步，估計值不變）
   joint <- use$resp[c("visit_id", "item_id", "item_score")]
   same <- !is.null(item) && nrow(joint) == nrow(all_resp)
   full <- if (same) item$fit else lrt_joint_fit(joint, nrow(joint) < nrow(resp))
+  fits <- imap(use$groups, \(d, g) lrt_group_fit(d, n = n_distinct(resp$visit_id[resp$group == g]),
+                                                  start = full$coef))
   res <- lrt_result(fits, full, names(use$groups))
 
   # 4 兩組時每題的 DIF
@@ -418,12 +420,17 @@ lrt_joint_fit <- function(joint, reduced) {
 
 # 一組的題分成幾片沒有共同題的組時，每一片各自校準（各自的原點），自由的參數是每片的步驟數減 1。
 # 步驟照原本的編號（校準的分數減去了 lo，所以步驟 s 是原本的 lo + s）
-lrt_group_fit <- function(found, n) {
+lrt_group_fit <- function(found, n, start = NULL) {
   d <- found$data
   items <- sort(unique(d$item_id))
   sets <- unique(person_sets(d)$set)
   part <- item_groups(map(sets, \(s) match(set_items(s), items)), length(items))
-  fits <- map(split(items, part), \(its) cml_fit(d[d$item_id %in% its, ]))
+  # 起始值：全部一起的步驟參數，分數照這組的最低分平移（這組的第 k 步是原本的第 lo + k 步）
+  if (!is.null(start)) {
+    start <- start[start$item_id %in% items, c("item_id", "item_score", "beta")]
+    start$item_score <- start$item_score - found$lo[start$item_id]
+  }
+  fits <- map(split(items, part), \(its) cml_fit(d[d$item_id %in% its, ], start = start))
   coef <- imap(unname(fits), \(f, k) {
     data.frame(f$coef[c("item_id", "item_score", "beta", "beta_se")], part = k)
   }) |>

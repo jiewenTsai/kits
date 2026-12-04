@@ -1,3 +1,32 @@
+# kits 0.32.3
+
+Less memory, and faster item fit and DIF. Same numbers up to rounding and the same data
+fingerprints (md5). Timings below are on 90,000 persons x 20 items (about 1.7 million responses).
+
+* The data fingerprint of every result (internal `hash_of()`, used by `data_fingerprint()`) is
+  serialized straight to a file and the md5 is taken of the file without its 14-byte header, as
+  before. It used to drop the header with a negative index, which built a full-length index of
+  the serialized data first: on 90,000 persons x 20 items that took about 700 MB at once. Now
+  +124 MB, and twice as fast. The md5 is unchanged, so results made before still match their data
+  (for example in `kits_itemfit()`, which checks that the item parameters came from the same data).
+* `algo_jme()` (and so `kits_subj()`, `kits_subj_table()` and `kits_marginal_rel()`) solves the
+  WLEs in blocks of 20,000 pattern x raw score rows. Each row is solved on its own, so the numbers
+  are identical; the grid for the second-maximum check still spans all items used. On 135,699
+  rows the peak went from +813 MB to +419 MB and the time from 4.8 s to 3.3 s.
+* `kits_itemfit()` with the default `type = "conditional"` gives back the table that
+  `kits_item()` already made (`item$itemfit`) when the data are the same (same item set, same
+  scores md5); only its `info` (the call) is new. 8.2 s to 0.7 s. Other data, or
+  `type = "wle"`, are computed as before.
+* The conditional item fit counts the responses in each (item set, raw score, item, score)
+  and weights E and W by the counts, instead of joining E and W to every response, and keeps only
+  the raw scores that some person has. Same formula; largest difference 2e-13. The peak of
+  `kits_item()` went from +781 MB to +488 MB.
+* `kits_dif()` fits all groups together first and starts each group's CML from those steps
+  (shifted to the group's lowest score, centred), instead of from 0. The estimates are the same up
+  to the optimizer's tolerance (largest difference 3e-11 in the steps, 1e-9 in LR). On 15 waves:
+  38 s to 34 s, peak +1,136 MB to about +500 MB. Most of the rest is the Hessian of each group's CML
+  (from RTMB, already compiled C++).
+
 # kits 0.32.2
 
 Faster normal ability distribution (`kits_marginal_rel()` and the same-age groups of

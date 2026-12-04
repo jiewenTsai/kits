@@ -434,9 +434,9 @@ wle_derivs <- function(theta, setup) {
 
 # 每個組合在格點上 f 最高的點（theta）和它的 f（只算模型的值）。格點是所有組合共用的：從最小的步驟參數 - 2
 # 到最大的 + 2，每 0.05 一點；每題在格點上的 log S_i、Var_i 算一次，再用「組合 × 題」的 0/1 矩陣加起來
-wle_grid <- function(setup, raw) {
+wle_grid <- function(setup, raw, range = range(unlist(setup$beta_of))) {
   n <- length(raw)
-  theta <- seq(min(unlist(setup$beta_of)) - 2, max(unlist(setup$beta_of)) + 2, by = 0.05)
+  theta <- seq(range[1] - 2, range[2] + 2, by = 0.05)
   m <- map(setup$beta_of, \(b) algo_pcm(theta, b))
   A <- matrix(vapply(setup$rows_of, \(rows) seq_len(n) %in% rows, logical(n)), n)   # 組合 j 答第 i 題嗎
   sum_items <- \(v) A %*% do.call(rbind, map(m, v))   # 組合 × 格點：答的題加起來

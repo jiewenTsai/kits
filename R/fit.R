@@ -64,7 +64,26 @@ kits_itemfit <- function(data, item, type = c("conditional", "wle"), ...) {
   type <- match_option(type, c("conditional", "wle"), "type")
   call <- call_text(sys.call())
   resp <- resp_long(data, gaps = FALSE)
+  if (type == "conditional") {
+    kept <- itemfit_kept(resp, item, call)
+    if (!is.null(kept)) return(kept)
+  }
   itemfit_table(resp, item, call, type = type)
+}
+
+# kits_item() 已經在同一份資料上算過同一個表（item$itemfit，同樣的程式）：資料的指紋相同、題目相同時直接用它，
+# 只換掉 info 的呼叫。不然 NULL（重新算）
+itemfit_kept <- function(resp, item, call) {
+  kept <- if (inherits(item, "kits_item")) item$itemfit
+  if (is.null(kept)) return(NULL)
+  source <- source_of(item)
+  if (is.null(source$scores_md5)) return(NULL)
+  if (!identical(sort(unique(as.character(resp$item_id))), sort(as.character(kept$item_id)))) return(NULL)
+  data <- data_fingerprint(resp)
+  if (!identical(source$scores_md5, data$scores_md5)) return(NULL)
+  attr(kept, "info") <- make_info(call, list(scale = beta_scale_of(item), type = "conditional"), data,
+                                  item_data = source)
+  kept
 }
 
 # 題目適配的表（內部用，給 kits_itemfit() 和 kits_item() 的 item$itemfit）：一列一題的彙總，沒有個人的值。
@@ -76,15 +95,17 @@ itemfit_table <- function(resp, item, call, data = data_fingerprint(resp), type 
   parms <- param_frame(item)
   need_items(resp, parms)
   abort_if(length(unique(resp$item_id)) < 2, "Item fit needs at least 2 items.")
-  moments <- if (type == "conditional") {
-    cond_moments(resp, parms, sets)
+  if (type == "conditional") {
+    cf <- cond_fit(resp, parms, sets)
+    inner <- cf$inner
+    fit <- cf$fit
   } else {
-    wle_moments(resp, parms)
+    moments <- wle_moments(resp, parms)
+    inner <- unique(moments$visit_id)
+    fit <- mean_squares(moments, item_id)
   }
-  inner <- unique(moments$visit_id)
   abort_if(length(inner) == 0,
            "Every person has a zero or a perfect score, so the fit cannot be computed.", class = "kits_error_fit")
-  fit <- mean_squares(moments, item_id)
   tia <- item_totals(resp, sets) |>
     summarise(pvalue = booklet_mean(pvalue, n_persons), rir = booklet_mean(rir, n_persons), .by = item_id)
   out <- data.frame(item_id = sort(unique(resp$item_id))) |>
@@ -122,21 +143,37 @@ wle_moments <- function(resp, parms) {
     pcm_moments(parms, select(inner, visit_id, theta))
 }
 
-# 每個作答的條件 E、W（type = "conditional"）：給定這個人次在他的題本（題目組合 b）裡的原始分 r，
-# 這題分數的條件分布（Christensen, Kreiner & Mesbah, 2013；iarm::out_infit()，這裡在每個題本內）：
+
+# 條件的 infit、outfit（type = "conditional"）。給定人次在他的題本（題目組合 b）裡的原始分 r，題目分數的條件分布
+# （Christensen, Kreiner & Mesbah, 2013；iarm::out_infit()，這裡在每個題本內）：
 #   P(X_i = x | r, b) = e_ix gamma^(-i)_{b, r - x} / gamma_{b, r}，e_ix = exp(-sum_{g <= x} beta_ig)
 # gamma 是題本的基本對稱函數（CML 的多項式，algo_esf()），gamma^(-i) 是拿掉第 i 題的。不需要 theta。
-# 給定 r 時這題只可能有一個分數（0 分、滿分、只有一題的題本）：條件變異數是 0，這些作答不算（和 iarm 相同）
-# sets：每個人次的題目組合和原始分（person_sets(resp)；kits_item() 只算一次，傳進來）
-cond_moments <- function(resp, parms, sets = person_sets(resp)) {
+# 給定 r 時這題只可能有一個分數（0 分、滿分、只有一題的題本）：條件變異數是 0，這些作答不算（和 iarm 相同）。
+# 不逐筆接作答：E、W 只和（題本、原始分、題目）有關，所以先數每個（題本、原始分、題目、分數）有幾筆作答（w），
+# 再用次數加權。和以前逐筆接起來再 mean_squares() 是同一個式子：
+#   infit = sum w (x - E)^2 / sum w W，outfit = sum w (x - E)^2 / W / sum w，n = sum w
+# 9 萬人次 x 20 題時，逐筆接 170 萬列的表（和它的 E、W）多用約 300 MB；次數表只有幾十萬列。
+# 每個題本只留有人次的原始分（題本的全部原始分有兩百多萬列，大多沒有人）。
+# inner：用到的人次（他的題本和原始分有至少一題 free）
+cond_fit <- function(resp, parms, sets = person_sets(resp)) {
   beta_of <- betas_by_item(parms)
-  tables <- map(unique(sets$set), \(key) cond_table(key, beta_of)) |>
+  keys <- unique(sets$set)
+  raws_of <- split(sets$raw, factor(sets$set, levels = keys))   # 每個題本有人次的原始分
+  free_rows <- map(keys, \(key) {
+    tab <- cond_table(key, beta_of)
+    tab[tab$free & tab$raw %in% raws_of[[key]], c("set", "raw", "item_id", "E", "W")]
+  }) |>
     list_rbind()
-  resp |>
-    left_join(select(sets, visit_id, set, raw), by = "visit_id") |>
-    left_join(tables, by = c("set", "raw", "item_id")) |>
-    filter(free) |>
-    select(-set, -raw, -free)
+  at <- match(resp$visit_id, sets$visit_id)   # 不接表：直接取每筆作答的題本和原始分
+  counts <- data.frame(set = sets$set[at], raw = sets$raw[at], item_id = resp$item_id,
+                       item_score = resp$item_score) |>
+    count(set, raw, item_id, item_score, name = "w")
+  fit <- inner_join(counts, free_rows, by = c("set", "raw", "item_id")) |>
+    summarise(n = sum(w), infit = sum(w * (item_score - E)^2) / sum(w * W),
+              outfit = sum(w * (item_score - E)^2 / W) / sum(w), .by = item_id)
+  used <- distinct(free_rows, set, raw)
+  inner <- sets$visit_id[paste(sets$set, sets$raw, sep = "\r") %in% paste(used$set, used$raw, sep = "\r")]
+  list(fit = fit, inner = inner)
 }
 
 # 一個題本（題目組合）：每個原始分 r、每一題的條件 E、W；free = 給定 r 時這題可能有兩個以上的分數。

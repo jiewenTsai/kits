@@ -118,7 +118,7 @@ algo_cml <- function(stats) {
   inp <- cml_inputs(stats)
   con <- cml_constraint(inp, stats$fixed)   # beta = beta0 + A b
   nll <- cml_nll(inp, con)                  # 條件對數概似（RTMB）
-  est <- cml_optimize(nll, con)             # beta、V、-log L、收斂的紀錄
+  est <- cml_optimize(nll, con, cml_start(inp, con, stats$start))   # beta、V、-log L、收斂的紀錄
   coef <- data.frame(item_id = inp$step_item, item_score = inp$step_k, beta = est$beta,
                      se = sqrt(pmax(diag(est$V), 0)))
   check_esf_range(betas_by_item(coef), inp)
@@ -211,20 +211,38 @@ algo_jme <- function(betas, raw = 0:sum(lengths(betas)),
   # 所有列一起用牛頓法解（向量化，導數用 PCM 的累積量直接寫；wle_solve()，ability.R）。
   # f 有兩個高點時取高的（f 的值決定）；一樣高時取 theta 小的。
   # SE = 1 / sqrt(I(theta))：WLE 的漸近 SE（Warm, 1989）
-  setup <- wle_setup(betas, items, raw)
+  # 每一列各自解，所以分塊解（一塊 JME_BLOCK 列）的數字和一次解相同，記憶體的高峰跟著塊的大小（一次解 13.6 萬列時
+  # 「組合 x 題 x 類別」的矩陣多用約 750 MB）。格點的範圍用所有用到的題，和一次解相同
   n <- length(raw)
   if (n == 0) {
     return(data.frame(theta = numeric(0), se = numeric(0)))
   }
-  theta <- wle_solve(setup, raw, seq_len(n))
-  grid <- wle_grid(setup, raw)   # 格點上的 f 高出 1e-8 以上（或解不出來）的組合：從格點再解
-  up <- which(!(wle_f(theta, setup, raw) >= grid$f - 1e-8))
-  if (length(up) > 0) theta[up] <- wle_solve(setup, raw, up, grid$theta[up])
+  used <- unique(unlist(items, use.names = FALSE))
+  lim <- range(unlist(betas[used]))
+  blocks <- split(seq_len(n), (seq_len(n) - 1L) %/% JME_BLOCK)
+  out <- lapply(blocks, \(i) jme_block(betas, raw[i], items[i], lim))
+  theta <- unlist(lapply(out, `[[`, "theta"), use.names = FALSE)
   if (any(!is.finite(theta))) {
     kits_abort("The WLE did not converge for ", sum(!is.finite(theta)), " item pattern x raw score combination(s).",
                class = "kits_error_fit")
   }
-  data.frame(theta = theta, se = 1 / sqrt(wle_parts(theta, setup)$info))   # SE = 1 / sqrt(I(theta))
+  data.frame(theta = theta, se = unlist(lapply(out, `[[`, "se"), use.names = FALSE))
+}
+
+# algo_jme() 一次解多少列
+JME_BLOCK <- 20000L
+
+# algo_jme() 的一塊：牛頓法，格點上的 f 高出 1e-8 以上（或解不出來）的列從格點再解；SE = 1 / sqrt(I(theta))
+jme_block <- function(betas, raw, items, lim) {
+  setup <- wle_setup(betas, items, raw)
+  theta <- wle_solve(setup, raw, seq_along(raw))
+  grid <- wle_grid(setup, raw, lim)
+  up <- which(!(wle_f(theta, setup, raw) >= grid$f - 1e-8))
+  if (length(up) > 0) theta[up] <- wle_solve(setup, raw, up, grid$theta[up])
+  se <- rep(NaN, length(theta))
+  ok <- is.finite(theta)
+  if (any(ok)) se[ok] <- 1 / sqrt(wle_parts(theta, setup)$info[ok])   # Warm (1989) 的漸近 SE
+  list(theta = theta, se = se)
 }
 
 #' The mean/sigma line

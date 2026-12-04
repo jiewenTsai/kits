@@ -101,11 +101,28 @@ scrub_arg <- function(x, data) {
 
 # 一個 R 物件的 md5（base R）：serialize() 的位元組去掉檔頭（檔頭有 R 的版本），寫到暫存檔再算。
 # 字串先轉成 UTF-8（enc2utf8()），所以 md5 只和內容有關，和字串的編碼標記無關。
+# 序列化直接寫到檔案（不在記憶體裡做一個和資料一樣大的 raw 向量），再從第 15 個位元組起分段（16 MB）抄到第二個檔，
+# 算它的 md5。和以前 writeBin(serialize(x, NULL)[-(1:14)]) 的 md5 一樣；以前負索引先做一個全長的索引，
+# 9 萬人 x 20 題時多用約 700 MB
 hash_of <- function(x) {
   f <- tempfile()
-  on.exit(unlink(f))
-  writeBin(serialize(utf8_deep(x), NULL, version = 2L)[-(1:14)], f)
-  unname(tools::md5sum(f))
+  body <- tempfile()
+  on.exit(unlink(c(f, body)))
+  con <- file(f, "wb")
+  serialize(utf8_deep(x), con, version = 2L)
+  close(con)
+  inp <- file(f, "rb")
+  out <- file(body, "wb")
+  on.exit(close(inp), add = TRUE, after = FALSE)
+  on.exit(close(out), add = TRUE, after = FALSE)
+  readBin(inp, "raw", 14L)   # 序列化的表頭（含 R 的版本）不算
+  repeat {
+    b <- readBin(inp, "raw", 2^24)
+    if (length(b) == 0L) break
+    writeBin(b, out)
+  }
+  flush(out)
+  unname(tools::md5sum(body))
 }
 
 # 每個字串（含 list 裡的、名字）轉成 UTF-8
