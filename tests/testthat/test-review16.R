@@ -363,11 +363,9 @@ test_that("C 輸入檢查：n_boot 要整數、常模的 sigma > 0、分數都�
   expect_no_warning(kits_vertical(data.frame(theta = 1:3, wave_m = 1:3, se = 0.5)))
 })
 
-test_that("C pcm_probs() 只有一個定義；kits_algorithm() 只說主要的估計", {
+test_that("C pcm_probs() 只有一個定義", {
   expect_true(exists("pcm_probs", envir = asNamespace("kits")))
   expect_equal(names(formals(kits:::pcm_probs)), c("theta", "beta_i"))
-  expect_error(kits_algorithm(kits_vertical(data.frame(theta = rnorm(20), wave_m = rep(1:2, 10)))),
-               "main estimates", class = "kits_error_input")
 })
 
 test_that("C 有的連結沒有重抽時，kits_convert() 說 se_link 為什麼沒有", {

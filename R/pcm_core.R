@@ -123,7 +123,7 @@ shift_cols <- function(g, k, width) {
 #' Masters, G. N. (1982). A Rasch model for partial credit scoring. *Psychometrika, 47*(2),
 #' 149-174. \doi{10.1007/BF02296272}
 #' @seealso [kits_esf()] (P(X_i = x | r)), [kits_information()], [kits_expected_score()],
-#'   [kits_algorithm()].
+#'   `jw.tutor::tutor()`.
 #' @examples
 #' library(dplyr)
 #' # One item with two steps, by hand

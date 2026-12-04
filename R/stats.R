@@ -1,4 +1,4 @@
-# kits_item() 的三步，一步一個匯出的函數（讓學生一步一步跑；kits_algorithm(item) 列出它們）：
+# kits_item() 的三步，一步一個匯出的函數（讓學生一步一步跑；jw.tutor::tutor(item) 列出它們）：
 #   kits_stats()：充分統計量 -> kits_cml()：CML -> kits_thresholds()：門檻
 # 和 kits_item() 是同一段程式（calibration_stats()、cml_estimate()、item_thresholds()），所以數字相同。
 # 再加上兩個 theta 的函數（像 dexter 的 information()、expected_score()）：
@@ -12,7 +12,7 @@
 #' conditional likelihood of the PCM from these counts, and `kits_thresholds()` gives the threshold
 #' of every step with its SE. They give the numbers of `item$stats`, `item$fit` and `coef(item)`.
 #'
-#' Details: `kits_algorithm("cml")` and tutorial_algorithms/01_calibration.html;
+#' Details: `jw.tutor::tutor("cml")` and tutorial_algorithms/01_calibration.html;
 #' the models tutorial (tutorial_models/kits_models.html), sections 2, 3 and 5.
 #'
 #' @inheritParams kits_item
@@ -39,7 +39,7 @@
 #'   and `optim` (the convergence record).
 #' * `kits_thresholds()`: a table with one row per step: `item_id`, `item_score`, `beta`, `beta_se`,
 #'   `thr`, `thr_se`.
-#' @seealso [kits_item()] (all three steps in one call), [kits_algorithm()].
+#' @seealso [kits_item()] (all three steps in one call), `jw.tutor::tutor()`.
 #' @examples
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 #' X <- kits_sim(seq(-3, 3, length.out = 400), betas, seed = 1)
@@ -94,7 +94,7 @@ print.kits_stats <- function(x, n = 6, ...) {
   }
   if (!is.null(x$left_out)) cat("Fixed, left out (no 0 score or one score):", paste(unique(x$left_out$item_id), collapse = ", "),
                                 "\n")
-  cat("Next: kits_cml(x). The algorithm: kits_algorithm(x).\n")
+  cat("Next: kits_cml(x).\n")
   invisible(x)
 }
 
@@ -122,7 +122,7 @@ kits_thresholds <- function(fit) {
 #' `kits_expected_score()` the expected raw score sum_i E(X_i | theta) (the test characteristic
 #' curve). theta is on the calibration scale of the step parameters (`beta`).
 #'
-#' Details: `kits_algorithm("information")` and tutorial_algorithms/06_scale.html;
+#' Details: `jw.tutor::tutor("information")` and tutorial_algorithms/06_scale.html;
 #' the models tutorial (tutorial_models/kits_models.html), section 1.
 #'
 #' @param item The item parameters: a [kits_item()] result, its `fit` ([kits_cml()]), a [kits()], or
@@ -266,6 +266,6 @@ print_theta_function <- function(x, what) {
   cat(sprintf("<%s> %s, a function of theta\n", class(x)[1], what))
   cat(sprintf("  %d item(s): %s\n", length(its), some_ids(its, 8)))
   cat(sprintf("  theta on scale: %s\n", scale_label(attr(x, "scale"))))
-  cat("  Call it with theta, e.g. f(c(-2, 0, 2)). The algorithm: kits_algorithm(f).\n")
+  cat("  Call it with theta, e.g. f(c(-2, 0, 2)).\n")
   invisible(x)
 }

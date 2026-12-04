@@ -107,7 +107,7 @@ The calibration defines a scale, labelled by \code{scale}; the label travels wit
 a wrong link stops.
 }
 \details{
-Details: \code{kits_algorithm("cml")} and tutorial_algorithms/01_calibration.html;
+Details: \code{jw.tutor::tutor("cml")} and tutorial_algorithms/01_calibration.html;
 the models tutorial (tutorial_models/kits_models.html), sections 2, 3 and 5.
 }
 \examples{

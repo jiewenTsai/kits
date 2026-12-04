@@ -1,4 +1,4 @@
-# kits_linking() 的四步，一步一個匯出的函數（讓學生一步一步跑；kits_algorithm(link) 列出它們）：
+# kits_linking() 的四步，一步一個匯出的函數（讓學生一步一步跑；jw.tutor::tutor(link) 列出它們）：
 #   kits_link_points()：點 -> kits_link_screen()：篩一次 -> kits_link_line()：直線 -> kits_link_error()：連結誤差
 # 和 kits_linking() 是同一段程式（points_step()、screen_step()、line_step()、error_step()），所以數字相同。
 # 自己準備的點（data.frame）從第 2 步開始。
@@ -192,7 +192,7 @@ error_step <- function(link, n_boot, seed) {
 #' `kits_link_points()` (the points), `kits_link_screen()` (one round of screening),
 #' `kits_link_line()` (the mean/sigma line) and `kits_link_error()` (the item-resampling linking
 #' error). Piped in this order they give the same link as `kits_linking(..., n_boot = )`.
-#' Details: `kits_algorithm("link")` and tutorial_algorithms/03_linking.html.
+#' Details: `jw.tutor::tutor("link")` and tutorial_algorithms/03_linking.html.
 #'
 #' @inheritParams kits_linking
 #' @param points A [kits_link_points()] result, or a data.frame with `id`, `item`, `from`, `to`

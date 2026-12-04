@@ -99,7 +99,7 @@ Norms are given only within the age range of the data, rounded out to whole mont
 Screen the waves first with \code{\link[=kits_norm_screen]{kits_norm_screen()}}; the three steps are \link{kits_norm_steps}.
 }
 \details{
-Details: \code{kits_algorithm("norms")} and tutorial_algorithms/04_norms.html; the
+Details: \code{jw.tutor::tutor("norms")} and tutorial_algorithms/04_norms.html; the
 models tutorial (tutorial_models/kits_models.html), section 8.
 }
 \examples{

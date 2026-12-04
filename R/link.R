@@ -351,7 +351,7 @@ plot.kits_link <- function(x, ...) {
 #' Between two calibrations each common step is one point; to an external scale each anchor item
 #' is one point (its pass step on this scale against its `tau`). Several domains can share one
 #' line. The four steps are also functions of their own ([kits_link_steps]).
-#' Details: `kits_algorithm("link")` and tutorial_algorithms/03_linking.html.
+#' Details: `jw.tutor::tutor("link")` and tutorial_algorithms/03_linking.html.
 #'
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
@@ -549,7 +549,7 @@ domain_balance_text <- function(domains) {
   paste(sprintf("%s %d (%.0f%%)", d$domain, as.integer(d$n), d$share), collapse = ", ")
 }
 
-# 篩點的規則寫成一行字（給 print、kits_algorithm()）
+# 篩點的規則寫成一行字（給 print、kits_screen_rule()）
 screen_rule_text <- function(st) {
   spread <- if (is.null(st$spread)) "sd" else st$spread
   what <- switch(spread, sd = "|e| > %s SD(e)", mad = "|e| > %s x 1.4826 MAD(e)",

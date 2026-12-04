@@ -1,3 +1,12 @@
+# kits 0.30.0
+
+* `kits_algorithm()` moved to the new package jw.tutor as `jw.tutor::tutor()`, with the teaching
+  scripts that were in `inst/scripts` and their tests: kits keeps the computation, jw.tutor the
+  teaching. `kits_algorithm()` now warns (`kits_warning_deprecated`) and passes the call on to
+  `jw.tutor::tutor()` when jw.tutor is installed (it stops and says how to install it otherwise);
+  the next version removes it. `inst/scripts` is gone; the docs, vignettes, READMEs and the
+  `Next:` lines of the printouts point to jw.tutor. jw.tutor is in Suggests.
+
 # kits 0.29.0
 
 * Accessors for packages that read kits results, so they need no internal functions:

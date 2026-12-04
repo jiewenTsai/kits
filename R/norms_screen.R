@@ -4,7 +4,7 @@
 #' to 3 decimals), and leaves a wave out of the norms when it reaches `cut`.
 #' Waves piled at the ceiling still go into the norms.
 #'
-#' Details: `kits_algorithm("norm_screen")` and tutorial_algorithms/04_norms.html.
+#' Details: `jw.tutor::tutor("norm_screen")` and tutorial_algorithms/04_norms.html.
 #'
 #' @param d The score of each person-wave (for example the D score), or a [kits_subj()] result
 #'   (its `theta`, `wave_m` and `cohort` are used; the scale is not checked here: [kits_norms()]
@@ -109,7 +109,7 @@ print.kits_norm_screen <- function(x, digits = 2, ...) {
 #' both ends rounded outward to `by` (by default half a month).
 #' Pass only the waves to be normed (screen them first with [kits_norm_screen()]).
 #'
-#' Details: `kits_algorithm("norm_screen")` and tutorial_algorithms/04_norms.html.
+#' Details: `jw.tutor::tutor("norm_screen")` and tutorial_algorithms/04_norms.html.
 #'
 #' @param age_m Age in months of each person-wave, or a [kits_subj()] result (its `age_m` and
 #'   `wave_m` are used, for example `kits_norm_ages(s[screen$normed, ])`).

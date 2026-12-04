@@ -70,7 +70,7 @@ set_scale <- function(x, scale) {
 #' When every link has bootstrap draws (`n_boot > 0`), a table also gets `se_link` (linking error
 #' only) and `se_total = sqrt(se^2 + se_link^2)`.
 #'
-#' Details: `kits_algorithm("wle")` (the conversion) and tutorial_algorithms/02_scoring.html.
+#' Details: `jw.tutor::tutor("wle")` (the conversion) and tutorial_algorithms/02_scoring.html.
 #'
 #' @param x Scores or thresholds: a [kits_subj()] result or a data.frame with `theta` (and `se`);
 #'   a [kits_subj_table()]; a [kits_item()] or its `coef()` (`thr`, `thr_se`; `beta` is not

@@ -59,7 +59,7 @@ conditional likelihood of the PCM from these counts, and \code{kits_thresholds()
 of every step with its SE. They give the numbers of \code{item$stats}, \code{item$fit} and \code{coef(item)}.
 }
 \details{
-Details: \code{kits_algorithm("cml")} and tutorial_algorithms/01_calibration.html;
+Details: \code{jw.tutor::tutor("cml")} and tutorial_algorithms/01_calibration.html;
 the models tutorial (tutorial_models/kits_models.html), sections 2, 3 and 5.
 }
 \examples{
@@ -85,5 +85,5 @@ thresholds
 identical(stats$steps, kits_item(X)$stats$steps)
 }
 \seealso{
-\code{\link[=kits_item]{kits_item()}} (all three steps in one call), \code{\link[=kits_algorithm]{kits_algorithm()}}.
+\code{\link[=kits_item]{kits_item()}} (all three steps in one call), \code{jw.tutor::tutor()}.
 }

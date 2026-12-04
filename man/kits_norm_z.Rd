@@ -38,7 +38,7 @@ A perfect score has no upper limit, so its z is not meaningful: set it to NA you
 examples). With a norm by group, each child is put on the curves of its group.
 }
 \details{
-Details: \code{kits_algorithm("norms")} and tutorial_algorithms/04_norms.html.
+Details: \code{jw.tutor::tutor("norms")} and tutorial_algorithms/04_norms.html.
 }
 \examples{
 library(dplyr)

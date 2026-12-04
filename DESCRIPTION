@@ -1,6 +1,6 @@
 Package: kits
 Title: Psychometric Tools for the Kids in Taiwan Developmental Scale
-Version: 0.29.0
+Version: 0.30.0
 Date: 2026-12-03
 Authors@R: person("Jie-Wen", "Tsai", email = "tsai.jiewen@gmail.com", role = c("aut", "cre"))
 Description: Tools for the developmental scale of KIT (Kids in Taiwan: National
@@ -32,8 +32,8 @@ Description: Tools for the developmental scale of KIT (Kids in Taiwan: National
     IRT true-score and observed-score equating of raw scores follow Kolen and
     Brennan (2014) <doi:10.1007/978-1-4939-0317-7>. The plots are drawn with
     'plotly'. The algorithms are also exported as plain functions (the 'algo_'
-    layer) that chain with the pipe, and kits_algorithm() names the steps,
-    formulas and references behind a result; teaching scripts in 'inst/scripts'
+    layer) that chain with the pipe; the package 'jw.tutor' names the steps,
+    formulas and references behind a result, with teaching scripts that
     recompute the estimates with 'RTMB' on the demo data. The companion package
     'kitsPreview' computes the same results with 'dexter' and 'cNORM' for
     validation.
@@ -60,6 +60,7 @@ Imports:
 Suggests:
     cNORM,
     dexter,
+    jw.tutor,
     kitsPreview,
     knitr,
     quarto,

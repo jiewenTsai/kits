@@ -70,7 +70,7 @@ screening, and (with \code{n_boot > 0}) a linking error that resamples whole ite
 Between two calibrations each common step is one point; to an external scale each anchor item
 is one point (its pass step on this scale against its \code{tau}). Several domains can share one
 line. The four steps are also functions of their own (\link{kits_link_steps}).
-Details: \code{kits_algorithm("link")} and tutorial_algorithms/03_linking.html.
+Details: \code{jw.tutor::tutor("link")} and tutorial_algorithms/03_linking.html.
 }
 \examples{
 library(dplyr)

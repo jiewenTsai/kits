@@ -73,5 +73,5 @@ if (interactive()) p
 }
 \seealso{
 \code{\link[=kits_itemfit]{kits_itemfit()}} (conditional infit and outfit), \code{\link[=kits_item_restscore]{kits_item_restscore()}},
-\code{\link[=kits_algorithm]{kits_algorithm()}} (the topic "cml").
+\code{jw.tutor::tutor()} (the topic "cml").
 }

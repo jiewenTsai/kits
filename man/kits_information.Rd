@@ -64,7 +64,7 @@ Each returns a function of theta for a set of items:
 curve). theta is on the calibration scale of the step parameters (\code{beta}).
 }
 \details{
-Details: \code{kits_algorithm("information")} and tutorial_algorithms/06_scale.html;
+Details: \code{jw.tutor::tutor("information")} and tutorial_algorithms/06_scale.html;
 the models tutorial (tutorial_models/kits_models.html), section 1.
 }
 \examples{

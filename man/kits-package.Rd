@@ -13,7 +13,7 @@ in directly, as a response matrix, a wide or a long data.frame (see \code{\link[
 start at 0.
 The tutorials: \code{vignette("kits-flow", package = "kits")} (steps 0 to 6),
 \code{vignette("kits-advanced", package = "kits")} (steps 7 to 10); the algorithm behind a result:
-\code{\link[=kits_algorithm]{kits_algorithm()}}, with the tutorials in \verb{tutorial_algorithms/} and the teaching scripts in
+\code{jw.tutor::tutor()}, with the tutorials in \verb{tutorial_algorithms/} and the teaching scripts in
 \code{inst/scripts}.
 }
 \section{Main workflow}{
@@ -39,7 +39,7 @@ the LR test of \code{\link[=kits_dif]{kits_dif()}}, \code{\link[=kits_esf]{kits_
 2015) and \code{\link[=kits_dif_combine]{kits_dif_combine()}}, \code{\link[=kits_item_table]{kits_item_table()}}; \code{plot()} of most results (plotly),
 \code{\link[=kits_save_plot]{kits_save_plot()}}.
 \item Step 8, a new wave: \code{\link[=kits_drift]{kits_drift()}}, then \code{kits_item(X_new, fixed_params = drift$fix)}.
-\item Step 9, the algorithms: \code{\link[=kits_algorithm]{kits_algorithm()}}; the calibration in three steps
+\item Step 9, the algorithms: \code{jw.tutor::tutor()}; the calibration in three steps
 \link{kits_item_steps}; \code{\link[=kits_information]{kits_information()}}, \code{\link[=kits_expected_score]{kits_expected_score()}}, \code{\link[=kits_pcm_prob]{kits_pcm_prob()}}.
 \item Step 10, properties of the scale (Kolen & Brennan, 2014): \code{se_link} of \code{\link[=kits_convert]{kits_convert()}},
 \code{\link[=kits_vertical]{kits_vertical()}}, \code{\link[=kits_precision]{kits_precision()}}, \code{\link[=kits_link_check]{kits_link_check()}}; raw-score correspondence

@@ -16,7 +16,7 @@ NORM_PCT <- c(3, 5, 10, 15, 25, 50, 75, 85, 90, 95, 97)
 #' A perfect score has no upper limit, so its z is not meaningful: set it to NA yourself (see the
 #' examples). With a norm by group, each child is put on the curves of its group.
 #'
-#' Details: `kits_algorithm("norms")` and tutorial_algorithms/04_norms.html.
+#' Details: `jw.tutor::tutor("norms")` and tutorial_algorithms/04_norms.html.
 #'
 #' @param d Scores (for example the D score), or a [kits_subj()] result (its `theta` and `age_m`
 #'   are used; its scale must match the norm's, else `kits_error_scale`).

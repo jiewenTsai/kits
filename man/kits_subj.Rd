@@ -58,7 +58,7 @@ taken (the objective value decides); with two equally high maxima, the smaller t
 The SE is 1 / sqrt(I(theta)), the asymptotic SE of the WLE (Warm, 1989).
 }
 \details{
-Details: \code{kits_algorithm("wle")} and the tutorial, section wle;
+Details: \code{jw.tutor::tutor("wle")} and the tutorial, section wle;
 the models tutorial (tutorial_models/kits_models.html), section 4.
 }
 \examples{

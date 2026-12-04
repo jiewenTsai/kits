@@ -6,7 +6,7 @@
 #' The calibration defines a scale, labelled by `scale`; the label travels with the results, so that
 #' a wrong link stops.
 #'
-#' Details: `kits_algorithm("cml")` and tutorial_algorithms/01_calibration.html;
+#' Details: `jw.tutor::tutor("cml")` and tutorial_algorithms/01_calibration.html;
 #' the models tutorial (tutorial_models/kits_models.html), sections 2, 3 and 5.
 #'
 #' @param data Responses, in one of three forms:
@@ -576,7 +576,7 @@ coef.kits_item <- function(object, rp = 0.5, ...) {
 #' With linking, call the two functions separately.
 #' `plot()` draws a Wright map: the abilities and the step thresholds on the same theta axis.
 #'
-#' Details: `kits_algorithm("cml")`, `kits_algorithm("wle")`, tutorial_algorithms/01_calibration.html
+#' Details: `jw.tutor::tutor("cml")`, `jw.tutor::tutor("wle")`, tutorial_algorithms/01_calibration.html
 #' and 02_scoring.html.
 #'
 #' @inheritParams kits_item
@@ -630,7 +630,7 @@ print.kits <- function(x, digits = 2, ...) {
   cat(sprintf("Abilities (WLE, $subj): %d person-waves, theta mean %s, SD %s, range %s to %s\n",
               length(th), fmt(mean(th), digits), fmt(stats::sd(th), digits), fmt(min(th), digits),
               fmt(max(th), digits)))
-  cat("Next: plot(x) (Wright map), x$subj |> kits_subj_table(), kits_algorithm(x),\n",
+  cat("Next: plot(x) (Wright map), x$subj |> kits_subj_table(),\n",
       "      kits_linking(x$item, ...) to link this scale to another.\n", sep = "")
   checks_line(x$diagnostics)
   invisible(x)

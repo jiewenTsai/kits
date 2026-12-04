@@ -25,7 +25,7 @@ both ends rounded outward to \code{by} (by default half a month).
 Pass only the waves to be normed (screen them first with \code{\link[=kits_norm_screen]{kits_norm_screen()}}).
 }
 \details{
-Details: \code{kits_algorithm("norm_screen")} and tutorial_algorithms/04_norms.html.
+Details: \code{jw.tutor::tutor("norm_screen")} and tutorial_algorithms/04_norms.html.
 }
 \examples{
 set.seed(1)

@@ -39,7 +39,7 @@ With linking, call the two functions separately.
 \code{plot()} draws a Wright map: the abilities and the step thresholds on the same theta axis.
 }
 \details{
-Details: \code{kits_algorithm("cml")}, \code{kits_algorithm("wle")}, tutorial_algorithms/01_calibration.html
+Details: \code{jw.tutor::tutor("cml")}, \code{jw.tutor::tutor("wle")}, tutorial_algorithms/01_calibration.html
 and 02_scoring.html.
 }
 \examples{

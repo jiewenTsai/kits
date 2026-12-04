@@ -24,7 +24,7 @@
 #' dexter's `DIF()`): `dif` is the mean over the item's steps, in logits, positive is harder for
 #' the `ref` group (with `ref = "boy"`, favors girls). `print(d)` shows the LR test.
 #'
-#' Details: `kits_algorithm("dif")` and tutorial_algorithms/05_checks.html.
+#' Details: `jw.tutor::tutor("dif")` and tutorial_algorithms/05_checks.html.
 #'
 #' @param data Responses: a matrix (one row per person-wave, one column per item, row names are
 #'   person ids), a wide or long data.frame, or a [kits_resp()] (see [kits_item()]).
@@ -711,7 +711,7 @@ print.kits_dif_summary <- function(x, ...) {
 #' that cohort's result, opposite signs with one side beyond `cut` are `"inconsistent"`, otherwise
 #' the direction that exceeds `cut`. Both [kits_dif()] results must use the same `ref`.
 #'
-#' Details: `kits_algorithm("dif")` and tutorial_algorithms/05_checks.html.
+#' Details: `jw.tutor::tutor("dif")` and tutorial_algorithms/05_checks.html.
 #'
 #' @param d1,d2 The [kits_dif()] results of the two cohorts (plain tables are read as
 #'   `ref = "boy"`).

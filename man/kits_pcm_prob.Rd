@@ -76,5 +76,5 @@ Masters, G. N. (1982). A Rasch model for partial credit scoring. \emph{Psychomet
 }
 \seealso{
 \code{\link[=kits_esf]{kits_esf()}} (P(X_i = x | r)), \code{\link[=kits_information]{kits_information()}}, \code{\link[=kits_expected_score]{kits_expected_score()}},
-\code{\link[=kits_algorithm]{kits_algorithm()}}.
+\code{jw.tutor::tutor()}.
 }

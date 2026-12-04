@@ -20,7 +20,7 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #' Norms are given only within the age range of the data, rounded out to whole months.
 #' Screen the waves first with [kits_norm_screen()]; the three steps are [kits_norm_steps].
 #'
-#' Details: `kits_algorithm("norms")` and tutorial_algorithms/04_norms.html; the
+#' Details: `jw.tutor::tutor("norms")` and tutorial_algorithms/04_norms.html; the
 #' models tutorial (tutorial_models/kits_models.html), section 8.
 #'
 #' @param d The score of each person-wave (for example the D score), or a [kits_subj()] result

@@ -60,7 +60,7 @@ usable_run <- function(ok, best) {
 #' At each theta of a grid it gives the expected WLE, its bias, SD and RMSE, from the raw-score
 #' distribution of the Lord-Wingersky recursion (Thissen et al., 1995; Kolen & Brennan, 2014),
 #' and the usable range of each form, where RMSE < `criterion`.
-#' Details: `kits_algorithm("information")` and tutorial_algorithms/06_scale.html.
+#' Details: `jw.tutor::tutor("information")` and tutorial_algorithms/06_scale.html.
 #'
 #' @param item The item parameters: a [kits_item()] result (its step parameters `beta`, on its calibration scale),
 #'   or a [kits()], or a data.frame with `item_id`, `item_score`, `beta`.

@@ -8,7 +8,7 @@
 #' start at 0.
 #' The tutorials: `vignette("kits-flow", package = "kits")` (steps 0 to 6),
 #' `vignette("kits-advanced", package = "kits")` (steps 7 to 10); the algorithm behind a result:
-#' [kits_algorithm()], with the tutorials in `tutorial_algorithms/` and the teaching scripts in
+#' `jw.tutor::tutor()`, with the tutorials in `tutorial_algorithms/` and the teaching scripts in
 #' `inst/scripts`.
 #'
 #' @section Main workflow:
@@ -32,7 +32,7 @@
 #'   2015) and [kits_dif_combine()], [kits_item_table()]; `plot()` of most results (plotly),
 #'   [kits_save_plot()].
 #' * Step 8, a new wave: [kits_drift()], then `kits_item(X_new, fixed_params = drift$fix)`.
-#' * Step 9, the algorithms: [kits_algorithm()]; the calibration in three steps
+#' * Step 9, the algorithms: `jw.tutor::tutor()`; the calibration in three steps
 #'   [kits_item_steps]; [kits_information()], [kits_expected_score()], [kits_pcm_prob()].
 #' * Step 10, properties of the scale (Kolen & Brennan, 2014): `se_link` of [kits_convert()],
 #'   [kits_vertical()], [kits_precision()], [kits_link_check()]; raw-score correspondence

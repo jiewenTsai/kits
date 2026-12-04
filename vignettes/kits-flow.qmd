@@ -38,7 +38,7 @@ KIT 是 Kids in Taiwan（台灣幼兒發展調查）。
 | 6 檢查 | `summary()`、`kits_itemfit()`、`kits_check()`、`kits_info()` | 配得好不好，結果從哪裡來 | 入門篇 |
 | 7 題目分析與報告的圖 | `kits_dif()`、`kits_item_table()` | 性別 DIF 和 LR 檢定、通過月齡、題目的位置 | 進階篇 |
 | 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )` | 偏移檢查、固定參數校準 | 進階篇 |
-| 9 演算法和程式 | `kits_algorithm()`、`algo_` 函數 | 每一步的公式、函數和文獻；拆開的演算法；教學腳本 | 進階篇 |
+| 9 演算法和程式 | `algo_` 函數；`jw.tutor::tutor()`（jw.tutor 套件） | 每一步的公式、函數和文獻；拆開的演算法；教學腳本 | 進階篇 |
 | 10 量尺的性質 | `kits_convert()` 的 `se_link`、`kits_vertical()`、`kits_precision()`、`kits_link_check()` | 連結誤差、垂直量尺、精準度、連結的檢查（Kolen & Brennan, 2014） | 進階篇 |
 
 第 0 到 6 步的資料怎麼流：
@@ -398,7 +398,7 @@ by_steps == by_call
 ```
 
 四步的結果和 `kits_linking()` 除了 `info`（呼叫紀錄）以外完全相同。
-`kits_algorithm(co_boot)` 列出這四步，和每一步的公式與文獻（進階篇第 9 節）。
+jw.tutor 套件的 `jw.tutor::tutor(co_boot)` 列出這四步，和每一步的公式與文獻（進階篇第 9 節）。
 
 `plot()` 畫每個點、篩選前的線和它的篩選帶（± 2 SD）、最後的線。
 滑鼠停在點上可以看題號和殘差。
@@ -674,7 +674,7 @@ plot(norm, scores = use)
 `kits_norms()` 也是三步，每一步一個函數：
 `kits_norm_data()`（範圍內的資料）、`kits_norm_fit()`（shash 的最大概似）、`kits_norm_table()`（每個月齡的參數和百分位）。
 三步給的常模數字和 `kits_norms()` 相同，但三步的結果沒有量尺標籤，所以 `kits_norm_z()` 無法檢查分數的量尺。
-`kits_algorithm(norm)` 也列出這三步，最後再加 `kits_norm_z()`（同齡 z）。
+`jw.tutor::tutor(norm)` 也列出這三步，最後再加 `kits_norm_z()`（同齡 z）。
 
 ```{r}
 norm_data <- kits_norm_data(use$theta, use$age_m, ages = ages, pad = 0)
@@ -771,7 +771,7 @@ list(item03, item36) |>
 
 * 題目分析（通過月齡、性別 DIF）和報告的圖：進階篇第 7 節。
 * 新的波次進來：進階篇第 8 節。
-* 每一步的公式、函數和文獻（寫方法段用）：`kits_algorithm(co)`，進階篇第 9 節。
+* 每一步的公式、函數和文獻（寫方法段用）：`jw.tutor::tutor(co)`（jw.tutor 套件），進階篇第 9 節。
 * 連結誤差、垂直量尺、精準度（Kolen & Brennan, 2014）：進階篇第 10 節。
 
 ```r

@@ -27,7 +27,7 @@ When every link has bootstrap draws (\code{n_boot > 0}), a table also gets \code
 only) and \code{se_total = sqrt(se^2 + se_link^2)}.
 }
 \details{
-Details: \code{kits_algorithm("wle")} (the conversion) and tutorial_algorithms/02_scoring.html.
+Details: \code{jw.tutor::tutor("wle")} (the conversion) and tutorial_algorithms/02_scoring.html.
 }
 \examples{
 library(dplyr)

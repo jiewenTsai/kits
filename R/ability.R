@@ -11,7 +11,7 @@
 #' taken (the objective value decides); with two equally high maxima, the smaller theta.
 #' The SE is 1 / sqrt(I(theta)), the asymptotic SE of the WLE (Warm, 1989).
 #'
-#' Details: `kits_algorithm("wle")` and the tutorial, section wle;
+#' Details: `jw.tutor::tutor("wle")` and the tutorial, section wle;
 #' the models tutorial (tutorial_models/kits_models.html), section 4.
 #'
 #' @param data Responses, as in [kits_item()]: a matrix, a wide or long data.frame, or a

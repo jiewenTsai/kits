@@ -77,7 +77,7 @@ The four steps of \code{\link[=kits_linking]{kits_linking()}} as functions of th
 \code{kits_link_points()} (the points), \code{kits_link_screen()} (one round of screening),
 \code{kits_link_line()} (the mean/sigma line) and \code{kits_link_error()} (the item-resampling linking
 error). Piped in this order they give the same link as \code{kits_linking(..., n_boot = )}.
-Details: \code{kits_algorithm("link")} and tutorial_algorithms/03_linking.html.
+Details: \code{jw.tutor::tutor("link")} and tutorial_algorithms/03_linking.html.
 }
 \examples{
 library(dplyr)

@@ -1,4 +1,4 @@
-# kits_norms() 的三步，一步一個匯出的函數（讓學生一步一步跑；kits_algorithm(norm) 列出它們）：
+# kits_norms() 的三步，一步一個匯出的函數（讓學生一步一步跑；jw.tutor::tutor(norm) 列出它們）：
 #   kits_norm_data()：資料 -> kits_norm_fit()：shash 的最大概似 -> kits_norm_table()：常模表
 # 和 kits_norms() 是同一段程式（norm_data_step()、norm_fit_step()、norm_table_step()），所以數字相同。
 
@@ -10,7 +10,7 @@
 #' 2. `kits_norm_fit()`: the shash by maximum likelihood, one fit per start of delta, the best kept;
 #' 3. `kits_norm_table()`: the shash parameters and percentiles at each age, with the diagnostics.
 #'
-#' Details: `kits_algorithm("norms")` and tutorial_algorithms/04_norms.html.
+#' Details: `jw.tutor::tutor("norms")` and tutorial_algorithms/04_norms.html.
 #'
 #' @param d The score of each person-wave (for example the D score). For a [kits_subj()] result `s`,
 #'   give `s$theta` and `s$age_m`.

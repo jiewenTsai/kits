@@ -77,7 +77,7 @@ table:
 }
 }
 \details{
-Details: \code{kits_algorithm("norms")} and tutorial_algorithms/04_norms.html.
+Details: \code{jw.tutor::tutor("norms")} and tutorial_algorithms/04_norms.html.
 }
 \examples{
 set.seed(1)

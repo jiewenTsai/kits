@@ -42,7 +42,7 @@ to 3 decimals), and leaves a wave out of the norms when it reaches \code{cut}.
 Waves piled at the ceiling still go into the norms.
 }
 \details{
-Details: \code{kits_algorithm("norm_screen")} and tutorial_algorithms/04_norms.html.
+Details: \code{jw.tutor::tutor("norm_screen")} and tutorial_algorithms/04_norms.html.
 }
 \examples{
 D <- c(10, 10, 10, 10, 12, 15, 20, 22, 25, 30, 31, 33)

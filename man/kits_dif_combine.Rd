@@ -27,7 +27,7 @@ that cohort's result, opposite signs with one side beyond \code{cut} are \code{"
 the direction that exceeds \code{cut}. Both \code{\link[=kits_dif]{kits_dif()}} results must use the same \code{ref}.
 }
 \details{
-Details: \code{kits_algorithm("dif")} and tutorial_algorithms/05_checks.html.
+Details: \code{jw.tutor::tutor("dif")} and tutorial_algorithms/05_checks.html.
 }
 \examples{
 library(dplyr)

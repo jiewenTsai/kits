@@ -93,7 +93,7 @@ Next steps:
 
 * Link to D and build norms: sections 3 and 5 of the getting-started vignette, `vignette("kits-flow", package = "kits")`.
 * Add a new wave: section 8 of the advanced vignette, `vignette("kits-advanced", package = "kits")`.
-* Write the methods section of a paper: `kits_algorithm(link)` lists the steps, formulas and references. LaTeX you can copy is in `tutorial_algorithms/03_linking.html`.
+* Write the methods section of a paper: `jw.tutor::tutor(link)` (package jw.tutor) lists the steps, formulas and references. LaTeX you can copy is in `tutorial_algorithms/03_linking.html`.
 
 ## Quick reference
 
@@ -124,7 +124,7 @@ Next steps:
 | 7 | Item table, growth curves, ladder | `kits_item_table(thr, norm, data = resp, dif = , stems = )` | Thresholds on D, norms | One row per item; with `data`, the pass age `age50` | `plot(tab)` draws growth curves, `plot(tab, type = "ladder")` draws the ladder |
 | 8 | Drift check | `kits_drift(X_new, item_old)` | New responses, old calibration (or a table with only `item_id`, `item_score`, `beta`) | `$fix`, `$items` | New items are not judged; items whose top score exceeds the old calibration are not judged, but fixing them is advised |
 | 8 | Fixed parameters for a new wave | `kits_item(X_new, fixed_params = drift$fix)` | Result of `kits_drift()` | Calibration on the original scale | Run drift against the **original** calibration; for an item bank built wave after wave see `?kits_item` |
-| 9 | Algorithm | `kits_algorithm(x)` | Any result, or a topic (`"cml"`, `"link"`, etc.) | About 30 lines: steps and formulas, functions, references, tutorials and scripts | LaTeX you can copy is in `tutorial_algorithms/` |
+| 9 | Algorithm | `jw.tutor::tutor(x)` (package jw.tutor) | Any result, or a topic (`"cml"`, `"link"`, etc.) | About 30 lines: steps and formulas, functions, references, tutorials and scripts | LaTeX you can copy is in `tutorial_algorithms/` |
 | 9 | Algorithm in pieces | `kits_stats(X) \|> algo_cml() \|> algo_thresholds()` | Numbers | Numbers | `algo_` functions keep no scale label and do not check input |
 | — | Plot | `plot(x)`, `plot(x, type = )`, `plot(x, items = )` | Calibration, link, norms, DIF, fit, item table, drift, wave screen, etc. | plotly figure | `type` picks another plot (the first is the default); `items` picks item ids |
 | — | Save a plot | `kits_save_plot(p, "a.html", "a.png")` | plotly figure | Files | html needs pandoc, png needs webshot2 |
@@ -160,7 +160,7 @@ M36 scores pass through two links, because only the M03 scale links directly to 
 | 6 Checks | `kits_check()`, `summary()`, `kits_itemfit()`, `kits_info()`, `plot()` | Getting started, section 6 |
 | 7 Item analysis and report figures | `kits_dif()`, `kits_dif_combine()`, `kits_item_table(data = )` and its `plot()` | Advanced, section 7 |
 | 8 New waves | `kits_drift()`, `kits_item(fixed_params = )`, `plot(kits_vertical(s))` | Advanced, section 8 |
-| 9 Algorithms and code | `kits_algorithm()`, `algo_` functions, `system.file("scripts", package = "kits")` | Advanced, section 9 |
+| 9 Algorithms and code | `algo_` functions; `jw.tutor::tutor()` and the teaching scripts (package jw.tutor) | Advanced, section 9 |
 | 10 Scale properties (Kolen & Brennan) | `se_link` from `kits_convert()`, `kits_vertical()`, `kits_precision()`, `kits_expected_score()`, `kits_link_check()`, `summary(link, theta = )` | Advanced, section 10 |
 
 The getting-started vignette is `vignette("kits-flow", package = "kits")`.
@@ -380,9 +380,9 @@ The call records names only; data passed as values (for example with `do.call()`
 There is no timestamp, so the same input gives an identical object.
 Messages and errors give counts only and do not list person ids; `options(kits.show_ids = TRUE)` lists them.
 
-### Algorithms and code: `kits_algorithm()`, `algo_` functions
+### Algorithms and code: `algo_` functions, and `tutor()` in jw.tutor
 
-`kits_algorithm(x)` writes out the algorithm behind a result in about 30 lines:
+`jw.tutor::tutor(x)`, in the companion package [jw.tutor](https://github.com/jiewenTsai/jw.tutor) (it was `kits_algorithm()` up to kits 0.29.0; kits keeps the computation, jw.tutor the teaching), writes out the algorithm behind a result in about 30 lines:
 the steps, one formula per step; the `kits_` and `algo_` functions that run them, joined with `|>`; 2 to 4 references; and where to read more.
 When you give a result, the `This result` line shows its own numbers and scale, for example the line of a link and "from -> to".
 You can also give a topic: `"cml"`, `"wle"`, `"link"`, `"norms"`, `"norm_screen"`, `"dif"`, `"drift"`, `"information"`.
@@ -398,28 +398,28 @@ The scores are still called WLE.
 For the PCM, the WLE equals the Jeffreys modal estimate argmax log L + ½ log I (Warm, 1989; Firth, 1993; Magis, 2015); kits computes it with RTMB.
 When there are two peaks, kits takes the higher one; the SE is 1/√I(θ̂).
 
-The last line of `kits_algorithm()` points to two places:
+The last line of `jw.tutor::tutor()` points to two places:
 
 * Tutorials (six in `tutorial_algorithms/`: `01_calibration`, `02_scoring`, `03_linking`, `04_norms`, `05_checks`, `06_scale`):
   each formula appears typeset and as LaTeX you can copy, for the methods section of a paper; paste the pipeline into R to recompute it.
-* Teaching scripts and their sections (`system.file("scripts", package = "kits")`: `cml.R`, `wle.R`, `link.R`, `norm_screen.R`, `norms.R`, `dif.R`, `drift.R`, `information.R`).
+* Teaching scripts and their sections (in jw.tutor, `system.file("scripts", package = "jw.tutor")`: `cml.R`, `wle.R`, `link.R`, `norm_screen.R`, `norms.R`, `dif.R`, `drift.R`, `information.R`).
   Each script computes the result once on the example data without kits (RTMB, base R, dplyr, tidyr, purrr), then compares it with the kits result.
   Replace the first section, `inputs`, with your own data to use it.
 
 ```r
-# calibration: steps, formulas, references
-kits_algorithm(item_y)
+# calibration: steps, formulas, references (package jw.tutor)
+jw.tutor::tutor(item_y)
 # this line and "from -> to"
-kits_algorithm(link)
+jw.tutor::tutor(link)
 # scores: WLE and person fit
-kits_algorithm(s)
+jw.tutor::tutor(s)
 # give a topic
-kits_algorithm("norms")
+jw.tutor::tutor("norms")
 # thresholds of item_y
 kits_stats(young) |>
   algo_cml() |>
   algo_thresholds()
-system.file("scripts", "cml.R", package = "kits")
+system.file("scripts", "cml.R", package = "jw.tutor")
 ```
 
 A calibration also comes with two functions of θ: `kits_information(item_y)` (test information) and `kits_expected_score(item_y)` (expected raw score).
@@ -451,7 +451,7 @@ The argument names `dataSrc` and `D` from before 0.18.0 are also removed: they a
 | `s$z <- kits_norm_z(s, norm)` | `s <- s \|> kits_norm_z(norm)` (adds two columns, `z` and `pct`; the old usage stops with a clear message) |
 | `plot(norm, d = s$theta, age_m = s$age_m)` | `plot(norm, scores = s)` |
 | `kits_item(dataSrc = X)`, `kits_norms(D = d, ...)` | `kits_item(data = X)`, `kits_norms(d = d, ...)` |
-| `kits_code(x)`, `kits_equations(x)`, `kits_rtmb_code(x)` | `kits_algorithm(x)`; LaTeX you can copy is in `tutorial_algorithms/` |
+| `kits_code(x)`, `kits_equations(x)`, `kits_rtmb_code(x)` | `jw.tutor::tutor(x)` (was `kits_algorithm(x)`); LaTeX you can copy is in `tutorial_algorithms/` |
 | `kits_lrtest(X, item, split = "raw")` | `kits_dif(X, "raw")` (prints the LR test; it can also group by `"wave"` or sex) |
 | `kits_age_pass(X, age_m, wave_m)` | The `age50` column of `kits_item_table(thr, norm, data = )` |
 
@@ -526,7 +526,7 @@ Examples and page numbers are in section 10 of the advanced vignette.
 * **Quality control**: kits adds a note when a response combination is too small, the share of common items is too low, the anchor items sit in one domain, or two cohorts disagree at the same age.
   The checklist for a new wave is in `?kits_check` and section 10.10 of the advanced vignette.
 
-`kits_vertical()` and `kits_link_check()` have no `kits_algorithm()` topic; the topic for `kits_precision()` is `"information"`.
+`kits_vertical()` and `kits_link_check()` have no `jw.tutor::tutor()` topic; the topic for `kits_precision()` is `"information"`.
 
 ### Numbers compared with kitsPreview
 

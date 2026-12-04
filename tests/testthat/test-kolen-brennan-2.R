@@ -96,10 +96,10 @@ test_that("kits_linking() 的 spread = \"se\"：兩個校準用兩邊的 thr_se�
                "thr_se", class = "kits_error_input")
 })
 
-test_that("連結照它的規則印出篩點；kits_algorithm(co) 說是哪個規則", {
+test_that("連結照它的規則印出篩點；kits_screen_rule(co) 說是哪個規則", {
   for (rule in list(c("mad", "item"), c("se", "item"), c("sd", "step"))) {
     co <- kits_linking(item36, item03, spread = rule[1], unit = rule[2], n_boot = 50, cut = 1.5)
-    capture.output(algo <- kits_algorithm(co)$facts)
+    algo <- kits_screen_rule(co)
     expect_true(any(grepl(switch(rule[1], sd = "SD(e)", mad = "MAD(e)", se = "se_from"), algo, fixed = TRUE)))
     expect_equal(any(grepl("whole items", algo, fixed = TRUE)), rule[2] == "item")
     expect_output(print(co), "screening: ")

@@ -52,7 +52,7 @@ For each form (a set of items), how well does the WLE recover theta at each poin
 At each theta of a grid it gives the expected WLE, its bias, SD and RMSE, from the raw-score
 distribution of the Lord-Wingersky recursion (Thissen et al., 1995; Kolen & Brennan, 2014),
 and the usable range of each form, where RMSE < \code{criterion}.
-Details: \code{kits_algorithm("information")} and tutorial_algorithms/06_scale.html.
+Details: \code{jw.tutor::tutor("information")} and tutorial_algorithms/06_scale.html.
 }
 \examples{
 library(purrr)

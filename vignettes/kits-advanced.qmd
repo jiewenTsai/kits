@@ -23,7 +23,7 @@ options(width = 110)
 |---|---|---|
 | 7 題目分析與報告的圖 | `kits_dif()`、`kits_dif_combine()`、`kits_item_table()` 和它的 `plot()` | 性別 DIF 和 LR 檢定、通過月齡、題目的位置、成長曲線和階梯 |
 | 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )`、`plot(kits_vertical(), type = "median")` | 偏移檢查、固定參數校準、各波次的中位數 |
-| 9 演算法和程式 | `kits_algorithm()`、`algo_` 函數、`inst/scripts/` | 每一步的公式、函數和文獻；拆開的演算法；教學腳本 |
+| 9 演算法和程式 | `algo_` 函數；`jw.tutor::tutor()` 和教學腳本（jw.tutor 套件） | 每一步的公式、函數和文獻；拆開的演算法；教學腳本 |
 | 10 量尺的性質 | `kits_convert()` 的 `se_link`、`kits_vertical()`、`kits_precision()`、`kits_expected_score()`、`kits_link_check()`、`summary(link, theta = )`、`coef(item, rp = )`、`kits_item_table(rp = )` | 連結誤差、垂直量尺、精準度、原始分對照、連結的檢查、反應機率、品質管制（Kolen & Brennan, 2014） |
 
 看不懂的詞，查套件 README 的「名詞表」，或 `?"kits-package"` 的 Glossary（英文）。
@@ -522,18 +522,16 @@ bank <- rbind(bank, new_steps)
 
 ## 9 演算法和程式
 
-### 9.1 演算法：`kits_algorithm()`
+### 9.1 演算法：jw.tutor 套件的 `tutor()`
 
-每個結果都可以說出它背後的演算法。
-`kits_algorithm()` 印大約 30 行：每一步一個公式、跑這些步驟的函數（`|>` 接起來）、主要的文獻、去哪裡讀更多。
-公式裡的門檻寫成 thr_ik（欄名 `thr`）；`tau` 只用在錨題的 GSED 難度。
-給結果時，`This result` 一行是這個結果自己的數字和量尺。
+每個結果都可以說出它背後的演算法，這部分在另一個套件 jw.tutor（以前是 kits 的 `kits_algorithm()`）。
+`jw.tutor::tutor()` 印大約 30 行：每一步一個公式、跑這些步驟的函數（`|>` 接起來）、主要的文獻、去哪裡讀更多。
+給結果時，`This result` 一行是這個結果自己的數字和量尺；也可以給主題：`"cml"`、`"wle"`、`"link"`、`"norms"`、`"norm_screen"`、`"dif"`、`"drift"`、`"information"`。
 
-```{r}
-kits_algorithm(co)
+```r
+# remotes::install_github("jiewenTsai/jw.tutor")
+jw.tutor::tutor(co)
 ```
-
-給主題也可以：`"cml"`、`"wle"`、`"link"`、`"norms"`、`"norm_screen"`、`"dif"`、`"drift"`、`"information"`。
 
 ### 9.2 拆開的演算法：`algo_` 函數
 
@@ -570,17 +568,10 @@ pp <- kits_pcm_prob(item03, seq(-4, 4, by = 1))
 pp
 ```
 
-### 9.3 教學腳本：`inst/scripts/`
+### 9.3 教學腳本
 
-`kits_algorithm()` 的最後一行指到一份教學腳本，和它分成的段落（`parts`）。
-腳本是固定的 R 程式：用示範資料一步一步重算，模型用 RTMB 寫，最後和 kits 的結果對答案。
-換成自己的資料，改開頭的「inputs」那一段。
-
-```{r}
-list.files(system.file("scripts", package = "kits"))
-```
-
-例如校準的腳本是 `system.file("scripts", "cml.R", package = "kits")`，複製出來就能跑。
+教學腳本也搬到 jw.tutor：固定的 R 程式，用示範資料一步一步重算（模型用 RTMB 寫），最後和 kits 的結果對答案。
+`jw.tutor::tutor()` 的最後一行指到對應的腳本，例如 `system.file("scripts", "cml.R", package = "jw.tutor")`。
 
 
 ## 10 量尺的性質（Kolen & Brennan, 2014）
@@ -797,7 +788,7 @@ rules |>
   )
 ```
 
-連結記下用的規則（`settings$spread`、`settings$unit`），`kits_algorithm(link)` 的 `This result` 一行寫出這個規則。
+連結記下用的規則（`settings$spread`、`settings$unit`），`kits_screen_rule(link)`（和 `jw.tutor::tutor(link)` 的 `This result` 一行）寫出這個規則。
 
 篩點把換算值移動多少？
 `summary(link, theta = )` 比較篩點前（所有點）和篩點後的線。

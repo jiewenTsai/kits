@@ -114,7 +114,7 @@ dexter's \code{DIF()}): \code{dif} is the mean over the item's steps, in logits,
 the \code{ref} group (with \code{ref = "boy"}, favors girls). \code{print(d)} shows the LR test.
 }
 \details{
-Details: \code{kits_algorithm("dif")} and tutorial_algorithms/05_checks.html.
+Details: \code{jw.tutor::tutor("dif")} and tutorial_algorithms/05_checks.html.
 }
 \examples{
 library(dplyr)

@@ -87,7 +87,7 @@ plot(link)
 
 * 接到 D、做常模：入門篇第 3、5 節，`vignette("kits-flow", package = "kits")`。
 * 加新的波次：進階篇第 8 節，`vignette("kits-advanced", package = "kits")`。
-* 寫論文的方法段：`kits_algorithm(link)` 列出步驟、公式和文獻；可以複製的 LaTeX 在 `tutorial_algorithms/03_linking.html`。
+* 寫論文的方法段：`jw.tutor::tutor(link)`（jw.tutor 套件）列出步驟、公式和文獻；可以複製的 LaTeX 在 `tutorial_algorithms/03_linking.html`。
 
 ## 速查表
 
@@ -118,7 +118,7 @@ plot(link)
 | 7 | 題目表、成長曲線、階梯 | `kits_item_table(thr, norm, data = resp, dif = , stems = )` | D 上的門檻、常模 | 一題一列；給 `data` 時有通過月齡 `age50` | `plot(tab)` 畫成長曲線，`plot(tab, type = "ladder")` 畫階梯 |
 | 8 | 偏移檢查 | `kits_drift(X_new, item_old)` | 新作答、舊校準（或只有 `item_id`、`item_score`、`beta` 的表） | `$fix`、`$items` | 新題不判斷；最高分比舊校準高的題不判斷，但建議固定 |
 | 8 | 新波次固定參數 | `kits_item(X_new, fixed_params = drift$fix)` | `kits_drift()` 的結果 | 在原量尺上的校準 | 對**原本的**校準做 drift；一波接一波的題庫見 `?kits_item` |
-| 9 | 演算法 | `kits_algorithm(x)` | 任何結果，或主題（`"cml"`、`"link"` 等） | 大約 30 行：步驟和公式、函數、文獻、教學和腳本 | 可以複製的 LaTeX 在 `tutorial_algorithms/` |
+| 9 | 演算法 | `jw.tutor::tutor(x)`（jw.tutor 套件） | 任何結果，或主題（`"cml"`、`"link"` 等） | 大約 30 行：步驟和公式、函數、文獻、教學和腳本 | 可以複製的 LaTeX 在 `tutorial_algorithms/` |
 | 9 | 拆開的演算法 | `kits_stats(X) \|> algo_cml() \|> algo_thresholds()` | 數字 | 數字 | `algo_` 函數不記量尺、不檢查輸入 |
 | — | 畫圖 | `plot(x)`、`plot(x, type = )`、`plot(x, items = )` | 校準、連結、常模、DIF、適配、題目表、偏移、篩波次等 | plotly 圖 | `type` 換一種圖（第一個是預設），`items` 選題號 |
 | — | 存圖 | `kits_save_plot(p, "a.html", "a.png")` | plotly 圖 | 檔案 | html 要 pandoc，png 要 webshot2 |
@@ -154,7 +154,7 @@ M36 的分數要經過兩條連結，因為只有 M03 的量尺直接接到 D。
 | 6 檢查 | `kits_check()`、`summary()`、`kits_itemfit()`、`kits_info()`、`plot()` | 入門篇第 6 節 |
 | 7 題目分析與報告的圖 | `kits_dif()`、`kits_dif_combine()`、`kits_item_table(data = )` 和它的 `plot()` | 進階篇第 7 節 |
 | 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )`、`plot(kits_vertical(s))` | 進階篇第 8 節 |
-| 9 演算法和程式 | `kits_algorithm()`、`algo_` 函數、`system.file("scripts", package = "kits")` | 進階篇第 9 節 |
+| 9 演算法和程式 | `algo_` 函數；`jw.tutor::tutor()` 和教學腳本（jw.tutor 套件） | 進階篇第 9 節 |
 | 10 量尺的性質（Kolen & Brennan） | `kits_convert()` 的 `se_link`、`kits_vertical()`、`kits_precision()`、`kits_expected_score()`、`kits_link_check()`、`summary(link, theta = )` | 進階篇第 10 節 |
 
 入門篇是 `vignette("kits-flow", package = "kits")`，進階篇是 `vignette("kits-advanced", package = "kits")`。
@@ -365,9 +365,9 @@ intercept 是截距，slope 是斜率。
 沒有時間戳記，所以同樣的輸入給完全相同的物件。
 訊息和錯誤只給數目，不列出 person id；`options(kits.show_ids = TRUE)` 會列出來。
 
-### 演算法和程式：`kits_algorithm()`、`algo_` 函數
+### 演算法和程式：`algo_` 函數，和 jw.tutor 的 `tutor()`
 
-`kits_algorithm(x)` 寫出結果背後的演算法，大約 30 行：
+另一個套件 [jw.tutor](https://github.com/jiewenTsai/jw.tutor) 的 `jw.tutor::tutor(x)`（kits 0.29.0 以前是 `kits_algorithm()`；kits 留計算，jw.tutor 留教學）寫出結果背後的演算法，大約 30 行：
 步驟，一步一個公式；跑這些步驟的 `kits_` 和 `algo_` 函數，用 `|>` 接起來；2 到 4 篇文獻；去哪裡讀更多。
 給結果時，`This result` 一行是這個結果自己的數字和量尺，例如連結的線和「from -> to」。
 也可以給主題：`"cml"`、`"wle"`、`"link"`、`"norms"`、`"norm_screen"`、`"dif"`、`"drift"`、`"information"`。
@@ -382,28 +382,28 @@ intercept 是截距，slope 是斜率。
 對 PCM，WLE 就是 Jeffreys 眾數估計 argmax log L + ½ log I（Warm, 1989; Firth, 1993; Magis, 2015），kits 用 RTMB 算。
 有兩個高點時取比較高的那一個；SE 是 1/√I(θ̂)。
 
-`kits_algorithm()` 的最後一行指到兩個地方：
+`jw.tutor::tutor()` 的最後一行指到兩個地方：
 
 * 教學（`tutorial_algorithms/` 的六份：`01_calibration`、`02_scoring`、`03_linking`、`04_norms`、`05_checks`、`06_scale`）：
   每個公式都有排好的樣子和可以複製的 LaTeX，寫論文的方法段用；管線貼到 R 就能重算。
-* 教學腳本和它的段落（`system.file("scripts", package = "kits")`：`cml.R`、`wle.R`、`link.R`、`norm_screen.R`、`norms.R`、`dif.R`、`drift.R`、`information.R`）。
+* 教學腳本和它的段落（在 jw.tutor，`system.file("scripts", package = "jw.tutor")`：`cml.R`、`wle.R`、`link.R`、`norm_screen.R`、`norms.R`、`dif.R`、`drift.R`、`information.R`）。
   它在示範資料上不用 kits 算一次（RTMB、base R、dplyr、tidyr、purrr），最後和 kits 的結果比。
   第一段 `inputs` 換成自己的資料就能用。
 
 ```r
-# 校準：步驟、公式、文獻
-kits_algorithm(item_y)
+# 校準：步驟、公式、文獻（jw.tutor 套件）
+jw.tutor::tutor(item_y)
 # 這條線和「from -> to」
-kits_algorithm(link)
+jw.tutor::tutor(link)
 # 分數：WLE 和個人適配
-kits_algorithm(s)
+jw.tutor::tutor(s)
 # 給主題
-kits_algorithm("norms")
+jw.tutor::tutor("norms")
 # item_y 的門檻
 kits_stats(young) |>
   algo_cml() |>
   algo_thresholds()
-system.file("scripts", "cml.R", package = "kits")
+system.file("scripts", "cml.R", package = "jw.tutor")
 ```
 
 校準也包著兩個 θ 的函數：`kits_information(item_y)`（測驗訊息）和 `kits_expected_score(item_y)`（期望原始分）。
@@ -433,7 +433,7 @@ dexter 的交互作用模型在 `kitsPreview::kits_inter()`。
 | `s$z <- kits_norm_z(s, norm)` | `s <- s \|> kits_norm_z(norm)`（多 `z`、`pct` 兩欄；舊的寫法會停下來說清楚） |
 | `plot(norm, d = s$theta, age_m = s$age_m)` | `plot(norm, scores = s)` |
 | `kits_item(dataSrc = X)`、`kits_norms(D = d, ...)` | `kits_item(data = X)`、`kits_norms(d = d, ...)` |
-| `kits_code(x)`、`kits_equations(x)`、`kits_rtmb_code(x)` | `kits_algorithm(x)`；可以複製的 LaTeX 在 `tutorial_algorithms/` |
+| `kits_code(x)`、`kits_equations(x)`、`kits_rtmb_code(x)` | `jw.tutor::tutor(x)`（以前是 `kits_algorithm(x)`）；可以複製的 LaTeX 在 `tutorial_algorithms/` |
 | `kits_lrtest(X, item, split = "raw")` | `kits_dif(X, "raw")`（印出 LR 檢定）（也可以照 `"wave"`、性別分組） |
 | `kits_age_pass(X, age_m, wave_m)` | `kits_item_table(thr, norm, data = )` 的 `age50` 欄 |
 
@@ -508,7 +508,7 @@ R 使用者已經會的名字，不用記新的函數（`?kits_methods`）：
 * **品質管制**：作答組合太小、共同題比例太低、錨題集中在一個領域、兩個世代同齡的結果不一致時，都有註記。
   新波次的檢查表在 `?kits_check` 和進階篇第 10.10 節。
 
-`kits_vertical()`、`kits_link_check()` 沒有 `kits_algorithm()`；`kits_precision()` 的是 `"information"`。
+`kits_vertical()`、`kits_link_check()` 沒有 `jw.tutor::tutor()` 的主題；`kits_precision()` 的是 `"information"`。
 
 ### 和 kitsPreview 的數字
 

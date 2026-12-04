@@ -48,7 +48,7 @@ esf_item_prob <- function(beta_i, centre, g_rest, g_all, m_i, top) {
 #'   * `moments`: `item_id`, `r`, `expected` (E(X_i | r)), `variance` (Var(X_i | r));
 #'   * `items`, `max_score` (the highest raw score), `steps` (the betas used), `scale`, `info`.
 #' @seealso [kits_itemfit()] (conditional infit and outfit), [kits_item_restscore()],
-#'   [kits_algorithm()] (the topic "cml").
+#'   `jw.tutor::tutor()` (the topic "cml").
 #' @examples
 #' library(dplyr)
 #' # Two items by hand: a1 with 2 steps, a2 with 1 step
