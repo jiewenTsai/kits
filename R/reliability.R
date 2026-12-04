@@ -93,7 +93,7 @@ kits_marginal_rel <- function(data, item, ...) {
   mu <- dist[["mean"]]
   sigma <- dist[["sd"]]
   patterns <- summarise(persons, n = n(), .by = set)
-  rel <- map_dbl(patterns$set, \(s) marginal_rel_of(mu, sigma, parms, set_items(s)))
+  rel <- marginal_rel_of(mu, sigma, parms, map(patterns$set, set_items))
   marginal <- sum(patterns$n * rel) / sum(patterns$n)
   bechger <- bechger_rel_of(mu, sigma, parms, map(patterns$set, set_items), patterns$n)
   var_wle <- stats::var(persons$theta)
@@ -107,21 +107,30 @@ kits_marginal_rel <- function(data, item, ...) {
   attr(out, "diagnostics") <- marginal_rel_diagnostics(out)
   settings <- list(scale = beta_scale_of(item),
                    distribution = "normal, mean and SD by MML with the item parameters fixed (121-point grid)",
-                   marginal = "integrate() of the conditional reliability over mean +/- 10 SD",
+                   marginal = "the conditional reliability integrated over mean +/- 10 SD (midpoint rule, 201 points)",
                    bechger = "801-point grid over mean +/- 8 SD; WLE by raw score, P(r | theta) by Lord-Wingersky")
   attr(out, "info") <- make_info(call, settings, data_fingerprint(resp),
                                  item_data = source_of(item))
   out
 }
 
-# 一個題目組合的邊際信度：sigma^2 I / (sigma^2 I + 1) 在 N(mu, sigma^2) 上的積分（I 是這些題的測驗訊息）
+# 題目組合的邊際信度：sigma^2 I / (sigma^2 I + 1) 在 N(mu, sigma^2) 上的積分（I 是這些題的測驗訊息）。
+# items 是一組題（字串向量）或很多組（list），回傳每組一個數。
+# 積分用固定的格點：mu +/- 10 sigma 切 201 段的中點法（TMB::SR() 的做法）。被積函數平滑、兩端趨近 0，
+# 中點法的誤差很小：635 個組合和 integrate(rel.tol = 1e-10) 最多差 2e-14。每題在格點上的 Var 只算一次，
+# 所有組合一起用「組合 x 題」的 0/1 矩陣加起來（以前每個組合各做一次 integrate()）
 marginal_rel_of <- function(mu, sigma, parms, items) {
+  sets <- if (is.list(items)) items else list(items)
+  br <- seq(mu - 10 * sigma, mu + 10 * sigma, length.out = 202)
+  theta <- utils::head(br, -1) + diff(br) / 2
+  w <- diff(br) * stats::dnorm(theta, mu, sigma)
+  betas <- betas_by_item(parms)
+  used <- unique(unlist(sets))
+  V <- do.call(rbind, map(betas[used], \(beta) algo_pcm(theta, beta)$Var))   # 題 x 格點
+  A <- matrix(vapply(sets, \(s) used %in% s, logical(length(used))), ncol = length(used), byrow = TRUE)
+  info <- A %*% V
   s2 <- sigma^2
-  f <- function(theta) {
-    info <- tcc(theta, parms, items)$slope
-    s2 * info / (s2 * info + 1) * stats::dnorm(theta, mu, sigma)
-  }
-  stats::integrate(f, mu - 10 * sigma, mu + 10 * sigma, rel.tol = 1e-10)$value
+  drop((s2 * info / (s2 * info + 1)) %*% w)
 }
 
 # WLE 本身的信度 rho_B（Bechger et al., 2003, 式 10-14）：真分數 T = E[WLE | theta, 題目組合]，

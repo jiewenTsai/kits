@@ -9,8 +9,13 @@ the test data: 8e-14 in theta and SE).
   there are many item patterns: on 6,000 persons, 20 items and 635 patterns, the WLEs of every
   pattern and raw score took 47 s, now 3 to 8 s. The grid check for two maxima is unchanged.
 * `kits_marginal_rel()` solves the WLEs of all patterns at once and computes the category
-  probabilities of each item on the grid once (new internal `lw_of_probs()`). One wave of the
-  data above: 82 s before, 28 s now, same results.
+  probabilities of each item on the grid once (new internal `lw_of_probs()`).
+* `kits_marginal_rel()`: the marginal reliability is integrated on a fixed grid (midpoint rule,
+  201 points over mean +/- 10 SD, as `TMB::SR()` does) for all item patterns at once, instead of
+  one `integrate()` per pattern. On 635 patterns the two differ by at most 2e-14; the time went
+  from 14 s to under 0.01 s. `attr(x, "info")` names the new method.
+* One wave of the data above (6,000 persons, 20 items, 635 patterns): `kits_marginal_rel()` took
+  82 s, now 16 s, with the same results.
 
 # kits 0.32.0
 
