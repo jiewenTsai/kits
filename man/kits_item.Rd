@@ -83,7 +83,10 @@ A \code{kits_item}: a list that prints briefly. Its elements:
 \itemize{
 \item \code{thresholds}: one row per step: \code{item_id}, \code{item_score} (the step), \code{beta}, \code{beta_se}, \code{thr},
 \code{thr_se}. Also returned by \code{coef()}.
-\item \code{fit}: the CML fit (class \code{kits_fit}, see \code{\link[=kits_cml]{kits_cml()}}).
+\item \code{fit}: the CML fit (class \code{kits_fit}, see \code{\link[=kits_cml]{kits_cml()}}). It carries the scale and the
+left-out fixed items, so it can stand in for the result; its \code{inputs$design} holds the item
+patterns of the calibration itself (without left-out items), numbered on their own: use
+\code{design} (below) for the \code{pattern_id} of the result.
 \item \code{stats}: the sufficient statistics of the CML (class \code{kits_stats}, see \code{\link[=kits_stats]{kits_stats()}}).
 \item \code{n_persons}: the number of person-waves in the calibration.
 \item \code{left_out}: fixed items left out of the calibration (no 0 score, or one score only, and

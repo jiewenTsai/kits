@@ -22,6 +22,10 @@
   groups left (before, a norm by sex filtered to boys still returned both groups); a norm stacked
   with another (`rbind()`, `bind_rows()`) or stripped of its `n` and `neg_loglik` columns stops
   instead of returning the first norm's values or df = 0.
+* `item$fit` can stand in for a `kits_item()` result: it carries the scale and the left-out fixed
+  items, so `kits_subj(X, item$fit)` no longer stops on a left-out item or loses the scale. The
+  print header counts the item patterns of `item$design` (as the diagnostics do), not those of the
+  calibration only; the docs say that `fit$inputs$design` numbers the calibration's own patterns.
 * A wide data.frame with a `subj_id` column stops: `subj_id` was calibrated as an item. One list of
   person columns is used everywhere, and the message no longer suggests a `wave_m =` argument.
 

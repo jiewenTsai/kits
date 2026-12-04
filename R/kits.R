@@ -34,7 +34,10 @@
 #' @return A `kits_item`: a list that prints briefly. Its elements:
 #'   * `thresholds`: one row per step: `item_id`, `item_score` (the step), `beta`, `beta_se`, `thr`,
 #'   `thr_se`. Also returned by `coef()`.
-#'   * `fit`: the CML fit (class `kits_fit`, see [kits_cml()]).
+#'   * `fit`: the CML fit (class `kits_fit`, see [kits_cml()]). It carries the scale and the
+#'     left-out fixed items, so it can stand in for the result; its `inputs$design` holds the item
+#'     patterns of the calibration itself (without left-out items), numbered on their own: use
+#'     `design` (below) for the `pattern_id` of the result.
 #'   * `stats`: the sufficient statistics of the CML (class `kits_stats`, see [kits_stats()]).
 #'   * `n_persons`: the number of person-waves in the calibration.
 #'   * `left_out`: fixed items left out of the calibration (no 0 score, or one score only, and
@@ -161,6 +164,7 @@ item_result <- function(resp, stats, fit, thr, scale, info) {
                          design = booklet_design(books), scale = scale, itemfit = NULL, diagnostics = NULL,
                          info = info),
                     class = "kits_item")
+  attr(item$fit, "scale") <- scale   # item$fit 單獨傳給其他函數時也知道量尺
   itemfit <- item_itemfit(resp, item, sets)
   item["itemfit"] <- list(itemfit$table)   # NULL 時也留著這個元素
   item$diagnostics <- item_diagnostics(fit, calib, bad, stats$n_persons, books$n, itemfit_row(itemfit))
@@ -518,7 +522,7 @@ print_item_head <- function(x, digits, n) {
   cat(sprintf(paste0("<kits_item> PCM (kits, CML): %d person-waves, %d items, %d steps, %d item ",
                      "pattern(s)\n"),
               x$n_persons, length(unique(thr$item_id)), nrow(thr),
-              length(unique(x$fit$inputs$design$pattern_id))))
+              length(unique(x$design$pattern_id))))   # 和診斷相同：包括沒放進校準的固定題
   beta_scale <- beta_scale_of(x)
   if (!identical(beta_scale, scale_of(x))) {
     cat(sprintf("Scale: %s (thr); beta stays on %s\n", scale_label(scale_of(x)), scale_label(beta_scale)))

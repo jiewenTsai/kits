@@ -322,7 +322,9 @@ param_frame <- function(parms) {
   if (inherits(parms, "kits_item")) parms <- parms$thresholds   # 也包括沒放進校準的固定題
   if (inherits(parms, "kits_fit")) {
     need_cml(parms)
+    left_out <- parms$inputs$left_out   # 沒放進校準的固定題：參數是固定的值（和 kits_item 的門檻表相同）
     parms <- stats::coef(parms)
+    if (!is.null(left_out) && nrow(left_out) > 0) parms <- bind_rows(parms, as.data.frame(left_out)[c("item_id", "item_score", "beta")])
   }
   if (!is.data.frame(parms)) {
     kits_abort("The item parameters must be the result of kits_item(), or a data.frame with item_id, item_score, beta.",

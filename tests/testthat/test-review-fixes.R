@@ -98,3 +98,17 @@ test_that("logLik() of a norm follows its rows: filtered keeps the groups left, 
   stacked <- rbind(dplyr::mutate(n1, segment = 1), dplyr::mutate(n2, segment = 2))
   expect_error(nobs(stacked), class = "kits_error_input")
 })
+
+test_that("item$fit carries the left-out fixed items and the scale; print counts the patterns of item$design", {
+  betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = -3)
+  it0 <- kits_item(kits_sim(seq(-3, 3, length.out = 400), betas, seed = 1), scale = "s")
+  X2 <- kits_sim(seq(0, 4, length.out = 400), betas, seed = 2, prefix = "q")
+  X2[, "a5"] <- 1L
+  X2[seq(1, 400, 2), "a5"] <- NA
+  it <- suppressMessages(kits_item(X2, fixed_params = coef(it0)))
+  s_item <- kits_subj(X2, it)
+  s_fit <- kits_subj(X2, it$fit)
+  expect_equal(s_fit$theta, s_item$theta)
+  expect_equal(scale_of(s_fit), "s")
+  expect_output(print(it), sprintf("%d item pattern", length(unique(it$design$pattern_id))))
+})
