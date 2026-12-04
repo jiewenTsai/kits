@@ -31,6 +31,11 @@
   `max |domain line - line| at domain means`; `link$domains` gains `from_mean`). Before, it compared
   the intercepts at 0, where lines with different slopes differ even when they agree over the data
   (1.08 at 0 against 0.19 at the domain means in a test).
+* `kits_vertical()`: the linking error of a cohort difference (`attr(, "cohorts")$se_link`) lets a
+  link shared by both cohorts cancel. Both chains are resampled together, the shared link with the
+  same draw on both sides. Before, the two cohorts' errors were added as independent although in
+  KIT both pass through M03 -> D, so the error was too large and `z_link` too small (2.27 against
+  1.40 in a test, which agrees with the SD over all pairs of draws to 1e-8).
 * A wide data.frame with a `subj_id` column stops: `subj_id` was calibrated as an item. One list of
   person columns is used everywhere, and the message no longer suggests a `wave_m =` argument.
 

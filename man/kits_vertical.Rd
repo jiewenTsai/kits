@@ -50,7 +50,10 @@ A table (a data.frame) with one row per cohort x wave, in the order of cohort an
 \code{sd_true} (NA without \code{se}, or with fewer than 2 children without a zero or perfect score),
 \code{growth}, \code{effect_size}, \code{p_sup} (NA for the first wave of a cohort),
 and \code{se_link} (the linking error of the mean, when the scores have \code{se_link}).
-\code{attr(, "cohorts")} compares cohorts at shared waves; diagnostics and \code{\link[=kits_info]{kits_info()}} too.
+\code{attr(, "cohorts")} compares cohorts at shared waves; its \code{se_link} is the linking error of
+the difference: when both cohorts' scores know their chain of links (with resamples), the
+chains are resampled together, so a link both cohorts pass through (for example M03 -> D)
+cancels; otherwise the two errors are added as if independent. Diagnostics and \code{\link[=kits_info]{kits_info()}} too.
 }
 \description{
 For scores of every cohort on one scale (for example D, after \code{\link[=kits_convert]{kits_convert()}}), gives per

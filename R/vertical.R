@@ -51,7 +51,10 @@ mean_link_se <- function(theta, se_link, links = NULL) {
 #'   `sd_true` (NA without `se`, or with fewer than 2 children without a zero or perfect score),
 #'   `growth`, `effect_size`, `p_sup` (NA for the first wave of a cohort),
 #'   and `se_link` (the linking error of the mean, when the scores have `se_link`).
-#'   `attr(, "cohorts")` compares cohorts at shared waves; diagnostics and [kits_info()] too.
+#'   `attr(, "cohorts")` compares cohorts at shared waves; its `se_link` is the linking error of
+#'   the difference: when both cohorts' scores know their chain of links (with resamples), the
+#'   chains are resampled together, so a link both cohorts pass through (for example M03 -> D)
+#'   cancels; otherwise the two errors are added as if independent. Diagnostics and [kits_info()] too.
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}
@@ -96,6 +99,7 @@ kits_vertical <- function(s, extremes = TRUE) {
   d$.chain <- chains$row
   tab <- d |>
     summarise(wave_stats(pick(everything()), chains$links), thetas = list(theta),
+              chain_src = if (n_distinct(.chain) == 1) .chain[1] else NA_integer_,
               .by = c(cohort, wave_m)) |>
     arrange(sort_rank(cohort), wave_m) |>
     mutate(growth = mean - lag(mean),
@@ -104,7 +108,8 @@ kits_vertical <- function(s, extremes = TRUE) {
            .by = cohort) |>
     select(-thetas) |>
     relocate(se_link, .after = p_sup)
-  cohorts <- vertical_cohorts(tab)
+  cohorts <- vertical_cohorts(tab, chains$links)
+  tab$chain_src <- NULL
   if (!has_cohort) tab$cohort <- NULL
   if (!"age_m" %in% names(d)) tab$age_med <- NULL
   if (!"se_link" %in% names(d)) tab$se_link <- NULL
@@ -174,13 +179,15 @@ true_sd <- function(theta, se) {
 }
 
 # 兩個世代都有的波次：平均和 SD 的差（後一個世代減前一個）
-vertical_cohorts <- function(tab) {
+vertical_cohorts <- function(tab, links = list()) {
   if (all(is.na(tab$cohort))) {
     return(NULL)
   }
+  if (is.null(tab$chain_src)) tab$chain_src <- NA_integer_
   pairs <- tab |>
-    select(wave_m, cohort, n, mean, sd, se_link) |>
-    mutate(cohort_1 = lag(cohort), n_1 = lag(n), mean_1 = lag(mean), sd_1 = lag(sd), se_link_1 = lag(se_link), .by = wave_m) |>
+    select(wave_m, cohort, n, mean, sd, se_link, chain_src) |>
+    mutate(cohort_1 = lag(cohort), n_1 = lag(n), mean_1 = lag(mean), sd_1 = lag(sd), se_link_1 = lag(se_link),
+           chain_src_1 = lag(chain_src), .by = wave_m) |>
     filter(!is.na(n_1)) |>
     arrange(wave_m)
   if (nrow(pairs) == 0) {
@@ -190,7 +197,8 @@ vertical_cohorts <- function(tab) {
     transmute(wave_m, cohort_1, cohort_2 = cohort, n_1, n_2 = n,
               mean_diff = mean - mean_1, sd_diff = sd - sd_1, sd_ratio = sd / sd_1,
               se_diff = sqrt(sd_1^2 / n_1 + sd^2 / n),
-              se_link = pair_link_se(se_link_1, se_link),
+              se_link = purrr::pmap_dbl(list(se_link_1, se_link, chain_src_1, chain_src, mean_1, mean),
+                                 \(s1, s2, c1, c2, m1, m2) diff_link_se(s1, s2, links[c1][[1]], links[c2][[1]], m1, m2)),
               z = mean_diff / sqrt(se_diff^2 + coalesce(se_link, 0)^2),
               z_link = mean_diff / se_link)
   if (all(is.na(out$se_link))) {
@@ -199,7 +207,45 @@ vertical_cohorts <- function(tab) {
   kits_table(out)
 }
 
-# 兩個世代的平均之差的連結誤差。一個世代沒有 se_link（例如本來就在這條量尺上的參照世代）時當成 0；兩個都沒有時是 NA
+# 兩個世代的平均之差的連結誤差。兩個世代都知道自己的連結鏈（每條都有重抽）時，對兩串鏈一起重抽：
+# 同一條連結（兩個世代都經過，例如 M03 -> D）在兩邊用同一次重抽，共用的誤差在差裡相消；不同的連結
+# 獨立重抽。差 = 鏈 2（原來的平均 2）- 鏈 1（原來的平均 1），原來的平均由換算後的平均倒推（換算是直線）。
+# 不知道連結鏈時退回兩個連結誤差當成獨立的 pair_link_se()（共用的部分會多算）
+diff_link_se <- function(se_1, se_2, chain_1, chain_2, mean_1, mean_2) {
+  if (is.null(chain_1) || is.null(chain_2) || !is.finite(mean_1) || !is.finite(mean_2)) {
+    return(pair_link_se(se_1, se_2))
+  }
+  chains <- list(chain_1, chain_2)
+  raw <- c(algo_line(chain_1, mean_1, invert = TRUE), algo_line(chain_2, mean_2, invert = TRUE))
+  all <- c(chain_1, chain_2)
+  key <- map_int(seq_along(all), \(i) which(map_lgl(all, \(l) identical(l$draws, all[[i]]$draws)))[1])
+  distinct_keys <- unique(key)
+  n_draws <- map_int(all[distinct_keys], \(l) nrow(l$draws))
+  grid <- draw_grid(n_draws)
+  ends <- map(1:2, \(k) {
+    idx <- if (k == 1) seq_along(chain_1) else length(chain_1) + seq_along(chain_2)
+    x <- rep(raw[k], nrow(grid))
+    for (i in idx) {
+      j <- grid[, match(key[i], distinct_keys)]
+      x <- all[[i]]$draws[j, "intercept"] + all[[i]]$draws[j, "slope"] * x
+    }
+    x
+  })
+  stats::sd(ends[[2]] - ends[[1]])
+}
+
+# 每條不同的連結各取一個重抽的組合：全部組合不超過 100,000 時全取，否則固定種子抽 20,000 組（不動使用者的亂數）
+draw_grid <- function(n_draws) {
+  if (prod(as.numeric(n_draws)) <= 1e5) {
+    return(as.matrix(expand.grid(map(n_draws, seq_len))))
+  }
+  old <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
+  on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", old, envir = globalenv()))
+  set.seed(20261204)
+  sapply(n_draws, \(n) sample.int(n, 20000, replace = TRUE))
+}
+
+# 兩個世代的平均之差的連結誤差（不知道連結鏈時）。一個世代沒有 se_link（例如本來就在這條量尺上的參照世代）時當成 0；兩個都沒有時是 NA
 pair_link_se <- function(se_1, se_2) {
   map2_dbl(se_1, se_2, \(a, b) if (is.na(a) && is.na(b)) NA_real_ else sqrt(sum(c(a, b)^2, na.rm = TRUE)))
 }

@@ -125,3 +125,32 @@ test_that("the domain check compares the lines at each domain's mean, not at 0",
   expect_lt(row$value, 0.5)
   expect_equal(row$status, "ok")
 })
+
+test_that("the linking error of a cohort difference lets the shared link cancel", {
+  set.seed(3)
+  b <- setNames(as.list(seq(-3, 3, length.out = 16)), paste0("a", 1:16))
+  X03 <- kits_sim(rnorm(800, -0.5), b[1:11], seed = 1)
+  X36 <- kits_sim(rnorm(800, 0.8), b[6:16], prefix = "q", seed = 2)
+  i03 <- kits_item(X03, scale = "M03")
+  i36 <- kits_item(X36, scale = "M36")
+  co <- kits_linking(i36, i03, n_boot = 100, seed = 1)
+  anch <- tibble::tibble(item_id = paste0("a", 1:8), tau = 50 + 8 * unlist(b[1:8]) + rnorm(8, 0, 1.5))
+  dl <- kits_linking(i03, anch, n_boot = 100, seed = 2)
+  s03 <- kits_convert(kits_subj(X03, i03), dl)
+  s36 <- kits_convert(kits_subj(X36, i36), co, dl)
+  s03$wave_m <- 36
+  s03$cohort <- "M03"
+  s36$wave_m <- 36
+  s36$cohort <- "M36"
+  v <- suppressWarnings(kits_vertical(rbind(s03, s36)))
+  got <- attr(v, "cohorts")$se_link
+  # by hand: every pair of draws of co and dl; dl is shared, so its intercept cancels
+  m03 <- mean(kits_subj(X03, i03)$theta)
+  m36 <- mean(kits_subj(X36, i36)$theta)
+  g <- expand.grid(i = seq_len(nrow(co$draws)), j = seq_len(nrow(dl$draws)))
+  a <- co$draws[g$i, ]
+  d <- dl$draws[g$j, ]
+  diff <- d[, "slope"] * (a[, "intercept"] + a[, "slope"] * m36) - d[, "slope"] * m03
+  expect_equal(got, sd(diff), tolerance = 1e-8)
+  expect_lt(got, sqrt(sum(v$se_link^2)))
+})
