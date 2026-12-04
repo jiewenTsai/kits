@@ -105,7 +105,11 @@ kits_marginal_rel <- function(data, item, ...) {
   out <- kits_table(out, "kits_marginal_rel")
   attr(out, "scale") <- beta_scale_of(item)
   attr(out, "diagnostics") <- marginal_rel_diagnostics(out)
-  attr(out, "info") <- make_info(call, list(scale = beta_scale_of(item)), data_fingerprint(resp),
+  settings <- list(scale = beta_scale_of(item),
+                   distribution = "normal, mean and SD by MML with the item parameters fixed (121-point grid)",
+                   marginal = "integrate() of the conditional reliability over mean +/- 10 SD",
+                   bechger = "801-point grid over mean +/- 8 SD; WLE by raw score, P(r | theta) by Lord-Wingersky")
+  attr(out, "info") <- make_info(call, settings, data_fingerprint(resp),
                                  item_data = source_of(item))
   out
 }

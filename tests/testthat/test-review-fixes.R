@@ -163,3 +163,16 @@ test_that("a pattern too long for the elementary symmetric functions stops with 
   long <- list(items = names(betas), m = rep(2L, K), book_items = list(seq_len(K)))
   expect_error(check_esf_range(betas, long), "too long", class = "kits_error_fit")
 })
+
+test_that("accessors give the scale, the screening rule and whether a link has its error", {
+  betas <- list(a1 = c(-1, 0), a2 = 0.5, a3 = -0.5)
+  item <- kits_item(kits_sim(rnorm(300), betas, seed = 1), scale = "demo")
+  expect_equal(kits_scale(item), "demo")
+  expect_equal(kits_scale(item, "beta"), "demo")
+  own <- data.frame(id = paste0("p", 1:6), item = paste0("p", 1:6), from = c(-2, -1, 0, 1, 2, 3),
+                    to = c(-1, 0, 1, 2, 3, 4.5))
+  expect_equal(kits_screen_rule(kits_link_line(kits_link_screen(own))), "|e| > 2 SD(e)")
+  expect_false(kits_link_has_error(kits_link_line(kits_link_screen(own))))
+  expect_true(kits_link_has_error(kits_link_error(kits_link_line(kits_link_screen(own)), n_boot = 20, seed = 1)))
+  expect_error(kits_screen_rule(item), class = "kits_error_input")
+})

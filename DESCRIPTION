@@ -72,6 +72,7 @@ Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.0
 Collate: 
     'ability.R'
+    'accessors.R'
     'algo.R'
     'algorithm.R'
     'anchors.R'
