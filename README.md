@@ -382,7 +382,7 @@ Messages and errors give counts only and do not list person ids; `options(kits.s
 
 ### Algorithms and code: `algo_` functions, and `tutor()` in jw.tutor
 
-`jw.tutor::tutor(x)`, in the companion package [jw.tutor](https://github.com/jiewenTsai/jw.tutor) (it was `kits_algorithm()` up to kits 0.29.0; kits keeps the computation, jw.tutor the teaching), writes out the algorithm behind a result in about 30 lines:
+`jw.tutor::tutor(x)`, in the companion package [jw.tutor](https://github.com/jiewenTsai/jw.tutor) (it was `kits_algorithm()` up to kits 0.29.0 and was removed from kits in 0.31.0; kits keeps the computation, jw.tutor the teaching), writes out the algorithm behind a result in about 30 lines:
 the steps, one formula per step; the `kits_` and `algo_` functions that run them, joined with `|>`; 2 to 4 references; and where to read more.
 When you give a result, the `This result` line shows its own numbers and scale, for example the line of a link and "from -> to".
 You can also give a topic: `"cml"`, `"wle"`, `"link"`, `"norms"`, `"norm_screen"`, `"dif"`, `"drift"`, `"information"`.

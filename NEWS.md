@@ -1,3 +1,9 @@
+# kits 0.31.0
+
+* `kits_algorithm()` is removed, as announced in 0.30.0: use `jw.tutor::tutor()` from the
+  package jw.tutor (`remotes::install_github("jiewenTsai/jw.tutor")`). jw.tutor is no longer in
+  Suggests; kits does not call it.
+
 # kits 0.30.0
 
 * `kits_algorithm()` moved to the new package jw.tutor as `jw.tutor::tutor()`, with the teaching

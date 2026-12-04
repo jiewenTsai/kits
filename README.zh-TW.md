@@ -367,7 +367,7 @@ intercept 是截距，slope 是斜率。
 
 ### 演算法和程式：`algo_` 函數，和 jw.tutor 的 `tutor()`
 
-另一個套件 [jw.tutor](https://github.com/jiewenTsai/jw.tutor) 的 `jw.tutor::tutor(x)`（kits 0.29.0 以前是 `kits_algorithm()`；kits 留計算，jw.tutor 留教學）寫出結果背後的演算法，大約 30 行：
+另一個套件 [jw.tutor](https://github.com/jiewenTsai/jw.tutor) 的 `jw.tutor::tutor(x)`（kits 0.29.0 以前是 `kits_algorithm()`，kits 0.31.0 拿掉；kits 留計算，jw.tutor 留教學）寫出結果背後的演算法，大約 30 行：
 步驟，一步一個公式；跑這些步驟的 `kits_` 和 `algo_` 函數，用 `|>` 接起來；2 到 4 篇文獻；去哪裡讀更多。
 給結果時，`This result` 一行是這個結果自己的數字和量尺，例如連結的線和「from -> to」。
 也可以給主題：`"cml"`、`"wle"`、`"link"`、`"norms"`、`"norm_screen"`、`"dif"`、`"drift"`、`"information"`。

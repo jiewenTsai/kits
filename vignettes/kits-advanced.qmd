@@ -524,7 +524,7 @@ bank <- rbind(bank, new_steps)
 
 ### 9.1 演算法：jw.tutor 套件的 `tutor()`
 
-每個結果都可以說出它背後的演算法，這部分在另一個套件 jw.tutor（以前是 kits 的 `kits_algorithm()`）。
+每個結果都可以說出它背後的演算法，這部分在另一個套件 jw.tutor（以前是 kits 的 `kits_algorithm()`，kits 0.31.0 拿掉）。
 `jw.tutor::tutor()` 印大約 30 行：每一步一個公式、跑這些步驟的函數（`|>` 接起來）、主要的文獻、去哪裡讀更多。
 給結果時，`This result` 一行是這個結果自己的數字和量尺；也可以給主題：`"cml"`、`"wle"`、`"link"`、`"norms"`、`"norm_screen"`、`"dif"`、`"drift"`、`"information"`。
 

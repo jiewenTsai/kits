@@ -177,14 +177,6 @@ test_that("accessors give the scale, the screening rule and whether a link has i
   expect_error(kits_screen_rule(item), class = "kits_error_input")
 })
 
-test_that("kits_algorithm() moved to jw.tutor: it warns and passes the call on", {
-  expect_warning(
-    res <- tryCatch(utils::capture.output(kits_algorithm("cml")), kits_error_input = \(e) "no jw.tutor"),
-    class = "kits_warning_deprecated"
-  )
-  if (requireNamespace("jw.tutor", quietly = TRUE)) {
-    expect_match(res[1], "<tutor> cml")
-  } else {
-    expect_equal(res, "no jw.tutor")
-  }
+test_that("kits_algorithm() is gone: the algorithms are in jw.tutor::tutor()", {
+  expect_false(exists("kits_algorithm", envir = asNamespace("kits"), inherits = FALSE))
 })
