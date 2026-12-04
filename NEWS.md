@@ -1,8 +1,8 @@
 # kits 0.32.2
 
 Faster normal ability distribution (`kits_marginal_rel()` and the same-age groups of
-`kits_link_check()`). Same numbers up to rounding (largest difference on 6,000 persons, 20
-items: 1e-15 in mean and SD, 6e-17 in their SEs).
+`kits_link_check()`) and Bechger reliability. Same numbers up to rounding (largest difference
+on 6,000 persons, 20 items: 1e-15 in mean and SD, 6e-17 in their SEs).
 
 * The normal ability distribution by marginal maximum likelihood (internal `latent_normal()`)
   has two parameters, so its gradient and Hessian are written out in plain R from the PCM
@@ -15,6 +15,12 @@ items: 1e-15 in mean and SD, 6e-17 in their SEs).
   values, instead of computing them twice.
 * New test: the SEs of `latent_normal()` equal the inverse of a numerical Hessian of the same
   grid likelihood.
+* `kits_marginal_rel()`, the Bechger reliability: the Lord-Wingersky products of the item patterns
+  share their common leading items (new internal `lw_of_sets()`): items that are in more patterns
+  are multiplied first, the patterns are walked in that order and only the items after the shared
+  prefix are multiplied. On 20 items and 600 patterns this is about 3,000 products instead of
+  10,500; one wave took 4 s, now 2 s. The order of the products changed, so the value can differ in
+  the last digit (1e-16).
 
 # kits 0.32.1
 

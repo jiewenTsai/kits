@@ -72,3 +72,14 @@ test_that("rho_B of two item patterns mixes the true scores, weighted by persons
   expect_gt(both, short)
   expect_lt(both, full)
 })
+
+test_that("lw_of_sets() shares common leading items and equals lw_of_probs() set by set", {
+  betas <- list(a = c(-1, 0), b = 0.5, c = c(0, 1), d = -0.5, e = c(-0.5, 0.5, 1))
+  theta <- seq(-3, 3, length.out = 31)
+  P <- lapply(betas, \(b) kits:::algo_pcm(theta, b)$P)
+  sets <- list(c("a", "b", "c"), c("a", "b", "c", "d", "e"), c("b", "e"), c("a", "c", "e"), "d", c("a", "b", "c"))
+  got <- kits:::lw_of_sets(P, sets, length(theta))
+  want <- lapply(sets, \(s) kits:::lw_of_probs(P[s], length(theta)))
+  expect_equal(got, want, tolerance = 1e-14)
+  expect_equal(unname(rowSums(got[[2]])), rep(1, length(theta)), tolerance = 1e-14)
+})

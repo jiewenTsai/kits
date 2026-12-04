@@ -148,9 +148,10 @@ bechger_rel_of <- function(mu, sigma, parms, sets, n) {
   raw <- unlist(map(top, \(t) 0:t))
   wle_of <- split(algo_jme(betas, raw, sets[of_set])$theta, of_set)
   P_of <- map(betas[unique(unlist(sets))], \(beta) algo_pcm(theta, beta)$P)
+  dist_of <- lw_of_sets(P_of, sets, length(theta))   # 每個組合 P(r | theta)，格點 x 原始分
   moments <- map(seq_along(sets), \(j) {
     wle <- wle_of[[j]]
-    p <- lw_of_probs(P_of[sets[[j]]], length(theta))
+    p <- dist_of[[j]]
     t <- as.vector(p %*% wle)                       # E[WLE | theta]
     c(m1 = sum(w * t), m2 = sum(w * t^2), err = sum(w * (as.vector(p %*% wle^2) - t^2)))
   })
@@ -158,6 +159,33 @@ bechger_rel_of <- function(mu, sigma, parms, sets, n) {
   share <- n / sum(n)
   var_true <- sum(share * m[, "m2"]) - sum(share * m[, "m1"])^2
   var_true / (var_true + sum(share * m[, "err"]))
+}
+
+# 很多題目組合的 Lord-Wingersky：組合之間共用前面相同的題。題目照出現在幾個組合裡排序（多的先乘），
+# 組合照這個順序的題目序列排成字典順序，依序走一遍：和前一個組合相同的前綴留在堆疊上，只乘不同的題。
+# 20 題、600 個組合時，乘法從約 10,500 次降到約 3,000 次；堆疊最多和題數一樣深，所以記憶體不增加。
+# 乘的順序和 lw_of_probs() 不同，所以結果只差捨入誤差。回傳的 list 和 sets 同順序
+lw_of_sets <- function(probs, sets, n_theta) {
+  freq <- table(unlist(sets))
+  order_items <- names(freq)[order(-as.vector(freq), names(freq))]
+  seqs <- map(sets, \(s) match(order_items[order_items %in% s], order_items))
+  key <- map_chr(seqs, \(x) paste(sprintf("%04d", x), collapse = " "))
+  out <- vector("list", length(sets))
+  stack <- list(matrix(1, n_theta, 1))   # stack[[d + 1]]：前 d 題乘起來
+  prev <- integer(0)
+  for (j in order(key, method = "radix")) {
+    s <- seqs[[j]]
+    n_common <- 0
+    while (n_common < min(length(s), length(prev)) && s[n_common + 1] == prev[n_common + 1]) n_common <- n_common + 1
+    stack <- stack[seq_len(n_common + 1)]
+    for (d in seq_along(s)[seq_along(s) > n_common]) {
+      p <- probs[[order_items[s[d]]]]
+      stack[[d + 1]] <- poly_times(stack[[d]], map(seq_len(ncol(p)), \(k) p[, k]))
+    }
+    out[[j]] <- stack[[length(s) + 1]]
+    prev <- s
+  }
+  out
 }
 
 # 診斷：0 分、滿分超過 15%（常態的能力分配不合），以及 mu、sigma 沒有收斂
