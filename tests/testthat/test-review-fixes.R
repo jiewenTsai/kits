@@ -112,3 +112,16 @@ test_that("item$fit carries the left-out fixed items and the scale; print counts
   expect_equal(scale_of(s_fit), "s")
   expect_output(print(it), sprintf("%d item pattern", length(unique(it$design$pattern_id))))
 })
+
+test_that("the domain check compares the lines at each domain's mean, not at 0", {
+  set.seed(5)
+  thr <- c(runif(8, 2, 4), runif(8, 3, 5))
+  steps <- tibble::tibble(item_id = paste0("a", 1:16), item_score = 1, thr = thr, domain = rep(c("lan", "cog"), each = 8))
+  anchors <- dplyr::transmute(steps, item_id, tau = 60 + 7 * thr + rnorm(16, 0, 1))
+  l <- kits_linking(steps, anchors, n_boot = 200, seed = 1)
+  row <- l$diagnostics[l$diagnostics$check == "max |domain line - line| at domain means", ]
+  # one true line: far from 0 the intercepts differ, at the domain means the lines agree
+  expect_gt(max(abs(l$domains$intercept - l$intercept)), 2 * row$value)
+  expect_lt(row$value, 0.5)
+  expect_equal(row$status, "ok")
+})

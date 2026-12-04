@@ -112,7 +112,7 @@ test_that("kits_linking 兩個校準之間也能分領域：共用斜率、各�
   shared <- kits:::mean_sigma_shared_slope(link$points$from[keep], link$points$to[keep], link$points$domain[keep])
   expect_equal(link$domains$slope, rep(shared$slope, 2))
   expect_equal(link$domains$intercept, unname(shared$intercept[c("cog", "lan")]))
-  expect_true("max |domain intercept - intercept|" %in% link$diagnostics$check)
+  expect_true("max |domain line - line| at domain means" %in% link$diagnostics$check)
   # 印出來時說清楚：領域的表是檢查用，共用的斜率不是上面那條線的 b
   out <- capture.output(kits:::print.kits_link(link))
   expect_true(any(grepl("domain check: one slope shared by the domains, fitted with domain intercepts (kept points);", out, fixed = TRUE)))

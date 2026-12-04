@@ -79,8 +79,9 @@ test_that("連結的檢查：留下的點、剔除的比例、相關、連結誤
                       domain = rep(c("lan", "cog"), each = 4))
   anchors <- data.frame(item_id = paste0("a", 1:8), tau = 64 + 7 * steps$thr + ifelse(1:8 > 4, 3, 0) + c(0.1, -0.1, 0.2, 0, 0.1, 0, -0.2, 0.1))
   dl <- kits_linking(steps, anchors, n_boot = 200)
-  row <- dl$diagnostics[dl$diagnostics$check == "max |domain intercept - intercept|", ]
-  expect_equal(row$value, max(abs(dl$domains$intercept - dl$intercept)))
+  row <- dl$diagnostics[dl$diagnostics$check == "max |domain line - line| at domain means", ]
+  m <- dl$domains$from_mean
+  expect_equal(row$value, max(abs(dl$domains$intercept + dl$domains$slope * m - (dl$intercept + dl$slope * m))))
   expect_equal(row$status, "note")
 })
 

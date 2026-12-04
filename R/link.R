@@ -204,7 +204,9 @@ common_share_row <- function(x) {
                    if (low) "; below 20% (Kolen & Brennan pp. 288, 336, a rule for tests of 40+ items)" else ""))
 }
 
-# 有領域時：留下的點在各領域的比例（p. 239）、各領域截距離共同的 a 多遠、沒有留下點的領域
+# 有領域時：留下的點在各領域的比例（p. 239）、各領域的線離共同的線多遠、沒有留下點的領域。
+# 各領域的線（共用斜率）和共同的線斜率不同，所以在各領域留下的點的平均（from_mean）比兩條線，
+# 不在 0 比截距；尺度是共同的線在那一點的連結誤差（有重抽時）
 domain_rows <- function(x) {
   dom <- x$domains
   if (is.null(dom)) {
@@ -212,17 +214,20 @@ domain_rows <- function(x) {
   }
   top <- which.max(dom$n)
   unbalanced <- dom$n[top] / sum(dom$n) > 2 / 3
-  gaps <- abs(dom$intercept - x$intercept)   # 沒有留下點的領域沒有截距（NA）
+  m <- dom$from_mean
+  if (is.null(m)) m <- rep(0, nrow(dom))   # 舊的物件沒有 from_mean：在 0 比
+  gaps <- abs(dom$intercept + dom$slope * m - (x$intercept + x$slope * m))   # 沒有留下點的領域是 NA
+  se <- if (!is.null(x$draws) && nrow(x$draws) >= 2) sqrt(link_moments(list(x), m)$var) else rep(NA_real_, nrow(dom))
   dev <- if (all(is.na(gaps))) NA_real_ else max(gaps, na.rm = TRUE)
-  big <- isTRUE(!is.na(x$intercept_error) && dev > 2 * x$intercept_error)
+  big <- any(!is.na(gaps) & !is.na(se) & gaps > 2 * se)
   dev_msg <- if (big) {
-    "a domain intercept is more than 2 linking errors from the common intercept: one common line may not fit"
+    "at its mean, a domain line is more than 2 linking errors from the common line: one common line may not fit"
   } else if (is.na(dev)) {
     "no domain has kept points"
-  } else if (is.na(x$intercept_error)) {
-    "largest distance of a domain intercept from the common intercept (domains with kept points)"
+  } else if (all(is.na(se))) {
+    "largest distance of a domain line from the common line, at the domain's mean (domains with kept points)"
   } else {
-    "within 2 linking errors"
+    "within 2 linking errors at each domain's mean"
   }
   lost <- dom$domain[dom$n == 0]
   list(
@@ -233,7 +238,7 @@ domain_rows <- function(x) {
                                 "(Kolen & Brennan p. 239)"), dom$domain[top])
                }))
     },
-    diag_row("max |domain intercept - intercept|", dev, if (big) "note" else "ok", dev_msg),
+    diag_row("max |domain line - line| at domain means", dev, if (big) "note" else "ok", dev_msg),
     if (length(lost) > 0) diag_row("domains without kept anchors", length(lost), "warn", paste(lost, collapse = ", ")))
 }
 
@@ -523,7 +528,7 @@ add_domains <- function(link, domain) {
   keep <- !link$points$dropped
   shared <- mean_sigma_shared_slope(link$points$from[keep], link$points$to[keep], domain[keep])
   link$domains <- as.data.frame(link$points) |>
-    summarise(n = sum(!dropped), .by = domain) |>
+    summarise(n = sum(!dropped), from_mean = if (any(!dropped)) mean(from[!dropped]) else NA_real_, .by = domain) |>
     arrange(sort_rank(domain)) |>
     mutate(intercept = unname(shared$intercept[domain]), slope = shared$slope) |>
     kits_table()

@@ -26,6 +26,11 @@
   items, so `kits_subj(X, item$fit)` no longer stops on a left-out item or loses the scale. The
   print header counts the item patterns of `item$design` (as the diagnostics do), not those of the
   calibration only; the docs say that `fit$inputs$design` numbers the calibration's own patterns.
+* The domain check of a link compares each domain line with the common line at the mean of that
+  domain's kept points, with the common line's linking error there as the yardstick (check
+  `max |domain line - line| at domain means`; `link$domains` gains `from_mean`). Before, it compared
+  the intercepts at 0, where lines with different slopes differ even when they agree over the data
+  (1.08 at 0 against 0.19 at the domain means in a test).
 * A wide data.frame with a `subj_id` column stops: `subj_id` was calibrated as an item. One list of
   person columns is used everywhere, and the message no longer suggests a `wave_m =` argument.
 
