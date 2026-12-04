@@ -11,7 +11,7 @@ test_that("kits_marginal_rel() integrates the conditional reliability over N(mu,
   s2 <- r$sd^2
   by_hand <- sum(s2 * info(grid) / (s2 * info(grid) + 1) * stats::dnorm(grid, r$mean, r$sd)) * diff(grid[1:2])
   expect_equal(r$marginal, by_hand, tolerance = 1e-6)
-  expect_equal(r$error_var, (1 - r$marginal) * stats::var(kits_subj(X, item)$theta))
+  expect_equal(r$error_var, (1 - r$bechger) * stats::var(kits_subj(X, item)$theta))
   expect_true(r$converged)
 })
 

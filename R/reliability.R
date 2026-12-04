@@ -29,7 +29,9 @@
 #' right reliability of T but not of theta.
 #'
 #' For a single-indicator reliability correction (SI) in a structural equation model, fix the error
-#' variance of the ability to `error_var` = (1 - rho_m) Var(WLE).
+#' variance of the ability to `error_var` = (1 - rho_B) Var(WLE): the latent variable is then T, and
+#' its error is uncorrelated with it exactly. Many perfect scores flatten T, which no reliability
+#' repairs: screen such waves out (the diagnostics note more than 15%).
 #'
 #' @param data Responses of one group (for example one wave), as in [kits_subj()].
 #' @param item The item parameters: a [kits_item()] result (or its `fit`), a [kits()], or a
@@ -41,7 +43,7 @@
 #'   * `mean`, `sd`: the estimated ability distribution (logits, the scale of `item`);
 #'   * `marginal`: the marginal reliability rho_m;
 #'   * `bechger`: the reliability of the WLE itself, rho_B (Bechger et al., 2003; see below);
-#'   * `var_wle`: the variance of the WLE; `error_var`: (1 - rho_m) `var_wle`, for SI;
+#'   * `var_wle`: the variance of the WLE; `error_var`: (1 - rho_B) `var_wle`, for SI;
 #'   * `zero`, `perfect`: the shares of zero and perfect scores (on the items answered);
 #'   * `converged`: whether the estimate of mu and sigma converged.
 #'
@@ -97,7 +99,7 @@ kits_marginal_rel <- function(data, item, ...) {
   var_wle <- stats::var(persons$theta)
   out <- data.frame(n = nrow(persons), n_items = length(unique(resp$item_id)), n_patterns = nrow(patterns),
                     mean = mu, sd = sigma, marginal = marginal, bechger = bechger, var_wle = var_wle,
-                    error_var = (1 - marginal) * var_wle,
+                    error_var = (1 - bechger) * var_wle,
                     zero = mean(persons$raw == 0), perfect = mean(persons$raw == persons$raw_max),
                     converged = dist[["convergence"]] == 0)
   out <- kits_table(out, "kits_marginal_rel")

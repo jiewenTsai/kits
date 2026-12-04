@@ -22,7 +22,7 @@ A one-row data.frame (class \code{kits_marginal_rel}):
 \item \code{mean}, \code{sd}: the estimated ability distribution (logits, the scale of \code{item});
 \item \code{marginal}: the marginal reliability rho_m;
 \item \code{bechger}: the reliability of the WLE itself, rho_B (Bechger et al., 2003; see below);
-\item \code{var_wle}: the variance of the WLE; \code{error_var}: (1 - rho_m) \code{var_wle}, for SI;
+\item \code{var_wle}: the variance of the WLE; \code{error_var}: (1 - rho_B) \code{var_wle}, for SI;
 \item \code{zero}, \code{perfect}: the shares of zero and perfect scores (on the items answered);
 \item \code{converged}: whether the estimate of mu and sigma converged.
 }
@@ -60,7 +60,9 @@ many perfect scores T is a flattened theta: rho_B is then higher than cor(WLE, t
 right reliability of T but not of theta.
 
 For a single-indicator reliability correction (SI) in a structural equation model, fix the error
-variance of the ability to \code{error_var} = (1 - rho_m) Var(WLE).
+variance of the ability to \code{error_var} = (1 - rho_B) Var(WLE): the latent variable is then T, and
+its error is uncorrelated with it exactly. Many perfect scores flatten T, which no reliability
+repairs: screen such waves out (the diagnostics note more than 15\%).
 }
 \examples{
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-0.5, 0.5))

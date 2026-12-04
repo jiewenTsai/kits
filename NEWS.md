@@ -6,7 +6,10 @@
   P(r | theta) from `algo_lw()`, integrated over the same estimated N(mu, sigma^2); several item
   patterns are mixed by their numbers of persons. Checked against the retest correlation of two
   simulated administrations (100,000 persons, 11% to 42% perfect scores, one or two item patterns:
-  within .003). `error_var` still uses the marginal reliability.
+  within .003).
+* `error_var` (for SI) is now (1 - rho_B) Var(WLE), not (1 - rho_m) Var(WLE): with T as the latent
+  variable the error is uncorrelated with it exactly, and with many perfect scores rho_m
+  undercorrects (higher bias of cross-lagged paths in simulations).
 
 # kits 0.27.0
 
