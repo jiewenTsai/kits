@@ -1,25 +1,11 @@
 # CML 的基本對稱函數（elementary symmetric functions，gamma_r）和它們給的條件分布。
 # kits_esf() 是教學用的外觀；algo_esf()（algo.R）是核心，條件適配（fit.R）、題目–其餘分數
-# （restscore.R）都用它。不是第二份實作：gamma 直接用 CML 的 cml_book_design() 和
-# cml_gamma_matrix()（cml.R）算，同一個多項式卷積、同一個置中（減掉這個題目組合的步驟平均）。
+# （restscore.R）都用它。gamma 用 psychotools 的 C 程式算，置中和 CML 相同（減掉這個題目組合的步驟平均）；
+# CML 的估計用 RTMB 的多項式，兩者的 gamma 相同（測試比到 1e-12）。
 #   gamma_r = [z^r] prod_i (1 + e_i1 z + e_i2 z^2 + ...)，e_ix = exp(-sum_{g <= x} beta_ig)
 #   gamma^(-i)_r：拿掉第 i 題的乘積
 #   P(X_i = x | r) = e_ix gamma^(-i)_{r - x} / gamma_r（theta 消掉了）
 #   E(X_i | r) = sum_x x P，Var(X_i | r) = sum_x (x - E)^2 P
-
-# 一題的 P(X_i = x | r) = e_ix gamma^(-i)_{r - x} / gamma_r，用置中的值算（c 在分子分母消掉）：
-# e~_ix = exp(-sum_{g <= x} (beta_ig - c))，和 times_item_poly() 的係數相同
-esf_item_prob <- function(beta_i, centre, g_rest, g_all, m_i, top) {
-  e <- c(1, exp(-cumsum(beta_i - centre)))
-  r <- 0:top
-  P <- matrix(0, top + 1, m_i + 1)
-  for (x in 0:m_i) {
-    k <- r - x   # 其他題的原始分
-    ok <- k >= 0 & k <= top - m_i
-    P[ok, x + 1] <- e[x + 1] * g_rest[k[ok] + 1] / g_all[ok]
-  }
-  P
-}
 
 
 #' Elementary symmetric functions of CML and the conditional item-score distributions

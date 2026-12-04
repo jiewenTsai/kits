@@ -1,3 +1,21 @@
+# kits 0.32.4
+
+Faster conditional distributions. Same numbers up to rounding. kits now imports psychotools
+(on CRAN; it uses only base R packages).
+
+* `algo_esf()` (and so the conditional item fit of `kits_item()` and `kits_itemfit()`,
+  `kits_esf()` and `kits_item_restscore()`) computes gamma and gamma without each item with
+  `psychotools::elementary_symmetric_functions()` (C code, the summation algorithm of Fischer and
+  Ponocny), from the same centred steps as the CML. Its gamma equals the CML polynomial to 1e-12.
+  On 2,691 item sets: 3.6 s to 0.7 s; `kits_item()` on 90,000 persons x 20 items went from 21 s to
+  18 s. Largest change in item fit: 2e-13.
+* The CML itself still uses the RTMB polynomial: RTMB records it once and then gives the gradient
+  in about 0.01 s for all item sets at once, more than ten times faster than computing ESF
+  derivatives set by set. The check that the CML does not overflow (`check_esf_range()`) uses the
+  CML polynomial.
+* New tests check the CML of `kits_item()` against `psychotools::pcmodel()` (steps within 1e-5,
+  SEs within 1e-5 relative).
+
 # kits 0.32.3
 
 Less memory, and faster item fit and DIF. Same numbers up to rounding and the same data

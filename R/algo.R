@@ -62,26 +62,34 @@ algo_pcm <- function(theta, beta, third = FALSE) {
 #' esf$prob$a1
 #' @export
 algo_esf <- function(betas) {
-  # gamma 用 CML 的 cml_book_design() 和 cml_gamma_matrix()（cml.R）算：第 1 個「題本」是整個組合，
-  # 第 1 + i 個是拿掉第 i 題的組合；所有列用同一個置中 c（整個組合的步驟平均），所以可以互相除
+  # gamma 和它的一階導數用 psychotools 的 C 程式（Fischer & Ponocny 的加總演算法）算，
+  # 參數是置中的累積步驟 sum_{g <= x} (beta_ig - c)，c 是整個組合的步驟平均（和 CML 的 cml_centre() 相同）。
+  # 導數那一欄（第 i 題的類別 x）：D[r, ix] = e_ix gamma^(-i)_{r - x}，所以 P(X_i = x | r) = D[r, ix] / gamma_r；
+  # gamma^(-i)_k = D[k + 1, i1] / e_i1（x = 0 的機率也用它，不用 1 減掉其他，免得相消）。
+  # CML 的估計（cml_nll()）還是用 RTMB 的多項式：它要 RTMB 微分，而且 RTMB 的梯度快很多。
+  # 兩者的 gamma 相同（tests/testthat/test-esf.R 比到 1e-12）。
   items <- names(betas)
   n <- length(items)
   m <- unname(lengths(betas))
-  beta <- unlist(betas, use.names = FALSE)
-  inp <- list(items = items, m = m, step_item = rep(items, m),
-              book_items = c(list(seq_len(n)), map(seq_len(n), \(i) seq_len(n)[-i])))
-  design <- cml_book_design(inp)
-  c_all <- cml_centre(beta, design)[1]   # CML 的 c_b（整個組合）：和 cml_nll() 同一個函數
-  centre <- rep(c_all, n + 1)
-  # 第 1 列 gamma(beta - c)；第 1 + i 列 gamma^(-i)(beta - c)
-  G <- cml_gamma_matrix(beta, centre, inp, design)
+  c_all <- mean(unlist(betas, use.names = FALSE))
+  par <- lapply(unname(betas), \(b) cumsum(b - c_all))
+  esf <- psychotools::elementary_symmetric_functions(par, order = 1L, engine = "C")
+  g_all <- esf[[1]]
+  D <- esf[[2]]
   top <- sum(m)
   r <- 0:top
-  # CML 的 log gamma_br：gamma_r(beta) = exp(-r c) gamma_r(beta - c)
-  log_gamma <- log(G[1, ]) - r * c_all
-  log_rest <- log(G[-1, , drop = FALSE]) - rep(r, each = n) * c_all
+  first <- cumsum(c(0L, m))[seq_len(n)]   # 第 i 題的類別 1 在 D 的前一欄
+  rest <- matrix(0, n, top + 1)
+  prob <- vector("list", n)
+  for (j in seq_len(n)) {
+    cols <- first[j] + seq_len(m[j])
+    e1 <- exp(-par[[j]][1])
+    rest[j, seq_len(top - m[j] + 1)] <- D[1 + seq_len(top - m[j] + 1), cols[1]] / e1
+    prob[[j]] <- cbind(rest[j, ] / g_all, D[, cols, drop = FALSE] / g_all, deparse.level = 0)
+  }
+  log_gamma <- log(g_all) - r * c_all   # gamma_r(beta) = exp(-r c) gamma_r(beta - c)
+  log_rest <- log(rest) - rep(r, each = n) * c_all
   rownames(log_rest) <- items
-  prob <- map(seq_len(n), \(j) esf_item_prob(betas[[j]], c_all, G[1 + j, ], G[1, ], m[j], top))
   names(prob) <- items
   expected <- vapply(prob, \(P) drop(P %*% (seq_len(ncol(P)) - 1)), numeric(top + 1))
   variance <- vapply(seq_len(n), \(j) {
@@ -131,7 +139,7 @@ algo_cml <- function(stats) {
 check_esf_range <- function(betas, inp) {
   steps <- map_int(inp$book_items, \(b) sum(inp$m[b]))
   longest <- inp$items[inp$book_items[[which.max(steps)]]]
-  top <- max(algo_esf(betas[longest])$log_gamma)
+  top <- max(cml_log_gamma(betas[longest]))   # CML 自己的多項式（溢位的界線是它的）
   abort_if(!is.finite(top),
            sprintf("An item pattern of %d items (%d steps) is too long for the computation of CML: ", length(longest),
                    max(steps)),

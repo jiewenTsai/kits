@@ -157,7 +157,20 @@ cml_nll <- function(inp, con) {
   }
 }
 
-# 置中用的 c_b：每個題本的步驟參數的平均（CML 的概似和 algo_esf() 共用這一行；RTMB 也可以微分）
+# 一個題目組合的 log gamma_r（r = 0..R），用 CML 的多項式（cml_gamma_matrix()）和置中算，
+# 給 check_esf_range()：看 CML 的計算會不會溢位
+cml_log_gamma <- function(betas) {
+  items <- names(betas)
+  m <- unname(lengths(betas))
+  inp <- list(items = items, m = m, step_item = rep(items, m), book_items = list(seq_along(items)))
+  design <- cml_book_design(inp)
+  beta <- unlist(betas, use.names = FALSE)
+  c_all <- cml_centre(beta, design)
+  G <- cml_gamma_matrix(beta, c_all, inp, design)
+  log(G[1, ]) - (seq_len(ncol(G)) - 1) * c_all
+}
+
+# 置中用的 c_b：每個題本的步驟參數的平均（CML 的概似和 cml_log_gamma() 用；algo_esf() 用同樣的平均；RTMB 也可以微分）
 cml_centre <- function(beta, design) drop(design$has_step %*% beta) / design$n_steps
 
 # 題本的設計（數值的部分要的索引）：每個題本有哪些題、哪些步驟、滿分，和 n_br 的每一格（題本、原始分）
@@ -176,7 +189,7 @@ cml_book_design <- function(inp) {
 
 # gamma 的多項式，所有題本一起：G 一列一個題本，第 r + 1 欄是 z^r 的係數。
 # 一開始每個題本是 1；第 i 題把答它的題本乘上 (1, exp(-(beta_i1 - c)), exp(-(beta_i1 - c) - (beta_i2 - c)), ...)：
-# 乘上 z^k 的項就是整列往右移 k 欄。beta 可以是數值（algo_esf()）或 RTMB 的 advector（cml_nll()）。
+# 乘上 z^k 的項就是整列往右移 k 欄。beta 可以是數值（cml_log_gamma()）或 RTMB 的 advector（cml_nll()）。
 cml_gamma_matrix <- function(beta, centre, inp, design) {
   "[<-" <- RTMB::ADoverload("[<-")   # 套件裡要明說：把 advector 放進數值矩陣
   G <- matrix(0, nrow(design$has_item), design$width)

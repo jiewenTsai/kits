@@ -98,7 +98,7 @@ need_min_n <- function(min_n) {
 }
 
 # 一個題目組合：每一題的觀察 gamma、它的 SE、期望 gamma（一列一題）。
-# 條件分布 P(X_i = x | T = t)：algo_esf()（algo.R；和 CML 的 cml_gamma_matrix() 同一段程式）
+# 條件分布 P(X_i = x | T = t)：algo_esf()（algo.R；psychotools 的 C 程式，和 CML 的 gamma 相同）
 restscore_pattern <- function(resp, visits, items, beta_of) {
   X <- score_matrix(resp, visits, items)
   esf <- algo_esf(beta_of[items])

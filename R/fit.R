@@ -147,7 +147,7 @@ wle_moments <- function(resp, parms) {
 # 條件的 infit、outfit（type = "conditional"）。給定人次在他的題本（題目組合 b）裡的原始分 r，題目分數的條件分布
 # （Christensen, Kreiner & Mesbah, 2013；iarm::out_infit()，這裡在每個題本內）：
 #   P(X_i = x | r, b) = e_ix gamma^(-i)_{b, r - x} / gamma_{b, r}，e_ix = exp(-sum_{g <= x} beta_ig)
-# gamma 是題本的基本對稱函數（CML 的多項式，algo_esf()），gamma^(-i) 是拿掉第 i 題的。不需要 theta。
+# gamma 是題本的基本對稱函數（algo_esf()，psychotools 的 C 程式），gamma^(-i) 是拿掉第 i 題的。不需要 theta。
 # 給定 r 時這題只可能有一個分數（0 分、滿分、只有一題的題本）：條件變異數是 0，這些作答不算（和 iarm 相同）。
 # 不逐筆接作答：E、W 只和（題本、原始分、題目）有關，所以先數每個（題本、原始分、題目、分數）有幾筆作答（w），
 # 再用次數加權。和以前逐筆接起來再 mean_squares() 是同一個式子：
@@ -177,7 +177,7 @@ cond_fit <- function(resp, parms, sets = person_sets(resp)) {
 }
 
 # 一個題本（題目組合）：每個原始分 r、每一題的條件 E、W；free = 給定 r 時這題可能有兩個以上的分數。
-# gamma、gamma^(-i) 和條件分布：algo_esf()（algo.R；和 CML 的 cml_gamma_matrix() 同一段程式）
+# gamma、gamma^(-i) 和條件分布：algo_esf()（algo.R；psychotools 的 C 程式，和 CML 的 gamma 相同）
 cond_table <- function(key, beta_of) {
   items <- set_items(key)
   esf <- algo_esf(beta_of[items])
