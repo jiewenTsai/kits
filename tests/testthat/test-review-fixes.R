@@ -154,3 +154,12 @@ test_that("the linking error of a cohort difference lets the shared link cancel"
   expect_equal(got, sd(diff), tolerance = 1e-8)
   expect_lt(got, sqrt(sum(v$se_link^2)))
 })
+
+test_that("a pattern too long for the elementary symmetric functions stops with its own message", {
+  inp <- list(items = c("a", "b"), m = c(1L, 1L), book_items = list(1:2))
+  expect_lt(check_esf_range(list(a = -1, b = 1), inp), 5)
+  K <- 220
+  betas <- setNames(lapply(seq(-12, 12, length.out = K), \(x) x + c(-0.5, 0.5)), sprintf("i%03d", seq_len(K)))
+  long <- list(items = names(betas), m = rep(2L, K), book_items = list(seq_len(K)))
+  expect_error(check_esf_range(betas, long), "too long", class = "kits_error_fit")
+})

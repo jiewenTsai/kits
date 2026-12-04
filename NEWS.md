@@ -1,4 +1,7 @@
-# kits 0.28.0.9000 (development, toward 0.29.0)
+# kits 0.28.1
+
+Fixes from a review of the package (none changes the D scores of the KIT data: rerunning the
+real files of 2026-10-30 through kitsUI gives all 461,802 D scores and their SEs unchanged).
 
 * `kits_item()` and `kits()` stop (`kits_error_fit`) when `fixed_params` is given but none of the
   fixed items stays in the calibration (each one unanswered, without a zero score, or with one
@@ -36,6 +39,10 @@
   same draw on both sides. Before, the two cohorts' errors were added as independent although in
   KIT both pass through M03 -> D, so the error was too large and `z_link` too small (2.27 against
   1.40 in a test, which agrees with the SD over all pairs of draws to 1e-8).
+* CML checks, at the estimates, that the elementary symmetric functions of the longest item
+  pattern stay within double precision: a pattern of about 200 or more items with spread
+  difficulties overflows them, and CML then stopped somewhere wrong. It now stops with its own
+  message (and warns when close). KIT patterns (at most about 70 items) stay far below the limit.
 * A wide data.frame with a `subj_id` column stops: `subj_id` was calibrated as an item. One list of
   person columns is used everywhere, and the message no longer suggests a `wave_m =` argument.
 

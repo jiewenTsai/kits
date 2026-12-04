@@ -121,7 +121,28 @@ algo_cml <- function(stats) {
   est <- cml_optimize(nll, con)             # beta、V、-log L、收斂的紀錄
   coef <- data.frame(item_id = inp$step_item, item_score = inp$step_k, beta = est$beta,
                      se = sqrt(pmax(diag(est$V), 0)))
+  check_esf_range(betas_by_item(coef), inp)
   list(coef = coef, betas = betas_by_item(coef), vcov = est$V, nll = est$value, optim = est$optim)
+}
+
+# gamma（elementary symmetric functions）在 double 的範圍裡嗎：題目多、難度又分散時，一個題本的
+# log gamma_r 會超過 709（exp 溢位），CML 的目標函數變成 Inf，最佳化停在錯的地方。在估計值上算最長的
+# 題本（步驟最多的）：溢位時停下來，接近時（> 600）警告。KIT 的題本（最多約 70 題）在 300 以下
+check_esf_range <- function(betas, inp) {
+  steps <- map_int(inp$book_items, \(b) sum(inp$m[b]))
+  longest <- inp$items[inp$book_items[[which.max(steps)]]]
+  top <- max(algo_esf(betas[longest])$log_gamma)
+  abort_if(!is.finite(top),
+           sprintf("An item pattern of %d items (%d steps) is too long for the computation of CML: ", length(longest),
+                   max(steps)),
+           "its elementary symmetric functions overflow. Calibrate the items in smaller groups and link them.",
+           class = "kits_error_fit")
+  if (top > 600) {
+    kits_warn(sprintf("The longest item pattern (%d items) is near the limit of the CML computation ", length(longest)),
+              sprintf("(log gamma %.0f of about 709). Results are fine now; a longer pattern would not be.", top),
+              class = "kits_warning_convergence")
+  }
+  invisible(top)
 }
 
 #' Thurstonian thresholds of the steps and their SEs
