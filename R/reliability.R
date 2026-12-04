@@ -19,6 +19,15 @@
 #' of zero and perfect scores from pulling it down. With more than 15% zero or perfect scores the
 #' normal distribution fits badly; the diagnostics say so.
 #'
+#' `bechger` is the reliability of the WLE itself (Bechger et al., 2003, Eq. 10-14): with the true
+#' score T = E[WLE | theta] (the mean WLE over endless retests), rho_B = Var(T) / (Var(T) +
+#' E[Var(WLE | theta)]), the retest correlation of the WLE. Under the PCM the WLE is a function of
+#' the raw score, so both moments are exact sums over the raw scores (WLE(r) and P(r | theta) by
+#' Lord-Wingersky), integrated over the same N(mu, sigma^2). The error of the WLE has mean 0 at
+#' every theta, so it is uncorrelated with T exactly. Without a ceiling T is close to theta; with
+#' many perfect scores T is a flattened theta: rho_B is then higher than cor(WLE, theta)^2, the
+#' right reliability of T but not of theta.
+#'
 #' For a single-indicator reliability correction (SI) in a structural equation model, fix the error
 #' variance of the ability to `error_var` = (1 - rho_m) Var(WLE).
 #'
@@ -31,6 +40,7 @@
 #'   * `n`: persons; `n_items`: items answered by anyone; `n_patterns`: item patterns;
 #'   * `mean`, `sd`: the estimated ability distribution (logits, the scale of `item`);
 #'   * `marginal`: the marginal reliability rho_m;
+#'   * `bechger`: the reliability of the WLE itself, rho_B (Bechger et al., 2003; see below);
 #'   * `var_wle`: the variance of the WLE; `error_var`: (1 - rho_m) `var_wle`, for SI;
 #'   * `zero`, `perfect`: the shares of zero and perfect scores (on the items answered);
 #'   * `converged`: whether the estimate of mu and sigma converged.
@@ -40,6 +50,10 @@
 #' Green, B. F., Bock, R. D., Humphreys, L. G., Linn, R. L., & Reckase, M. D. (1984). Technical
 #' guidelines for assessing computerized adaptive tests. *Journal of Educational Measurement,
 #' 21*(4), 347-360. \doi{10.1111/j.1745-3984.1984.tb01039.x}
+#'
+#' Bechger, T. M., Maris, G., Verstralen, H. H. F. M., & Béguin, A. A. (2003). Using classical
+#' test theory in combination with item response theory. *Applied Psychological Measurement,
+#' 27*(5), 319-334. \doi{10.1177/0146621603257518}
 #'
 #' Kim, S. (2012). A note on the reliability coefficients for item response model-based ability
 #' estimates. *Psychometrika, 77*(1), 153-162. \doi{10.1007/s11336-011-9238-0}
@@ -79,9 +93,10 @@ kits_marginal_rel <- function(data, item, ...) {
   patterns <- summarise(persons, n = n(), .by = set)
   rel <- map_dbl(patterns$set, \(s) marginal_rel_of(mu, sigma, parms, set_items(s)))
   marginal <- sum(patterns$n * rel) / sum(patterns$n)
+  bechger <- bechger_rel_of(mu, sigma, parms, map(patterns$set, set_items), patterns$n)
   var_wle <- stats::var(persons$theta)
   out <- data.frame(n = nrow(persons), n_items = length(unique(resp$item_id)), n_patterns = nrow(patterns),
-                    mean = mu, sd = sigma, marginal = marginal, var_wle = var_wle,
+                    mean = mu, sd = sigma, marginal = marginal, bechger = bechger, var_wle = var_wle,
                     error_var = (1 - marginal) * var_wle,
                     zero = mean(persons$raw == 0), perfect = mean(persons$raw == persons$raw_max),
                     converged = dist[["convergence"]] == 0)
@@ -101,6 +116,27 @@ marginal_rel_of <- function(mu, sigma, parms, items) {
     s2 * info / (s2 * info + 1) * stats::dnorm(theta, mu, sigma)
   }
   stats::integrate(f, mu - 10 * sigma, mu + 10 * sigma, rel.tol = 1e-10)$value
+}
+
+# WLE 本身的信度 rho_B（Bechger et al., 2003, 式 10-14）：真分數 T = E[WLE | theta, 題目組合]，
+#   rho_B = Var(T) / (Var(T) + E[Var(WLE | theta, 題目組合)])。
+# 每個題目組合：每個原始分的 WLE（algo_jme()）和 P(r | theta)（algo_lw()），在 N(mu, sigma^2) 的格點上取動差；
+# 幾個題目組合時，T 的變異數用混合分配（權重是人數）
+bechger_rel_of <- function(mu, sigma, parms, sets, n) {
+  z <- seq(-8, 8, length.out = 801)
+  w <- stats::dnorm(z) / sum(stats::dnorm(z))
+  theta <- mu + sigma * z
+  betas <- betas_by_item(parms)
+  moments <- map(sets, \(items) {
+    wle <- algo_jme(betas[items])$theta
+    p <- algo_lw(theta, betas[items])
+    t <- as.vector(p %*% wle)                       # E[WLE | theta]
+    c(m1 = sum(w * t), m2 = sum(w * t^2), err = sum(w * (as.vector(p %*% wle^2) - t^2)))
+  })
+  m <- do.call(rbind, moments)
+  share <- n / sum(n)
+  var_true <- sum(share * m[, "m2"]) - sum(share * m[, "m1"])^2
+  var_true / (var_true + sum(share * m[, "err"]))
 }
 
 # 診斷：0 分、滿分超過 15%（常態的能力分配不合），以及 mu、sigma 沒有收斂

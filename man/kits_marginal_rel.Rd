@@ -21,6 +21,7 @@ A one-row data.frame (class \code{kits_marginal_rel}):
 \item \code{n}: persons; \code{n_items}: items answered by anyone; \code{n_patterns}: item patterns;
 \item \code{mean}, \code{sd}: the estimated ability distribution (logits, the scale of \code{item});
 \item \code{marginal}: the marginal reliability rho_m;
+\item \code{bechger}: the reliability of the WLE itself, rho_B (Bechger et al., 2003; see below);
 \item \code{var_wle}: the variance of the WLE; \code{error_var}: (1 - rho_m) \code{var_wle}, for SI;
 \item \code{zero}, \code{perfect}: the shares of zero and perfect scores (on the items answered);
 \item \code{converged}: whether the estimate of mu and sigma converged.
@@ -49,6 +50,15 @@ reliability (rather than taking sigma^2 / (sigma^2 + E(1 / I(theta)))) keeps the
 of zero and perfect scores from pulling it down. With more than 15\% zero or perfect scores the
 normal distribution fits badly; the diagnostics say so.
 
+\code{bechger} is the reliability of the WLE itself (Bechger et al., 2003, Eq. 10-14): with the true
+score T = E\link{WLE | theta} (the mean WLE over endless retests), rho_B = Var(T) / (Var(T) +
+E\link{Var(WLE | theta)}), the retest correlation of the WLE. Under the PCM the WLE is a function of
+the raw score, so both moments are exact sums over the raw scores (WLE(r) and P(r | theta) by
+Lord-Wingersky), integrated over the same N(mu, sigma^2). The error of the WLE has mean 0 at
+every theta, so it is uncorrelated with T exactly. Without a ceiling T is close to theta; with
+many perfect scores T is a flattened theta: rho_B is then higher than cor(WLE, theta)^2, the
+right reliability of T but not of theta.
+
 For a single-indicator reliability correction (SI) in a structural equation model, fix the error
 variance of the ability to \code{error_var} = (1 - rho_m) Var(WLE).
 }
@@ -74,6 +84,10 @@ resp |>
 Green, B. F., Bock, R. D., Humphreys, L. G., Linn, R. L., & Reckase, M. D. (1984). Technical
 guidelines for assessing computerized adaptive tests. \emph{Journal of Educational Measurement,
 21}(4), 347-360. \doi{10.1111/j.1745-3984.1984.tb01039.x}
+
+Bechger, T. M., Maris, G., Verstralen, H. H. F. M., & Béguin, A. A. (2003). Using classical
+test theory in combination with item response theory. \emph{Applied Psychological Measurement,
+27}(5), 319-334. \doi{10.1177/0146621603257518}
 
 Kim, S. (2012). A note on the reliability coefficients for item response model-based ability
 estimates. \emph{Psychometrika, 77}(1), 153-162. \doi{10.1007/s11336-011-9238-0}

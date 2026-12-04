@@ -1,3 +1,13 @@
+# kits 0.28.0
+
+* `kits_marginal_rel()` adds `bechger`: the reliability of the WLE itself, rho_B (Bechger et al.,
+  2003, Eq. 10-14), Var(E[WLE | theta]) / Var(WLE), the retest correlation of the WLE. Under the
+  PCM the WLE is a function of the raw score, so it is exact: WLE(r) from `algo_jme()` and
+  P(r | theta) from `algo_lw()`, integrated over the same estimated N(mu, sigma^2); several item
+  patterns are mixed by their numbers of persons. Checked against the retest correlation of two
+  simulated administrations (100,000 persons, 11% to 42% perfect scores, one or two item patterns:
+  within .003). `error_var` still uses the marginal reliability.
+
 # kits 0.27.0
 
 * `kits_marginal_rel()`: the marginal reliability of the WLE in one group (Green et al., 1984),
