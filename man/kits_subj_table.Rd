@@ -6,7 +6,7 @@
 \alias{print.kits_subj_table}
 \title{Raw-score to ability table}
 \usage{
-kits_subj_table(x, ...)
+kits_subj_table(x, design = NULL, ...)
 
 \method{print}{kits_pattern_table}(x, digits = 2, n = NULL, ...)
 
@@ -17,6 +17,12 @@ kits_subj_table(x, ...)
 parameters:
 a \code{\link[=kits_item]{kits_item()}} result, a \code{\link[=kits]{kits()}}, its \code{fit} (\code{\link[=kits_cml]{kits_cml()}}), or a data.frame with \code{item_id},
 \code{item_score}, \code{beta}. In \code{print()}: a \code{kits_subj_table}.}
+
+\item{design}{Only with item parameters: the item patterns to tabulate, a data.frame with
+\code{pattern_id} and \code{item_id} (one row per item of each pattern). Default: the patterns of the
+calibration (a \code{\link[=kits_item]{kits_item()}} result), or all items as one pattern \code{"all"} (a data.frame of
+parameters). Many patterns in one call are much faster than one call per pattern: the WLEs of
+all patterns are solved together.}
 
 \item{...}{In \code{kits_subj_table()}: not used (an unknown argument stops with an error).
 In \code{print()}: passed to \code{print()} for a data.frame.}
@@ -71,4 +77,9 @@ parms <- tibble(
   beta = c(-1, 0, 0.5)
 )
 kits_subj_table(parms)
+
+# Chosen item patterns, all in one call
+design <- tibble(pattern_id = c("short", "short", "long", "long", "long"),
+                 item_id = c("a1", "a2", "a1", "a2", "a3"))
+kits_subj_table(item, design = design)
 }

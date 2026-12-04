@@ -192,3 +192,30 @@ test_that("CML 的梯度：RTMB 的梯度、數值梯度、和公式 n_ig - sum_
   fit <- kits_cml(stats)
   expect_lt(max(abs(obj$gr(drop(solve(crossprod(con$A), crossprod(con$A, fit$est$beta)))))), 1e-6)
 })
+
+test_that("kits_subj_table(design = ) gives every pattern in one call, the same as one call per pattern", {
+  betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
+  X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
+  item <- kits_item(X)
+  parms <- as.data.frame(stats::coef(item))[, c("item_id", "item_score", "beta")]
+  pats <- list(p1 = c("a1", "a2"), p2 = c("a2", "a3", "a4"), p3 = "a4", p4 = c("a1", "a2", "a3", "a4"))
+  design <- data.frame(pattern_id = rep(names(pats), lengths(pats)), item_id = unlist(pats))
+  one <- as.data.frame(kits_subj_table(parms, design = design))
+  each <- do.call(rbind, lapply(names(pats), function(p) {
+    t <- as.data.frame(kits_subj_table(parms[parms$item_id %in% pats[[p]], ]))
+    t$pattern_id <- p
+    t
+  }))
+  expect_equal(one$pattern_id, each$pattern_id)
+  expect_equal(one$raw, each$raw)
+  expect_equal(one$theta, each$theta, tolerance = 1e-10)
+  expect_equal(one$se, each$se, tolerance = 1e-10)
+  # a kits_item() with a design: the given patterns, not the calibration's
+  expect_equal(unique(kits_subj_table(item, design = design)$pattern_id), names(pats))
+  expect_error(kits_subj_table(parms, design = design[0, ]), class = "kits_error_input")
+  expect_error(kits_subj_table(parms, design = "p1"), class = "kits_error_input")
+  expect_error(kits_subj_table(parms, design = data.frame(pattern_id = "x", item_id = "zz")),
+               class = "kits_error_items")
+  scores <- kits_subj(X, item)
+  expect_error(kits_subj_table(scores, design = design), class = "kits_error_input")
+})

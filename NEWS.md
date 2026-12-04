@@ -3,6 +3,10 @@
 Faster WLE and marginal reliability. No number changes beyond rounding (largest difference on
 the test data: 8e-14 in theta and SE).
 
+* New argument `design` in `kits_subj_table()`: with item parameters, the item patterns to
+  tabulate (`pattern_id`, `item_id`). All patterns are solved in one call, which is much faster
+  than one call per pattern: 2,691 patterns took 50 s one by one, 6.5 s in one call, with the
+  same numbers. Rows are sorted by `pattern_id`, as before for a calibration's patterns.
 * The WLE (`algo_jme()`, and so `kits_subj()`, `kits_subj_table()` and `kits_marginal_rel()`)
   is solved by Newton's method in plain vectorized R, with the derivatives written out from the
   PCM cumulants, instead of one RTMB tape per call. Building the tape took most of the time when

@@ -11,6 +11,11 @@
 #'   parameters:
 #'   a [kits_item()] result, a [kits()], its `fit` ([kits_cml()]), or a data.frame with `item_id`,
 #'   `item_score`, `beta`. In `print()`: a `kits_subj_table`.
+#' @param design Only with item parameters: the item patterns to tabulate, a data.frame with
+#'   `pattern_id` and `item_id` (one row per item of each pattern). Default: the patterns of the
+#'   calibration (a [kits_item()] result), or all items as one pattern `"all"` (a data.frame of
+#'   parameters). Many patterns in one call are much faster than one call per pattern: the WLEs of
+#'   all patterns are solved together.
 #' @param ... Not used: an argument the function does not have stops with an error (class
 #'   `kits_error_input`); the responses are not an argument (score them first with [kits_subj()]).
 #' @return From scores: a `kits_subj_table` (a data.frame); one row is one raw score of the standard
@@ -48,14 +53,25 @@
 #'   beta = c(-1, 0, 0.5)
 #' )
 #' kits_subj_table(parms)
+#'
+#' # Chosen item patterns, all in one call
+#' design <- tibble(pattern_id = c("short", "short", "long", "long", "long"),
+#'                  item_id = c("a1", "a2", "a1", "a2", "a3"))
+#' kits_subj_table(item, design = design)
 #' @export
-kits_subj_table <- function(x, ...) {
+kits_subj_table <- function(x, design = NULL, ...) {
   no_extra_args(..., fun = "kits_subj_table")
   call <- call_text(sys.call())
   if (inherits(x, "kits_subj")) {
+    abort_if(!is.null(design), "`design` is for item parameters; scores already know their ",
+             "item patterns.")
     return(subj_table_scores(x, call))
   }
-  wle_table(x, call = call)
+  if (!is.null(design)) {
+    abort_if(!is.data.frame(design), "`design` must be a data.frame with `pattern_id` and `item_id`.")
+    abort_if(nrow(design) == 0, "`design` has no rows.")
+  }
+  wle_table(x, design = design, call = call)
 }
 
 # 分數表的原始分換算表：每一波的標準題本（人數最多的題目組合，在自己的校準裡比）、它的每個原始分的 WLE
