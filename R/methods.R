@@ -191,6 +191,13 @@ update_kits <- function(object, ..., envir) {
   changes <- list(...)
   abort_if(length(changes) > 0 && (is.null(names(changes)) || any(names(changes) == "")),
            "Give the settings to change by name, e.g. update(norm, degrees = c(4, 3, 2, 1)).")
+  fun <- tryCatch(match.fun(call[[1]]), error = \(e) NULL)
+  bad <- if (is.function(fun) && !"..." %in% names(formals(fun))) setdiff(names(changes), names(formals(fun)))
+  abort_if(length(bad) > 0,
+           sprintf("This result was made by %s, which has no argument %s. ", deparse(call[[1]]),
+                   paste0("`", bad, "`", collapse = ", ")),
+           "Refit with the function that takes it (for example kits_norm_fit() for the degrees of a norm).",
+           class = "kits_error_input")
   for (name in names(changes)) call[[name]] <- changes[[name]]
   eval(call, envir)
 }

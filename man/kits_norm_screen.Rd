@@ -11,7 +11,8 @@ kits_norm_screen(d, wave_m, cohort = NULL, cut = 20, ...)
 }
 \arguments{
 \item{d}{The score of each person-wave (for example the D score), or a \code{\link[=kits_subj]{kits_subj()}} result
-(its \code{theta}, \code{wave_m} and \code{cohort} are used; a message says when its scale is not \code{"D"}).}
+(its \code{theta}, \code{wave_m} and \code{cohort} are used; the scale is not checked here: \code{\link[=kits_norms]{kits_norms()}}
+says when it is not \code{"D"}).}
 
 \item{wave_m}{The wave (months) of each person-wave (with a kits_subj: taken from its column).}
 

@@ -7,7 +7,8 @@
 #' Details: `kits_algorithm("norm_screen")` and tutorial_algorithms/04_norms.html.
 #'
 #' @param d The score of each person-wave (for example the D score), or a [kits_subj()] result
-#'   (its `theta`, `wave_m` and `cohort` are used; a message says when its scale is not `"D"`).
+#'   (its `theta`, `wave_m` and `cohort` are used; the scale is not checked here: [kits_norms()]
+#'   says when it is not `"D"`).
 #' @param wave_m The wave (months) of each person-wave (with a kits_subj: taken from its column).
 #' @param cohort The cohort of each person-wave; optional, the cohorts are then computed separately
 #'   (with a kits_subj: taken from its column when present).

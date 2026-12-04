@@ -165,7 +165,9 @@ link_error_row <- function(x) {
   n_boot <- x$settings$n_boot
   if (is.na(x$intercept_error)) {
     return(if (isTRUE(n_boot > 0)) {
-      diag_row("linking error", NA, "note", "could not be computed (all points belong to one item)")
+      diag_row("linking error", NA, "note",
+               if (isTRUE(x$n_failed >= n_boot - 1)) sprintf("could not be computed (%d of %d resamples failed)", x$n_failed, n_boot)
+               else "could not be computed (all points belong to one item)")
     })
   }
   many_failed <- x$n_failed / n_boot > 0.1

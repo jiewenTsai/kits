@@ -44,10 +44,14 @@ fixing, with \code{attr(, "scale")}; NULL when \code{ref} has no \code{beta} col
 \item \code{intercept}, \code{slope}: the line from the free calibration of the new data to the \code{ref} scale.
 \item \code{points}: one row per step: the thresholds, the numbers below and above, \code{judged}, the
 residual and whether it was dropped.
-\item \code{items}: one row per item: \code{item_id}, \code{max_abs_resid}, \code{drift} (NA when not judged),
+\item \code{items}: one row per item: \code{item_id}, \code{max_abs_resid} (over the judged steps; NA when none),
+\code{drift} (NA when not judged),
 \code{suggest_fix}, \code{reason} (why the item is not judged).
 \item \code{steps_free}: the step table of the free calibration of the new data.
-\item \code{scale}, \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}), \code{info} (see \code{\link[=kits_info]{kits_info()}}).
+\item \code{scale}: the scale of the \code{ref} parameters (\code{beta}, so also of \code{fix}); \code{line_scale}: the
+scale of the \code{ref} thresholds, where the line ends (they differ when \code{ref} was converted
+with \code{\link[=kits_convert]{kits_convert()}}).
+\item \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}), \code{info} (see \code{\link[=kits_info]{kits_info()}}).
 }
 }
 \description{
@@ -56,8 +60,8 @@ Calibrates the new data freely (\code{\link[=kits_item]{kits_item()}}), links it
 dropped step as drifted. Steps need at least \code{min_n} persons below and above to be judged.
 Items that did not drift, or carry too little information to judge, are suggested for fixing
 (\code{drift$fix}), ready for \code{kits_item(X_new, fixed_params = drift$fix)} on the scale of \code{ref}.
-An item with a higher score in the new data than in \code{ref} (\code{"score range differs"}) is not
-judged, since its thresholds depend on all its steps; it is suggested for fixing, and
+An item whose top score in the new data differs from that in \code{ref} (\code{"score range differs"})
+is not judged, since its thresholds depend on all its steps; it is suggested for fixing, and
 \code{\link[=kits_item]{kits_item()}} then keeps its old steps and estimates the new one.
 Details: \code{vignette("kits-advanced", package = "kits")}, sections 8.1 and 8.2.
 }

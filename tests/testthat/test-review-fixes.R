@@ -59,3 +59,25 @@ test_that("a wide data.frame with subj_id stops instead of calibrating it as an 
   expect_error(kits_item(d), "person column", class = "kits_error")
   expect_setequal(setdiff(RESP_PERSON_COLS, "visit_id"), KEEP_PERSON_COLS)
 })
+
+test_that("kits_norm_z() matches numeric and text groups", {
+  set.seed(1)
+  age <- runif(1200, 3, 24)
+  sex <- rep(1:2, 600)
+  D <- 20 + 15 * log(age) + rnorm(1200, 0, 3)
+  nb <- suppressWarnings(kits_norms(D, age, ages = 3:24, degrees = c(3, 2, 1, 1), by = tibble::tibble(sex = sex)))
+  z_text <- suppressMessages(kits_norm_z(50, age_m = 12, norm = nb, by = data.frame(sex = "1")))
+  z_num <- suppressMessages(kits_norm_z(50, age_m = 12, norm = nb, by = data.frame(sex = 1L)))
+  expect_equal(z_text, z_num)
+  expect_false(is.na(z_num))
+})
+
+test_that("update() of a norm made step by step says which function takes the setting", {
+  set.seed(1)
+  age <- runif(600, 3, 36)
+  D <- 20 + 15 * log(age) + rnorm(600, 0, 3)
+  nd <- kits_norm_data(D, age, ages = seq(3, 36, 3))
+  fit <- kits_norm_fit(nd, degrees = c(3, 2, 1, 1))
+  nt <- kits_norm_table(fit)
+  expect_error(update(nt, degrees = c(2, 1, 1, 1)), "kits_norm_fit", class = "kits_error_input")
+})

@@ -98,7 +98,9 @@ norm_z_by <- function(d, age_m, norm, groups) {
   need_cols(table, by, "norm")
   keys <- group_keys(table[by])$keys
   groups <- need_groups(groups[by])
-  id <- vctrs::vec_match(groups, vctrs::vec_cast(keys, groups))
+  # 比對時兩邊都當文字：常模的組是數字（sex = 1/2）、分數的是文字（或反過來）時也對得上
+  as_text <- \(d) as.data.frame(map(d, as.character))
+  id <- vctrs::vec_match(as_text(groups), as_text(keys))
   no_norm <- distinct(groups[is.na(id), , drop = FALSE])
   if (nrow(no_norm) > 0) {
     labels <- map_chr(seq_len(nrow(no_norm)), \(i) group_label(no_norm[i, , drop = FALSE]))

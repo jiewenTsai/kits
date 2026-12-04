@@ -107,7 +107,8 @@ kits_link_check <- function(link, item_from, item_to, X_from, X_to, persons = NU
 
   methods <- data.frame(method = "common items (the link)", intercept = link$intercept,
                         slope = link$slope,
-                        basis = sprintf("%d common steps of %d items, %d dropped (%s)", link$n, link$n_items,
+                        basis = sprintf("%d common steps of %d items, %d dropped (%s)", link$n,
+                                        if (is.null(link$n_items)) length(unique(link$points$item)) else link$n_items,
                                         length(link$dropped),
                                         screen_rule_text(link$settings)))
   methods <- bind_rows(methods, same_age$methods, conc$method) |>
