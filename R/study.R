@@ -53,7 +53,7 @@ STUDY_LOG_IDS <- c(
   "calibration_free", "calibration_fixed", "drift", "new_version", "capped", "flag", "stop", "error",
   "d_extended", "borrowed_bank", "bank_choice", "no_cml_kept", "category_kept", "category_left_out",
   "drift_not_judged", "excluded", "estimate_warning", "settings",
-  "link_internal", "link_d", "link_skipped"
+  "link_internal", "link_d", "link_skipped", "pass_step"
 )
 
 STUDY_WAVE_UNITS <- c("months", "years", "waves")
@@ -148,7 +148,8 @@ check_study_settings <- function(s) {
 #' @return A `kits` object: a list with `design`, `settings`, the tables (`rounds`, `sources`, `bank`,
 #'   `versions`, `link_info`, `link_from`, `link_points`, `waves`, `wave_summary`, `pass_steps`,
 #'   `log`) and `info`.
-#' @seealso [update.kits()] to add a round, links or settings; `as.data.frame(x, what = )` for the tables (`as.data.frame()` gives a data.frame).
+#' @seealso [update.kits()] to add a round, links, pass steps or settings; [predict.kits()] for the person
+#'   scores; `as.data.frame(x, what = )` for the tables and queries (a data.frame).
 #' @examples
 #' st <- kits()
 #' st
@@ -157,6 +158,12 @@ check_study_settings <- function(s) {
 #' st <- update(st, data = d)
 #' summary(st)
 #' head(as.data.frame(st))
+#'
+#' # Person scores, computed from the bank
+#' head(predict(st, d))
+#' # Tables: the plan, the item table, the raw-score table, the vertical summary
+#' as.data.frame(st, what = "plan", newdata = d)
+#' head(as.data.frame(st, what = "raw_table", newdata = d))
 #' @export
 kits <- function(reference = "M03", wave_unit = c("months", "years", "waves"), settings = NULL,
                       tables = NULL) {
@@ -400,7 +407,15 @@ print.summary.kits <- function(x, ...) {
 #' * `anchors`: an anchor table (`item_id`, `tau`, one key, e.g.
 #'   `gsed_anchors[gsed_anchors$key == "gsed2406", ]`) to make the internal links and the link to D,
 #'   or `FALSE` for the internal links only. Links already made are kept (frozen).
-#' * `steps`: the pass step of items (in development).
+#' * `steps`: the pass steps of items: a data.frame with `item_id` and `step`, or whole numbers
+#'   named by item, e.g. `c(lanc02 = 2)`. A score of at least `step` passes; items not listed keep
+#'   their step (1 by default), and `step = 1` sets an item back. Give the original item id; a new
+#'   version's id (e.g. `bodyaf15_r2`) counts as its original item, and every version uses the
+#'   setting. Each step must be a whole number >= 1 that every scale and version of the item has in
+#'   the bank (else an error of class `kits_error_items`, with `$items`); items not in the bank are
+#'   kept with a warning (class `kits_warning_data`). Pass steps change only the item table
+#'   (`as.data.frame(x, what = "items")`), not the calibration, links or scores. The change is
+#'   logged (id `"pass_step"`) in the last round.
 #' * `settings`: changes to the settings (see [kits()]).
 #'
 #' @param object A study from [kits()].
@@ -408,6 +423,23 @@ print.summary.kits <- function(x, ...) {
 #' @param ... Options of `data` (see above).
 #' @return The new study. Giving none or more than one of `data`, `anchors`, `steps`, `settings`
 #'   is an error of class `kits_error_update`, with `$given`.
+#' @seealso [predict.kits()] for the person scores; `as.data.frame(x, what = )` ([kits()]) for the
+#'   item table, the raw-score table, the vertical summary and the plan.
+#' @examples
+#' d <- as.data.frame(kitm03$responses)
+#' d1 <- d[d$domain == "lan" & d$wave_m %in% c(3, 6, 12), ]
+#' d2 <- d[d$domain == "lan" & d$wave_m %in% c(18, 24), ]
+#'
+#' # A round of data
+#' st <- update(kits(), data = d1, label = "R1")
+#'
+#' # Pass steps: a score of at least 2 passes lanc02
+#' st <- update(st, steps = c(lanc02 = 2))
+#' st$pass_steps
+#'
+#' # The next round: the bank of R1 stays fixed
+#' st <- update(st, data = d2, label = "R2")
+#' head(as.data.frame(st, what = "items", newdata = d2))
 #' @export
 update.kits <- function(object, data = NULL, anchors = NULL, steps = NULL, settings = NULL, ...) {
   given <- c(data = !is.null(data), anchors = !is.null(anchors), steps = !is.null(steps), settings = !is.null(settings))
@@ -443,9 +475,8 @@ study_set_settings <- function(x, settings) {
   x
 }
 
-# 第 4 階段：還沒做（第 2 階段 study_round() 在 study_round.R，第 3 階段 study_link_impl() 在 study_link.R）
+# 一輪：study_round()（study_round.R）；連結：study_link_impl()（study_link.R）；通過步：study_steps()（study_query.R）
 study_link <- function(x, anchors, ...) study_link_impl(x, anchors, ...)
-study_steps <- function(x, steps, ...) kits_abort("update(x, steps = ) is not ready yet (kits 1.0 in development).")
 
 # ---- 取表 --------------------------------------------------------------------------------------------------------
 
@@ -453,13 +484,53 @@ study_steps <- function(x, steps, ...) kits_abort("update(x, steps = ) is not re
 #' @param x A study from [kits()].
 #' @param row.names,optional Not used.
 #' @param what The table: `"bank"` (default), any table of the study (`"rounds"`, `"versions"`,
-#'   `"link_info"`, `"log"`, ...), `"scales"` (one row per scale) or `"links"` (one row per link).
+#'   `"link_info"`, `"pass_steps"`, `"log"`, ...), `"scales"` (one row per scale), `"links"` (one
+#'   row per link), or a query:
+#'   * `"plan"`: which bank each data scale and wave of `newdata` uses (`domain`, `cohort`,
+#'     `wave_m`, `bank_cohort`, `rule_cohort`, `borrowed`, `manual`, `detail`). Before a round it
+#'     shows what `update(x, data = newdata)` will do; with the data of an earlier round, the banks
+#'     that round used. Needs `newdata`.
+#'   * `"items"`: the item table, one row per item of each scale: `domain`, `cohort` (of the
+#'     bank), `item_id`, `step` (the pass step, from `pass_steps`), the threshold of that step on
+#'     the scale of the bank (`threshold`), of the reference cohort (`threshold_ref`) and on D
+#'     (`threshold_d`; `NA` where no link reaches), and `age50`, the age at which half the children
+#'     of `newdata` pass (months only). Without `newdata`: every item of the bank, no ages; with
+#'     it: the items that score `newdata`.
+#'   * `"raw_table"`: for each scale and wave of `newdata`, every raw score of the standard form
+#'     with `theta`, `se` (bank scale), `theta_ref`, `se_ref` (reference cohort), `score`,
+#'     `score_se`, `se_link`, `se_total` (D) and the counts `n`, `pct`, `cum_pct`, `wave_n`,
+#'     `form_pct`. Needs `newdata`.
+#'   * `"vertical"`: the medians, P25 and P75 of each cohort and wave by domain, in three stages
+#'     (`stage`: `"none"`, each cohort on its own scale; `"internal"`, on the reference cohort's
+#'     scale; `"external"`, on D). The points of `newdata` have `source = "this"` (`round` is the
+#'     round whose data `newdata` is, else `NA`); the points kept by earlier rounds
+#'     (`wave_summary`) have `source = "earlier"`. A stage some scale cannot reach has no rows.
+#'     Without `newdata`, every point comes from `wave_summary`.
+#' @param newdata Responses in long format, as in `update(x, data = )`, for the queries `"plan"`,
+#'   `"items"`, `"raw_table"` and `"vertical"`. They are scored again from the bank (see
+#'   [predict.kits()]); the study does not keep scores.
+#' @param bank Optional manual choice of banks for `newdata`, as in `update(x, data = , bank = )`.
 #' @param ... Not used.
 #' @export
-as.data.frame.kits <- function(x, row.names = NULL, optional = FALSE, what = "bank", ...) {
+as.data.frame.kits <- function(x, row.names = NULL, optional = FALSE, what = "bank", newdata = NULL, bank = NULL,
+                               ...) {
   no_extra_args(..., fun = "as.data.frame")
-  tables <- c(names(STUDY_TABLES), "scales", "links")
+  queries <- c("plan", "items", "raw_table", "vertical")
+  tables <- c(names(STUDY_TABLES), "scales", "links", queries)
   abort_if(!is.character(what) || length(what) != 1 || !what %in% tables,
            "`what` must be one of: ", paste(tables, collapse = ", "), ".")
-  switch(what, scales = study_scales(x), links = study_links(x), x[[what]])
+  abort_if(!what %in% queries && (!is.null(newdata) || !is.null(bank)),
+           "`newdata` and `bank` are for what = ", paste0("\"", queries, "\"", collapse = ", "), " only.")
+  abort_if(what %in% c("plan", "raw_table") && is.null(newdata),
+           sprintf("what = \"%s\" needs the responses: as.data.frame(x, what = \"%s\", newdata = d).", what, what))
+  if (what %in% queries) validate_study(x)
+  switch(what,
+    scales = study_scales(x),
+    links = study_links(x),
+    plan = study_query_plan_table(x, newdata, bank),
+    items = study_query_items(x, newdata, bank),
+    raw_table = study_query_raw(x, newdata, bank),
+    vertical = study_query_vertical(x, newdata, bank),
+    x[[what]]
+  )
 }

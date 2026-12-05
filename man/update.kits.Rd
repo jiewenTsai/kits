@@ -32,7 +32,35 @@ leave out).
 \item \code{anchors}: an anchor table (\code{item_id}, \code{tau}, one key, e.g.
 \code{gsed_anchors[gsed_anchors$key == "gsed2406", ]}) to make the internal links and the link to D,
 or \code{FALSE} for the internal links only. Links already made are kept (frozen).
-\item \code{steps}: the pass step of items (in development).
+\item \code{steps}: the pass steps of items: a data.frame with \code{item_id} and \code{step}, or whole numbers
+named by item, e.g. \code{c(lanc02 = 2)}. A score of at least \code{step} passes; items not listed keep
+their step (1 by default), and \code{step = 1} sets an item back. Give the original item id; a new
+version's id (e.g. \code{bodyaf15_r2}) counts as its original item, and every version uses the
+setting. Each step must be a whole number >= 1 that every scale and version of the item has in
+the bank (else an error of class \code{kits_error_items}, with \verb{$items}); items not in the bank are
+kept with a warning (class \code{kits_warning_data}). Pass steps change only the item table
+(\code{as.data.frame(x, what = "items")}), not the calibration, links or scores. The change is
+logged (id \code{"pass_step"}) in the last round.
 \item \code{settings}: changes to the settings (see \code{\link[=kits]{kits()}}).
 }
+}
+\examples{
+d <- as.data.frame(kitm03$responses)
+d1 <- d[d$domain == "lan" & d$wave_m \%in\% c(3, 6, 12), ]
+d2 <- d[d$domain == "lan" & d$wave_m \%in\% c(18, 24), ]
+
+# A round of data
+st <- update(kits(), data = d1, label = "R1")
+
+# Pass steps: a score of at least 2 passes lanc02
+st <- update(st, steps = c(lanc02 = 2))
+st$pass_steps
+
+# The next round: the bank of R1 stays fixed
+st <- update(st, data = d2, label = "R2")
+head(as.data.frame(st, what = "items", newdata = d2))
+}
+\seealso{
+\code{\link[=predict.kits]{predict.kits()}} for the person scores; \code{as.data.frame(x, what = )} (\code{\link[=kits]{kits()}}) for the
+item table, the raw-score table, the vertical summary and the plan.
 }

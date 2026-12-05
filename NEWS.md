@@ -22,6 +22,10 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 * 16 exports: the 15 functions of the spec and the container `kits()`.
 * The help topics of the result methods are `as.data.frame.kits_results` and `summary.kits_results`; `?kits` documents the container and its methods.
 
+* `update(x, steps = )` sets pass steps (log id `pass_step`).
+* `predict(x, newdata)` on a `kits` study gives person scores from the bank, converted to D (or to the reference cohort; `to =`).
+* `as.data.frame(x, what = "plan" | "items" | "raw_table" | "vertical", newdata = )` replace `kits_item_table()`, `kits_subj_table()` and `kits_vertical()` for studies. The four rounds match kitsUI number for number.
+
 # kits 0.35.0
 
 The last version of the second generation. It only adds: every result and number of 0.34.1 stays the same,
