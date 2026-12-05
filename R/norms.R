@@ -18,7 +18,7 @@ NORM_PCT <- c(3, 5, 10, 15, 25, 50, 75, 85, 90, 95, 97)
 #'
 #' Details: `jw.tutor::tutor("norms")` and tutorial_algorithms/04_norms.html.
 #'
-#' @param d Scores (for example the D score), or a [kits_subj()] result (its `theta` and `age_m`
+#' @param x Scores (for example the D score), or a [kits_subj()] result (its `theta` and `age_m`
 #'   are used; its scale must match the norm's, else `kits_error_scale`).
 #' @param age_m Age in months (not with a kits_subj).
 #' @param norm The result of [kits_norms()].
@@ -43,25 +43,28 @@ NORM_PCT <- c(3, 5, 10, 15, 25, 50, 75, 85, 90, 95, 97)
 #' kits_norm_z(c(40, 50, 66), age_m = c(6, 9, 12), norm = norm) |>
 #'   replace(raw == max_raw, NA)
 #' @export
-kits_norm_z <- function(d, ...) UseMethod("kits_norm_z")
-
-#' @rdname kits_norm_z
-#' @export
-kits_norm_z.default <- function(d, age_m, norm, by = NULL, ...) {
-  no_extra_args(..., fun = "kits_norm_z")
-  if (is.null(attr(norm, "by")) && is.null(by)) {
-    return(norm_z(d, age_m, norm))
-  }
-  abort_if(is.null(by), "The norm is by group (", paste(attr(norm, "by"), collapse = ", "),
-           "): give the group of each ", "score in `by`, e.g. by = data.frame(sex = sex).")
-  norm_z_by(d, age_m, norm, by_frame(by, length(d)))
+kits_norm_z <- function(x, ...) {
+  if ("d" %in% ...names()) return(renamed_call(sys.call(), parent.frame(), "d", "x"))
+  UseMethod("kits_norm_z")
 }
 
 #' @rdname kits_norm_z
 #' @export
-kits_norm_z.kits_subj <- function(d, norm, ...) {
+kits_norm_z.default <- function(x, age_m, norm, by = NULL, ...) {
+  no_extra_args(..., fun = "kits_norm_z")
+  if (is.null(attr(norm, "by")) && is.null(by)) {
+    return(norm_z(x, age_m, norm))
+  }
+  abort_if(is.null(by), "The norm is by group (", paste(attr(norm, "by"), collapse = ", "),
+           "): give the group of each ", "score in `by`, e.g. by = data.frame(sex = sex).")
+  norm_z_by(x, age_m, norm, by_frame(by, length(x)))
+}
+
+#' @rdname kits_norm_z
+#' @export
+kits_norm_z.kits_subj <- function(x, norm, ...) {
   subj_extra_args(..., fun = "kits_norm_z", form = "kits_norm_z(s, norm)")
-  s <- d
+  s <- x
   if (missing(norm)) {
     kits_abort("Give the norm: kits_norm_z(s, norm).", class = "kits_error_input")
   }
@@ -128,8 +131,8 @@ check_norm_scale <- function(s, norm) {
 
 # 分數 d 和月齡 age_m：數字，一樣長（kits_norm_z()、kits_norms()、kits_norm_data() 用）
 need_d_age <- function(d, age_m) {
-  abort_if(length(d) != length(age_m), "`d` and `age_m` must have the same length.")
-  abort_if(!is.numeric(d) || !is.numeric(age_m), "`d` and `age_m` must be numbers.")
+  abort_if(length(d) != length(age_m), "`x` and `age_m` must have the same length.")
+  abort_if(!is.numeric(d) || !is.numeric(age_m), "`x` and `age_m` must be numbers.")
 }
 
 # kits_subj 的方法多給的參數：age_m 來自 kits_subj（說清楚），其他照 no_extra_args()

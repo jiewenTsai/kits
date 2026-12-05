@@ -111,7 +111,7 @@ diag_number <- function(v) ifelse(is.na(v), "", formatC(signif(v, 3), format = "
 #' 4. Item pattern n: about 400 person-waves per form (p. 304; the check of [kits_item()]).
 #' 5. Common-item share: at least 20% of the items, a content miniature ([kits_linking()]).
 #' 6. Consistency with the other cohort at the same age (p. 333; [kits_vertical()]).
-#' 7. md5 provenance: compare the fingerprints of [kits_info()] (p. 333).
+#' 7. md5 provenance: compare the fingerprints of [kits_provenance()] (p. 333).
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}

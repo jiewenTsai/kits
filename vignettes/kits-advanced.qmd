@@ -869,7 +869,7 @@ item_tab80 |>
 4. 作答組合的人數：Rasch 模型每個作答組合約 400 人次（p. 304）；`kits_item()` 的診斷 `smallest main item pattern`。
 5. 共同題的比例：至少 20%，內容是整份測驗的縮影（pp. 239、288）；連結的診斷 `common items / items`、`domain balance of kept points`。
 6. 和另一個世代同年齡的結果一致（p. 333）：`kits_vertical()` 的世代比較（`z`、`z_link`、`sd_ratio`）。
-7. md5 來源：確認用的是對的資料和對的換算（p. 333）：`kits_info()`。
+7. md5 來源：確認用的是對的資料和對的換算（p. 333）：`kits_provenance()`。
 
 `?kits_check` 也有這張表。
 新的檢查都在 `kits_check()` 裡：

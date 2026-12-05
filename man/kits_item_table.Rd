@@ -6,14 +6,15 @@
 \title{Item table: each item with its D, ages, DIF and stem, for the report plots}
 \usage{
 kits_item_table(
-  thr,
+  item,
   norms = NULL,
   data = NULL,
   dif = NULL,
   stems = NULL,
   rp = 0.5,
   dif_cut = 0.3,
-  step = 1
+  step = 1,
+  thr
 )
 
 \method{plot}{kits_item_table}(
@@ -27,7 +28,7 @@ kits_item_table(
 )
 }
 \arguments{
-\item{thr}{The thresholds, on the scale of the norm: a \code{\link[=kits_item]{kits_item()}} converted with
+\item{item}{The thresholds, on the scale of the norm: a \code{\link[=kits_item]{kits_item()}} converted with
 \code{\link[=kits_convert]{kits_convert()}}, or its thresholds table (\code{coef()}, \code{item_id}, \code{item_score}, \code{thr}, optionally
 \code{domain} and \code{column}), or a list of them (stacked in order).}
 
@@ -45,7 +46,7 @@ pass (NA when the pass rate of the waves does not cross \code{rp}).}
 \item{stems}{Optional: the item stems, a data.frame with \code{item_id} and \code{stem}, or a character
 vector named by item.}
 
-\item{rp}{The response probability of \code{thr} and of the ages (default 0.5). A \code{\link[=kits_item]{kits_item()}} gives
+\item{rp}{The response probability of \code{item} and of the ages (default 0.5). A \code{\link[=kits_item]{kits_item()}} gives
 its thresholds at this RP (\code{coef(item, rp = rp)}); a table must hold thresholds at this RP (its
 \code{attr(, "rp")}, RP50 when not recorded), otherwise the function stops.}
 
@@ -57,6 +58,8 @@ result, whose \code{DIF} column is already decided.}
 step. One whole number for every item (default 1, the milestone step), or a vector named by
 item (items not named use 1), e.g. \code{c(cogD01 = 3)} for a reversed 0-4 item whose pass is 3 or
 more. Items whose steps differ are not the same kind of milestone; the \code{step} column says which.}
+
+\item{thr}{The old name of \code{item} (before kits 0.34.0); it still works, with a warning, until kits 1.0.}
 
 \item{x}{A \code{kits_item_table}.}
 

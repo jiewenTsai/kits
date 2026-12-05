@@ -6,14 +6,14 @@
 \alias{kits_norm_z.kits_subj}
 \title{Same-age z-score}
 \usage{
-kits_norm_z(d, ...)
+kits_norm_z(x, ...)
 
-\method{kits_norm_z}{default}(d, age_m, norm, by = NULL, ...)
+\method{kits_norm_z}{default}(x, age_m, norm, by = NULL, ...)
 
-\method{kits_norm_z}{kits_subj}(d, norm, ...)
+\method{kits_norm_z}{kits_subj}(x, norm, ...)
 }
 \arguments{
-\item{d}{Scores (for example the D score), or a \code{\link[=kits_subj]{kits_subj()}} result (its \code{theta} and \code{age_m}
+\item{x}{Scores (for example the D score), or a \code{\link[=kits_subj]{kits_subj()}} result (its \code{theta} and \code{age_m}
 are used; its scale must match the norm's, else \code{kits_error_scale}).}
 
 \item{...}{Not used: an argument the function does not have stops with an error (class

@@ -76,7 +76,7 @@ usable_run <- function(ok, best) {
 #'   `bias`, `sd`, `rmse`; on the scale in `attr(, "scale")`.
 #'   `attr(, "ranges")`: one row per form, `form`, `n_items`, `max_raw`, `from`, `to` (the usable range; NA when no
 #'   point of the grid reaches the criterion), `min_rmse` and `at` (where it is smallest).
-#'   `attr(, "criterion")`, diagnostics and [kits_info()] too. `plot()` draws the RMSE curves.
+#'   `attr(, "criterion")`, diagnostics and [kits_provenance()] too. `plot()` draws the RMSE curves.
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}

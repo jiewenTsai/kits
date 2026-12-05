@@ -56,7 +56,7 @@ A short checklist, after Kolen and Brennan (2014; Table 8.8, p. 336, and p. 333)
 \item Item pattern n: about 400 person-waves per form (p. 304; the check of \code{\link[=kits_item]{kits_item()}}).
 \item Common-item share: at least 20\% of the items, a content miniature (\code{\link[=kits_linking]{kits_linking()}}).
 \item Consistency with the other cohort at the same age (p. 333; \code{\link[=kits_vertical]{kits_vertical()}}).
-\item md5 provenance: compare the fingerprints of \code{\link[=kits_info]{kits_info()}} (p. 333).
+\item md5 provenance: compare the fingerprints of \code{\link[=kits_provenance]{kits_provenance()}} (p. 333).
 }
 }
 

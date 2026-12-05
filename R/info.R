@@ -218,21 +218,31 @@ info_of <- function(x) {
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 #' X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
 #' item <- kits_item(X, scale = "demo")
-#' kits_info(item)
+#' kits_provenance(item)
 #' identical(kits_item(X, scale = "demo"), item)
 #'
 #' # Person information given to kits_subj() is fingerprinted too
 #' persons <- tibble(visit_id = rownames(X), wave_m = 12)
 #' s <- kits_subj(X, item, persons = persons)
-#' kits_info(s)
+#' kits_provenance(s)
 #' @export
-kits_info <- function(x) {
+kits_provenance <- function(x) {
   info <- info_of(x)
   abort_if(is.null(info), "`x` has no record of how it was made (no `info`). Give a result of a kits function.")
   info
 }
 
-#' @rdname kits_info
+#' @rdname kits_provenance
+#' @description `kits_info()` is the old name of `kits_provenance()` (before 0.34.0). It still works, with
+#'   a warning, and will be removed in kits 1.0.
+#' @export
+kits_info <- function(x) {
+  kits_warn("kits_info() is now kits_provenance(). The old name will stop working in kits 1.0.",
+            class = "kits_warning_deprecated")
+  kits_provenance(x)
+}
+
+#' @rdname kits_provenance
 #' @param ... Not used.
 #' @export
 print.kits_info <- function(x, ...) {

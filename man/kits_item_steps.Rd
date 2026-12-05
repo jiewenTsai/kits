@@ -43,7 +43,7 @@ kits_thresholds(fit)
 (\code{n_br}));
 \code{fixed} (the fixed parameters of the items in the counts, or \code{NULL}) and \code{left_out} (the fixed
 parameters of the fixed items left out, or \code{NULL});
-\code{n_persons} (the number of person-waves) and \code{info} (see \code{\link[=kits_info]{kits_info()}}).
+\code{n_persons} (the number of person-waves) and \code{info} (see \code{\link[=kits_provenance]{kits_provenance()}}).
 \item \code{kits_cml()}: a \code{kits_fit}, with \code{coef} (\code{item_id}, \code{item_score}, \code{beta}, \code{beta_se}), \code{est}
 (\code{beta}, \code{vcov}, \code{nll}), \code{inputs} (\code{design}, \code{n_persons}, \code{left_out})
 and \code{optim} (the convergence record).

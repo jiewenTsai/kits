@@ -5,14 +5,12 @@
 \alias{plot.kits_norm_screen}
 \title{Screening waves before fitting norms: waves with scores piled at the floor}
 \usage{
-kits_norm_screen(d, wave_m, cohort = NULL, cut = 20, ...)
+kits_norm_screen(x, wave_m, cohort = NULL, cut = 20, ...)
 
 \method{plot}{kits_norm_screen}(x, ...)
 }
 \arguments{
-\item{d}{The score of each person-wave (for example the D score), or a \code{\link[=kits_subj]{kits_subj()}} result
-(its \code{theta}, \code{wave_m} and \code{cohort} are used; the scale is not checked here: \code{\link[=kits_norms]{kits_norms()}}
-says when it is not \code{"D"}).}
+\item{x}{A \code{kits_norm_screen}.}
 
 \item{wave_m}{The wave (months) of each person-wave (with a kits_subj: taken from its column).}
 
@@ -24,16 +22,14 @@ norms; the percentage is first rounded to 1 decimal (as printed in \code{floor_p
 
 \item{...}{Not used: an argument the function does not have stops with an error (class
 \code{kits_error_input}).}
-
-\item{x}{A \code{kits_norm_screen}.}
 }
 \value{
 A \code{kits_norm_screen}: a list that prints briefly. Its elements:
 \itemize{
 \item \code{waves}: one row per (cohort x) wave: \code{cohort} (when given), \code{wave_m}, \code{n}, \code{floor_pct} (the
 percentage at the lowest score), \code{normed} (\code{FALSE} means left out of the norms).
-\item \code{normed}: one \code{TRUE}/\code{FALSE} per person-wave, in input order (NA in \code{d} is \code{FALSE}).
-\item \code{cut}, \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info} (see \code{\link[=kits_info]{kits_info()}}).
+\item \code{normed}: one \code{TRUE}/\code{FALSE} per person-wave, in input order (NA in \code{x} is \code{FALSE}).
+\item \code{cut}, \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info} (see \code{\link[=kits_provenance]{kits_provenance()}}).
 }
 }
 \description{

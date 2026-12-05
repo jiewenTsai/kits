@@ -69,8 +69,8 @@ test_that("常模的三步（data -> fit -> table）和 kits_norms() 相同；ki
   expect_identical(no_info(steps), no_info(norm))
   expect_identical(attr(steps, "kits_args"), attr(norm, "kits_args"))
   expect_identical(attr(steps, "diagnostics"), attr(norm, "diagnostics"))
-  expect_identical(kits_info(steps)$data, kits_info(norm)$data)
-  expect_equal(kits_info(norm)$call,
+  expect_identical(kits_provenance(steps)$data, kits_provenance(norm)$data)
+  expect_equal(kits_provenance(norm)$call,
                "kits_norms(D, age, ages = 6:30, degrees = c(3, 2, 1, 1), pad = 0)")
   expect_s3_class(norm_data, "kits_norm_data")
   expect_equal(names(norm_data), c("d", "age_m"))
@@ -90,7 +90,7 @@ test_that("B5 kits_norms(s, ages) 和 kits_norm_z(s, norm)：S3 派送；s 給�
   expect_error(kits_norms(s_old, ages = 30:40, age_m = s_old$age_m), "age_m", class = "kits_error_input")
   # ages：kits_norm_ages()
   auto <- suppressMessages(suppressWarnings(kits_norms(s_old, degrees = c(1, 1, 1, 1))))
-  expect_identical(kits_info(auto)$settings$ages_from, "kits_norm_ages()")
+  expect_identical(kits_provenance(auto)$settings$ages_from, "kits_norm_ages()")
   z1 <- kits_norm_z(s_old, n1)
   expect_identical(z1$z, kits_norm_z(s_old$theta, s_old$age_m, n1))
   expect_identical(z1$pct, 100 * pnorm(z1$z))
@@ -109,12 +109,12 @@ test_that("B5 dataSrc -> data（0.23.0 拿掉舊的名字）：舊的名字停�
 })
 
 test_that("B5 D -> d（0.23.0 拿掉舊的名字）：收 D 時停下來", {
-  norm <- suppressWarnings(kits_norms(d = D, age_m = age, ages = 6:30, degrees = c(2, 1, 1, 1)))
+  norm <- suppressWarnings(kits_norms(x = D, age_m = age, ages = 6:30, degrees = c(2, 1, 1, 1)))
   wave <- round(age / 6) * 6
   expect_error(kits_norm_z(D = D[1:5], age_m = age[1:5], norm = norm), "D",
                class = "kits_error_input")
-  expect_error(kits_norm_screen(d = D, wave_m = wave, D = D), "D", class = "kits_error_input")
-  expect_error(kits_norm_data(d = D, age_m = age, ages = 6:30, D = D), "D",
+  expect_error(kits_norm_screen(x = D, wave_m = wave, D = D), "D", class = "kits_error_input")
+  expect_error(kits_norm_data(x = D, age_m = age, ages = 6:30, D = D), "D",
                class = "kits_error_input")
   expect_error(plot(norm, D = D, age_m = age), "does not have", class = "kits_error_input")
   expect_error(kits_norms(D, age, ages = 6:30, de = 2), "multiple")   # R's own error, as in 0.17.0
@@ -152,10 +152,10 @@ test_that("as.data.frame()：drift、link_check、info、item、kits、norm_scre
   expect_equal(nrow(dd), 1)
   expect_equal(dd$intercept, drift$intercept)
   expect_equal(dd$n_fix, sum(drift$items$suggest_fix))
-  info <- as.data.frame(kits_info(item_y))
+  info <- as.data.frame(kits_provenance(item_y))
   expect_equal(info$call, "kits_item(young, scale = \"young\")")
-  expect_equal(info$data_md5, kits_info(item_y)$data$scores_md5)
-  expect_equal(nrow(dplyr::bind_rows(info, as.data.frame(kits_info(item_o)))), 2)
+  expect_equal(info$data_md5, kits_provenance(item_y)$data$scores_md5)
+  expect_equal(nrow(dplyr::bind_rows(info, as.data.frame(kits_provenance(item_o)))), 2)
   di <- as.data.frame(item_y)
   expect_equal(di$n_persons, item_y$n_persons)
   expect_equal(di$neg_loglik, item_y$fit$est$nll)

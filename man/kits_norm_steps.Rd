@@ -9,7 +9,7 @@
 \alias{kits_norm_table}
 \title{A norm step by step: data, fit, table}
 \usage{
-kits_norm_data(d, age_m, ages, pad = 1, age_x = sqrt, ...)
+kits_norm_data(x, age_m, ages, pad = 1, age_x = sqrt, ...)
 
 \method{print}{kits_norm_data}(x, digits = 2, n = NULL, ...)
 
@@ -24,8 +24,7 @@ kits_norm_fit(
 kits_norm_table(fit, pct = NORM_PCT, delta_max = 3)
 }
 \arguments{
-\item{d}{The score of each person-wave (for example the D score). For a \code{\link[=kits_subj]{kits_subj()}} result \code{s},
-give \code{s$theta} and \code{s$age_m}.}
+\item{x}{A \code{kits_norm_data} or a \code{kits_norm_fit}.}
 
 \item{age_m}{Age in months of each person-wave.}
 
@@ -37,8 +36,6 @@ give \code{s$theta} and \code{s$age_m}.}
 
 \item{...}{In \code{kits_norm_data()}: not used (an argument the function does not have stops with an
 error, class \code{kits_error_input}). In \code{print()}: not used.}
-
-\item{x}{A \code{kits_norm_data} or a \code{kits_norm_fit}.}
 
 \item{digits}{Decimals to print (only the printout is rounded).}
 

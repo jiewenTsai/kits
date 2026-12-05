@@ -59,7 +59,7 @@ A \code{kits_link}: a list that prints briefly (\code{\link[=print.kits_link]{pr
 \code{flagged}, \code{dropped} (and \code{se_from}, \code{se_to}, \code{step}, \code{domain} when they apply).
 \item \code{settings}: \code{cut}, \code{n_boot}, \code{seed}, \code{spread}, \code{unit}, \code{kind}, \code{step} (and \code{key}).
 \item \code{from_scale}, \code{to_scale}: the scales the line converts from and to (NA when not given).
-\item \code{diagnostics}: the checks of the link (see \code{\link[=kits_check]{kits_check()}}); \code{info}: see \code{\link[=kits_info]{kits_info()}}.
+\item \code{diagnostics}: the checks of the link (see \code{\link[=kits_check]{kits_check()}}); \code{info}: see \code{\link[=kits_provenance]{kits_provenance()}}.
 \item \code{n_items} and, between two calibrations, \code{items_total}.
 \item \code{domains} (with domains): \code{domain}, \code{n}, \code{intercept}, and the shared \code{slope}.
 }

@@ -48,7 +48,7 @@
 #'   * `itemfit`: the conditional item fit on the calibration data, as [kits_itemfit()] (NULL when
 #'   it cannot be computed).
 #'   * `diagnostics`: the checks of the calibration (see [kits_check()]).
-#'   * `info`: the call, settings and data fingerprint (see [kits_info()]).
+#'   * `info`: the call, settings and data fingerprint (see [kits_provenance()]).
 #' @examples
 #' library(dplyr)
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)

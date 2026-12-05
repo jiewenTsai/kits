@@ -33,7 +33,7 @@
 #'   (`n_br`));
 #'   `fixed` (the fixed parameters of the items in the counts, or `NULL`) and `left_out` (the fixed
 #'   parameters of the fixed items left out, or `NULL`);
-#'   `n_persons` (the number of person-waves) and `info` (see [kits_info()]).
+#'   `n_persons` (the number of person-waves) and `info` (see [kits_provenance()]).
 #' * `kits_cml()`: a `kits_fit`, with `coef` (`item_id`, `item_score`, `beta`, `beta_se`), `est`
 #'   (`beta`, `vcov`, `nll`), `inputs` (`design`, `n_persons`, `left_out`)
 #'   and `optim` (the convergence record).

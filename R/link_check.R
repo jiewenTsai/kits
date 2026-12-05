@@ -34,7 +34,7 @@ screening_shift <- function(link, theta) {
 #' @param link The link to check: a [kits_linking()] between two calibrations (not to anchors, not with domains).
 #' @param item_from,item_to The two separate calibrations ([kits_item()]) that the link joins,
 #'   on the scales `link$from_scale` and `link$to_scale`.
-#' @param X_from,X_to The responses of each calibration (a matrix or data.frame, as for [kits_item()]).
+#' @param data_from,data_to The responses of each calibration (a matrix or data.frame, as for [kits_item()]).
 #'   The person ids of the two may overlap; they are kept apart in the concurrent calibration.
 #' @param persons Optional person information with `visit_id` and `wave_m` for both cohorts (ids
 #'   must not repeat). Without it, or without shared waves, the same-age check is skipped.
@@ -42,6 +42,8 @@ screening_shift <- function(link, theta) {
 #'   `wave_m`), for when the person ids overlap. Give either `persons` or both of these.
 #' @param theta Values on the `from` scale at which to compare the lines. By default the median theta of each wave of
 #'   `from` (or the quartiles without `persons`).
+#' @param X_from,X_to The old names of `data_from` and `data_to` (before kits 0.34.0); they still work, with
+#'   a warning, until kits 1.0.
 #' @param tol Tolerance for the difference when the link has no bootstrap draws (units of the target scale; default 0.2).
 #' @return A `kits_link_check`: a list with
 #'   * `methods`: one row per method: `method`, `intercept`, `slope`, `basis` (what it rests on).
@@ -50,7 +52,7 @@ screening_shift <- function(link, theta) {
 #'   * `waves`: one row per shared wave (NULL when none): `n`, latent `mean`, `sd` and their SEs of
 #'     each cohort (`_from`, `_to`), and `converged`.
 #'   * `concurrent`: the concurrent [kits_item()]; `lines`: the lines of the separate calibrations on its scale.
-#'   * `from_scale`, `to_scale`, `settings` (`tol`), `diagnostics` (see [kits_check()]) and `info` (see [kits_info()]).
+#'   * `from_scale`, `to_scale`, `settings` (`tol`), `diagnostics` (see [kits_check()]) and `info` (see [kits_provenance()]).
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}
@@ -73,8 +75,10 @@ screening_shift <- function(link, theta) {
 #' chk <- kits_link_check(link, item_old, item_young, old, young, persons = persons)
 #' chk
 #' @export
-kits_link_check <- function(link, item_from, item_to, X_from, X_to, persons = NULL, theta = NULL, tol = 0.2,
-                            persons_from = NULL, persons_to = NULL) {
+kits_link_check <- function(link, item_from, item_to, data_from, data_to, persons = NULL, theta = NULL, tol = 0.2,
+                            persons_from = NULL, persons_to = NULL, X_from, X_to) {
+  if (!missing(X_from)) return(renamed_call(sys.call(), parent.frame(), "X_from", "data_from"))
+  if (!missing(X_to)) return(renamed_call(sys.call(), parent.frame(), "X_to", "data_to"))
   call <- call_text(sys.call())
   abort_if(!inherits(link, "kits_link") || identical(link$settings$kind, "anchors") || !is.null(link$domains),
            "`link` must be a kits_linking() between two calibrations (not to anchors, not with domains).")
@@ -85,8 +89,8 @@ kits_link_check <- function(link, item_from, item_to, X_from, X_to, persons = NU
                    scale_label(link$to_scale), scale_label(scale_of(item_from)), scale_label(scale_of(item_to))),
            class = "kits_error_scale")
   need_number(tol, "tol", "one positive number (units of the target scale)", above = 0)
-  resp_from <- resp_long(X_from, "X_from", gaps = FALSE)
-  resp_to <- resp_long(X_to, "X_to", gaps = FALSE)
+  resp_from <- resp_long(data_from, "data_from", gaps = FALSE)
+  resp_to <- resp_long(data_to, "data_to", gaps = FALSE)
   cohorts <- cohort_persons(persons, persons_from, persons_to)
 
   # 同齡的兩群孩子：各自在自己的校準上，估這一波的能力分佈（常態），配平均和 SD

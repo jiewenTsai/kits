@@ -24,7 +24,7 @@
 #' * [kits_link_check()], one row per method: `from`, `to`, `method`, `intercept`, `slope`, `basis`,
 #'   `max_abs_diff`
 #'   (the largest |diff| over `theta`), `max_abs_z`, `max_abs_z_both` (NA without bootstrap draws), `checks`.
-#' * [kits_info()] (the provenance of any result), one row: `call`, `version`, `settings` (as text,
+#' * [kits_provenance()] (the provenance of any result), one row: `call`, `version`, `settings` (as text,
 #'   `"name = value; ..."`), `n_rows`, `data_md5` (of the responses, or of the values), `persons_md5`, `input`
 #'   (the name of the data object, when it was a data.frame or a kits_subj).
 #' * [kits_item()], one row: `scale`, `n_persons`, `n_items`, `n_steps`, `n_patterns`, `n_fixed`
@@ -62,7 +62,7 @@
 #' list(item_young, item_old) |>
 #'   map(as.data.frame) |>
 #'   list_rbind()
-#' kits_info(item_young) |>
+#' kits_provenance(item_young) |>
 #'   as.data.frame()
 #' @name as.data.frame.kits
 NULL

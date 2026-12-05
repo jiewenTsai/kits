@@ -11,7 +11,7 @@
 #'
 #' Details: `vignette("kits-advanced", package = "kits")`, sections 7.3 to 7.5 and 10.9.
 #'
-#' @param thr The thresholds, on the scale of the norm: a [kits_item()] converted with
+#' @param item The thresholds, on the scale of the norm: a [kits_item()] converted with
 #'   [kits_convert()], or its thresholds table (`coef()`, `item_id`, `item_score`, `thr`, optionally
 #'   `domain` and `column`), or a list of them (stacked in order).
 #' @param norms Optional: the norm, a [kits_norms()] result for one domain, or by domain
@@ -24,12 +24,13 @@
 #' @param dif Optional: a [kits_dif_combine()] or a [kits_dif()] result.
 #' @param stems Optional: the item stems, a data.frame with `item_id` and `stem`, or a character
 #'   vector named by item.
-#' @param rp The response probability of `thr` and of the ages (default 0.5). A [kits_item()] gives
+#' @param rp The response probability of `item` and of the ages (default 0.5). A [kits_item()] gives
 #'   its thresholds at this RP (`coef(item, rp = rp)`); a table must hold thresholds at this RP (its
 #'   `attr(, "rp")`, RP50 when not recorded), otherwise the function stops.
 #' @param dif_cut With one [kits_dif()] as `dif`: the size of DIF (logits) beyond which an item
 #'   favors a group (default 0.3, as in [kits_dif_combine()]). Not used for a [kits_dif_combine()]
 #'   result, whose `DIF` column is already decided.
+#' @param thr The old name of `item` (before kits 0.34.0); it still works, with a warning, until kits 1.0.
 #' @param step The pass step: a score of at least `step` passes, and `D` is the threshold of that
 #'   step. One whole number for every item (default 1, the milestone step), or a vector named by
 #'   item (items not named use 1), e.g. `c(cogD01 = 3)` for a reversed 0-4 item whose pass is 3 or
@@ -97,12 +98,13 @@
 #' p <- plot(item_tab, type = "ladder", ages = c(6, 12, 18))
 #' if (interactive()) p
 #' @export
-kits_item_table <- function(thr, norms = NULL, data = NULL, dif = NULL, stems = NULL, rp = 0.5,
-                            dif_cut = 0.3, step = 1) {
+kits_item_table <- function(item, norms = NULL, data = NULL, dif = NULL, stems = NULL, rp = 0.5,
+                            dif_cut = 0.3, step = 1, thr) {
+  if (!missing(thr)) return(renamed_call(sys.call(), parent.frame(), "thr", "item"))
   need_rp(rp)
   need_pass_step(step)
   norm <- table_norm(norms)
-  steps <- item_steps(thr, norm, rp, step)
+  steps <- item_steps(item, norm, rp, step)
   ages <- table_ages(data, rp, step)
   items <- steps |>
     left_join(ages, by = "item_id") |>
@@ -115,7 +117,7 @@ kits_item_table <- function(thr, norms = NULL, data = NULL, dif = NULL, stems = 
   if (rp != 0.5) attr(out, "rp") <- rp
   attr(out, "dif_labels") <- table_dif_labels(dif)   # 兩個方向的標籤（plot() 的顏色照方向）
   attr(out, "norm") <- norm
-  first <- if (is.data.frame(thr) || inherits(thr, "kits_item")) thr else thr[[1]]
+  first <- if (is.data.frame(item) || inherits(item, "kits_item")) item else item[[1]]
   attr(out, "scale") <- scale_of(if (is.null(norms)) first else norms)
   attr(out, "diagnostics") <- attr(ages, "diagnostics")
   out

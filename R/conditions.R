@@ -41,3 +41,14 @@ no_extra_args <- function(..., fun) {
              class = "kits_error_input")
 }
 
+
+# 改了名的參數（0.34.0）：舊名照用，但警告；kits 1.0 拿掉。在函數最前面寫
+# if (!missing(d)) return(renamed_call(sys.call(), parent.frame(), "d", "x"))
+# 把呼叫裡的舊名換成新名，在原來的環境裡再呼叫一次，所以後面沒寫名字的參數照原本的位置對上
+renamed_call <- function(call, env, old, new) {
+  fun <- sub("^.*::", "", paste(deparse(call[[1]]), collapse = ""))
+  kits_warn(sprintf("The argument `%s` of %s() is now called `%s`. The old name will stop working in kits 1.0.",
+                    old, fun, new), class = "kits_warning_deprecated")
+  names(call)[names(call) == old] <- new
+  eval(call, env)
+}

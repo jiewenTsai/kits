@@ -1,3 +1,27 @@
+# kits 0.34.0
+
+Names fixed before 1.0. Same numbers: the results are identical to 0.33.0. The old names still
+work, with a warning (class `kits_warning_deprecated`), and will stop working in kits 1.0.
+
+* `kits_info()` is now `kits_provenance()`: the old name was too close to `kits_information()`
+  (test information). The result is the same `kits_info` object.
+* First arguments with one-letter or unclear names are renamed:
+  * `kits_norms()`, `kits_norm_z()`, `kits_norm_data()`, `kits_norm_screen()`: `d` is now `x` (the
+    scores, or a `kits_subj()`).
+  * `kits_vertical()`: `s` is now `x`.
+  * `kits_item_table()`: `thr` is now `item` (a `kits_item()` converted to the norm's scale, its
+    thresholds table, or a list of them).
+  * `kits_link_check()`: `X_from`, `X_to` are now `data_from`, `data_to`, as `data` in
+    `kits_item()`.
+  Calls that give these arguments by position do not change. An old name given by name is
+  renamed and the call is run again, so the arguments after it keep their places.
+* `kits_dif_combine()` takes two or more `kits_dif()` results (`...`) instead of exactly two
+  (`d1`, `d2`). Named arguments give the cohort names (`kits_dif_combine(M03 = d1, M36 = d2,
+  M60 = d3)`). With two cohorts the result is identical to 0.33.0 (checked on 300 random pairs,
+  with missing values). With more, the same rule: an item in one cohort takes that cohort's
+  direction; all `"none"` is `"none"`; opposite signs with one side beyond `cut` is
+  `"inconsistent"`; otherwise the direction beyond `cut`.
+
 # kits 0.33.0
 
 `kits_dif()` can anchor the item DIF on one item. The default is unchanged.

@@ -14,7 +14,7 @@
 #' * `vcov()`: the covariance matrix of the step parameters `beta` of a [kits_item()] (rows and
 #'   columns `item:score`; 0 for fixed steps).
 #' * `update()`: fit again with some settings changed, for example `update(norm, degrees = c(4, 3,
-#'   2, 1))` or `update(item, scale = "lan M03")`. The call recorded in [kits_info()] is run again
+#'   2, 1))` or `update(item, scale = "lan M03")`. The call recorded in [kits_provenance()] is run again
 #'   in the calling environment, so the data must still be there under the same name (results keep
 #'   no data); data given by value (recorded as `<data>`) cannot be refitted.
 #' * `logLik()`, `nobs()`, and so `AIC()` and `BIC()`: for a [kits_norms()], the log-likelihood of
@@ -196,7 +196,7 @@ update.kits_norms <- function(object, ...) update_kits(object, ..., envir = pare
 #' @export
 update.kits_item <- function(object, ...) update_kits(object, ..., envir = parent.frame())
 
-# 照 kits_info() 記下的呼叫，改幾個設定，在呼叫的環境裡再跑一次
+# 照 kits_provenance() 記下的呼叫，改幾個設定，在呼叫的環境裡再跑一次
 update_kits <- function(object, ..., envir) {
   text <- info_of(object)$call
   abort_if(is.null(text) || grepl("<data>", text, fixed = TRUE),

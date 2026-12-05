@@ -279,7 +279,7 @@ whole_subj <- function(x) {
 # 每個題本、每個原始分（0 到滿分）的 WLE 表（內部用；kits_subj_table(item)、kits_precision() 用）。
 # 和 kitsPreview::kits_wle_table()、dexter::ability_tables(method = "WLE") 相同。
 # design：題本（pattern_id、item_id）；NULL 時 kits_item 用它的題本，data.frame 的所有題是一個題本。
-# call：記在 kits_info() 的呼叫
+# call：記在 kits_provenance() 的呼叫
 wle_table <- function(item, design = NULL, call = NULL) {
   parms <- item
   if (inherits(parms, "kits")) parms <- parms$item

@@ -9,13 +9,15 @@ kits_link_check(
   link,
   item_from,
   item_to,
-  X_from,
-  X_to,
+  data_from,
+  data_to,
   persons = NULL,
   theta = NULL,
   tol = 0.2,
   persons_from = NULL,
-  persons_to = NULL
+  persons_to = NULL,
+  X_from,
+  X_to
 )
 
 \method{print}{kits_link_check}(x, digits = 2, ...)
@@ -26,7 +28,7 @@ kits_link_check(
 \item{item_from, item_to}{The two separate calibrations (\code{\link[=kits_item]{kits_item()}}) that the link joins,
 on the scales \code{link$from_scale} and \code{link$to_scale}.}
 
-\item{X_from, X_to}{The responses of each calibration (a matrix or data.frame, as for \code{\link[=kits_item]{kits_item()}}).
+\item{data_from, data_to}{The responses of each calibration (a matrix or data.frame, as for \code{\link[=kits_item]{kits_item()}}).
 The person ids of the two may overlap; they are kept apart in the concurrent calibration.}
 
 \item{persons}{Optional person information with \code{visit_id} and \code{wave_m} for both cohorts (ids
@@ -39,6 +41,9 @@ must not repeat). Without it, or without shared waves, the same-age check is ski
 
 \item{persons_from, persons_to}{The person information of each cohort on its own (\code{visit_id},
 \code{wave_m}), for when the person ids overlap. Give either \code{persons} or both of these.}
+
+\item{X_from, X_to}{The old names of \code{data_from} and \code{data_to} (before kits 0.34.0); they still work, with
+a warning, until kits 1.0.}
 
 \item{x}{A \code{kits_link_check}.}
 
@@ -55,7 +60,7 @@ with draws \code{se_link}, \code{z} and \code{z_both}.
 \item \code{waves}: one row per shared wave (NULL when none): \code{n}, latent \code{mean}, \code{sd} and their SEs of
 each cohort (\verb{_from}, \verb{_to}), and \code{converged}.
 \item \code{concurrent}: the concurrent \code{\link[=kits_item]{kits_item()}}; \code{lines}: the lines of the separate calibrations on its scale.
-\item \code{from_scale}, \code{to_scale}, \code{settings} (\code{tol}), \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info} (see \code{\link[=kits_info]{kits_info()}}).
+\item \code{from_scale}, \code{to_scale}, \code{settings} (\code{tol}), \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info} (see \code{\link[=kits_provenance]{kits_provenance()}}).
 }
 }
 \description{

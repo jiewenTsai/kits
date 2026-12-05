@@ -111,7 +111,7 @@ plot(link)
 | 5 | 常模一步一步 | `kits_norm_data()` → `kits_norm_fit()` → `kits_norm_table()` | 分數、月齡 | 每一步的結果 | 數字和 `kits_norms()` 相同；但沒有量尺標籤，`kits_norm_z()` 無法檢查量尺 |
 | 6 | 題目適配 | `kits_itemfit(X, item)` | 作答、校準 | infit、outfit、flag | 預設是條件的（給定題本內的原始分），題數少時也不偏低；`type = "wle"` 在題數少時會小於 1 |
 | 6 | 全部檢查 | `kits_check(...)` | 多個結果 | 警告和註記 | 疊過的表也可以給 |
-| 6 | 來源 | `kits_info(x)` | 任何結果 | 呼叫、版本、md5 | |
+| 6 | 來源 | `kits_provenance(x)` | 任何結果 | 呼叫、版本、md5 | |
 | 6 | 一列的摘要 | `as.data.frame(x)` | 連結、校準、drift、info 等 | 一列（或每波次一列）的 data.frame | 幾個結果用 `bind_rows()` 疊起來比較 |
 | 6 | 步驟在各組相同嗎 | `kits_dif(X, "raw")`、`kits_dif(resp, "wave")` | 作答、分組 | `print(d)` 印出 LR 檢定，`attr(d, "diff")` 是每步的 Wald z | `"raw"` 是 Andersen 的中位數分組；`plot(d, type = "steps")` |
 | 7 | 性別 DIF | `kits_dif(X, sex, ref = )` | 作答、性別 | 每題的差 | 性別不是 boy/girl 時給 `ref`；作答表用 `kits_dif(resp, by = "sex")` |
@@ -151,7 +151,7 @@ M36 的分數要經過兩條連結，因為只有 M03 的量尺直接接到 D。
 | 3 接到 D | `kits_linking(item03, anchors)`（`to` 是錨題表；KIT 的錨題 `kits_anchors()`） | 入門篇第 3 節 |
 | 4 計分與換算 | `kits_subj()`、`kits_convert()`、`kits_subj_table()` | 入門篇第 4 節 |
 | 5 常模 | `kits_norm_screen()`、`kits_norm_ages()`、`kits_norms()`、`kits_norm_z()` | 入門篇第 5 節 |
-| 6 檢查 | `kits_check()`、`summary()`、`kits_itemfit()`、`kits_info()`、`plot()` | 入門篇第 6 節 |
+| 6 檢查 | `kits_check()`、`summary()`、`kits_itemfit()`、`kits_provenance()`、`plot()` | 入門篇第 6 節 |
 | 7 題目分析與報告的圖 | `kits_dif()`、`kits_dif_combine()`、`kits_item_table(data = )` 和它的 `plot()` | 進階篇第 7 節 |
 | 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )`、`plot(kits_vertical(s))` | 進階篇第 8 節 |
 | 9 演算法和程式 | `algo_` 函數；`jw.tutor::tutor()` 和教學腳本（jw.tutor 套件） | 進階篇第 9 節 |
@@ -189,7 +189,7 @@ M36 的分數要經過兩條連結，因為只有 M03 的量尺直接接到 D。
 | GSED 難度 | tau | 錨題表的 `tau` | 錨題在 GSED 的難度，單位是 D；它不是 KIT 的門檻 `thr`。 |
 | shash | sinh-arcsinh distribution | `kits_norms()` 的 `mu`、`sigma`、`epsilon`、`delta` | 可以偏態、厚尾的分佈；四個參數各是月齡的多項式。 |
 | 同齡 z | same-age z | `kits_norm_z()` | 孩子在同月齡常模裡的位置；百分等級是 `100 * pnorm(z)`。 |
-| md5 | md5 | `kits_info()` | 資料的指紋：資料改了，md5 就不同。 |
+| md5 | md5 | `kits_provenance()` | 資料的指紋：資料改了，md5 就不同。 |
 | Lord-Wingersky 遞迴 | Lord-Wingersky recursion | `kits_precision()`、`algo_lw()` | 給定能力時，算原始分分佈的方法。 |
 | 演算法函數 | algorithm functions | `algo_cml()` 等 12 個 | 演算法本身：給數字、回數字，不記量尺；`kits_` 的函數呼叫它們。 |
 
@@ -292,7 +292,7 @@ s <- kits_subj(resp, item)
 重抽的種子預設是 `seed = 1`，所以每次結果都一樣。
 同一個世代裡比孩子時，大家用同一條線，不需要連結誤差；跨世代比較或報告 D 的不確定性時才需要。
 `from` 可以是有名字的 list，一個領域一個校準；這時幾個領域共用一條線。
-沒有錨題的領域（例如社會情緒）也用這條線；印出來時會寫 `same line, no anchors: social`，`kits_info()` 也記下來。
+沒有錨題的領域（例如社會情緒）也用這條線；印出來時會寫 `same line, no anchors: social`，`kits_provenance()` 也記下來。
 這些領域的 KIT 量尺分數是 D 的單位，不是 GSED 的 D。
 
 KIT 的錨題表在 `kits_anchors()`：29 題，`tau` 來自 dscore 的 key gsed2406（預設），`note` 記下 KIT 怎麼對題。
@@ -358,7 +358,7 @@ intercept 是截距，slope 是斜率。
 `summary(x)` 列出所有檢查。
 `kits_check(...)` 把好幾個結果的警告和註記放在同一張表；沒有診斷的物件也列成一列，不會停下來。
 
-### 來源和隱私：`kits_info()`
+### 來源和隱私：`kits_provenance()`
 
 每個結果記下呼叫、kits 版本、設定、資料的指紋（md5）。
 呼叫只記下名字；資料直接當值給時（例如用 `do.call()`），記成 `<data>`。
@@ -432,7 +432,7 @@ dexter 的交互作用模型在 `kitsPreview::kits_inter()`。
 | `kits_plot_ladder(items, marks)` | `plot(kits_item_table(...), type = "ladder")` |
 | `s$z <- kits_norm_z(s, norm)` | `s <- s \|> kits_norm_z(norm)`（多 `z`、`pct` 兩欄；舊的寫法會停下來說清楚） |
 | `plot(norm, d = s$theta, age_m = s$age_m)` | `plot(norm, scores = s)` |
-| `kits_item(dataSrc = X)`、`kits_norms(D = d, ...)` | `kits_item(data = X)`、`kits_norms(d = d, ...)` |
+| `kits_item(dataSrc = X)`、`kits_norms(D = d, ...)` | `kits_item(data = X)`、`kits_norms(x = d, ...)` |
 | `kits_code(x)`、`kits_equations(x)`、`kits_rtmb_code(x)` | `jw.tutor::tutor(x)`（以前是 `kits_algorithm(x)`）；可以複製的 LaTeX 在 `tutorial_algorithms/` |
 | `kits_lrtest(X, item, split = "raw")` | `kits_dif(X, "raw")`（印出 LR 檢定）（也可以照 `"wave"`、性別分組） |
 | `kits_age_pass(X, age_m, wave_m)` | `kits_item_table(thr, norm, data = )` 的 `age50` 欄 |

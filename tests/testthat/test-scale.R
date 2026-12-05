@@ -28,7 +28,7 @@ test_that("兩個世代的完整流程：kits_convert(s36, co, d_link) 等於手
   expect_equal(names(D36), names(s36))
   expect_equal(D36[c("visit_id", "flag", "wave_m")], s36[c("visit_id", "flag", "wave_m")],
                ignore_attr = TRUE)
-  expect_equal(kits_info(D36)$conversions, c("lan M36 -> lan M03", "lan M03 -> D"))
+  expect_equal(kits_provenance(D36)$conversions, c("lan M36 -> lan M03", "lan M03 -> D"))
   expect_output(print(D36[1:3, ]), "scale: D")
   # 一步一步換也一樣
   expect_equal(kits_convert(kits_convert(s36, co), d_link)$theta, D36$theta)
@@ -123,8 +123,8 @@ test_that("drift$fix 帶著參考的量尺：固定參數校準在同一條量�
   expect_equal(attr(drift$fix, "scale"), "lan M03")
   upd <- kits_item(new, fixed_params = drift$fix)
   expect_equal(upd$scale, "lan M03")
-  expect_equal(kits_info(upd)$reference$scale, "lan M03")
-  expect_equal(kits_info(upd)$reference$data, kits_info(ref)$data)
+  expect_equal(kits_provenance(upd)$reference$scale, "lan M03")
+  expect_equal(kits_provenance(upd)$reference$data, kits_provenance(ref)$data)
   expect_equal(attr(kits_subj(new, upd), "scale"), "lan M03")
   expect_error(kits_item(new, fixed_params = drift$fix, scale = "lan M48"), class = "kits_error_scale")
   expect_equal(kits_item(new, fixed_params = drift$fix, scale = "lan M03")$scale, "lan M03")

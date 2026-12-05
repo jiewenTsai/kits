@@ -30,7 +30,7 @@
 #'   * `scale`: the scale of the `ref` parameters (`beta`, so also of `fix`); `line_scale`: the
 #'     scale of the `ref` thresholds, where the line ends (they differ when `ref` was converted
 #'     with [kits_convert()]).
-#'   * `diagnostics` (see [kits_check()]), `info` (see [kits_info()]).
+#'   * `diagnostics` (see [kits_check()]), `info` (see [kits_provenance()]).
 #' @examples
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-0.5, 0.5), a6 = 1.5)
 #' old <- kits_sim(seq(-3, 3, length.out = 400), betas, seed = 1)

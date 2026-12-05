@@ -23,7 +23,7 @@ test_that("每組的常模和只用這組的 kits_norms() 完全相同（容許�
   expect_identical(names(by_sex)[1:2], c("sex", "age_m"))
   expect_s3_class(by_sex, "kits_norms")
   expect_identical(attr(by_sex, "by"), "sex")
-  expect_identical(kits_info(by_sex)$settings$by, "sex")
+  expect_identical(kits_provenance(by_sex)$settings$by, "sex")
   expect_length(attr(by_sex, "groups"), 2)
   expect_true(all(grepl("^sex = (boy|girl): ", attr(by_sex, "diagnostics")$check)))
 })

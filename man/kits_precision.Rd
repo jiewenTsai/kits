@@ -45,7 +45,7 @@ A table (a data.frame) with one row per form and theta: \code{form}, \code{theta
 \code{bias}, \code{sd}, \code{rmse}; on the scale in \code{attr(, "scale")}.
 \code{attr(, "ranges")}: one row per form, \code{form}, \code{n_items}, \code{max_raw}, \code{from}, \code{to} (the usable range; NA when no
 point of the grid reaches the criterion), \code{min_rmse} and \code{at} (where it is smallest).
-\code{attr(, "criterion")}, diagnostics and \code{\link[=kits_info]{kits_info()}} too. \code{plot()} draws the RMSE curves.
+\code{attr(, "criterion")}, diagnostics and \code{\link[=kits_provenance]{kits_provenance()}} too. \code{plot()} draws the RMSE curves.
 }
 \description{
 For each form (a set of items), how well does the WLE recover theta at each point of the scale?

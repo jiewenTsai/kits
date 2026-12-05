@@ -106,7 +106,7 @@ joint calibration too);
 DIF), \code{groups} (\code{ref}, \code{focal} and the person-waves \code{n} of each), \code{se} (of each \code{dif}),
 \code{anchor} (\code{method} and the anchor \code{items}) and
 \code{left_out} (items not compared: in one group only, or with different scores);
-\item \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info} (see \code{\link[=kits_info]{kits_info()}}).
+\item \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info} (see \code{\link[=kits_provenance]{kits_provenance()}}).
 }
 }
 \description{

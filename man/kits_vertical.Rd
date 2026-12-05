@@ -6,7 +6,7 @@
 \alias{plot.kits_vertical}
 \title{Statistics of a vertical scale: growth, variability and separation by wave}
 \usage{
-kits_vertical(s, extremes = TRUE)
+kits_vertical(x, extremes = TRUE, s)
 
 \method{print}{kits_vertical}(x, digits = 2, ...)
 
@@ -20,13 +20,12 @@ kits_vertical(s, extremes = TRUE)
 )
 }
 \arguments{
-\item{s}{Scores on one scale: a \code{\link[=kits_subj]{kits_subj()}} result (converted) with \code{wave_m} and optionally \code{cohort}, \code{age_m},
-\code{se}, \code{se_link} and \code{flag}; or a data.frame with \code{theta} and \code{wave_m} and any of those.}
+\item{x}{A \code{kits_vertical}.}
 
 \item{extremes}{Use the children with a zero or a perfect score (\code{flag}) in \code{sd_true}? \code{TRUE} (the default) uses
 every child; \code{FALSE} leaves them out of both the SD and the mean error variance.}
 
-\item{x}{A \code{kits_vertical}.}
+\item{s}{The old name of \code{x} (before kits 0.34.0); it still works, with a warning, until kits 1.0.}
 
 \item{digits}{Decimals to print.}
 
@@ -53,7 +52,7 @@ and \code{se_link} (the linking error of the mean, when the scores have \code{se
 \code{attr(, "cohorts")} compares cohorts at shared waves; its \code{se_link} is the linking error of
 the difference: when both cohorts' scores know their chain of links (with resamples), the
 chains are resampled together, so a link both cohorts pass through (for example M03 -> D)
-cancels; otherwise the two errors are added as if independent. Diagnostics and \code{\link[=kits_info]{kits_info()}} too.
+cancels; otherwise the two errors are added as if independent. Diagnostics and \code{\link[=kits_provenance]{kits_provenance()}} too.
 }
 \description{
 For scores of every cohort on one scale (for example D, after \code{\link[=kits_convert]{kits_convert()}}), gives per

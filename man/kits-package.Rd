@@ -33,7 +33,7 @@ responses with the columns of the child, \code{\link[=kits_resp]{kits_resp()}}; 
 Pewsey, 2009, with the model of Lenhard & Lenhard, 2021; in three steps: \link{kits_norm_steps})
 and the same-age z \code{\link[=kits_norm_z]{kits_norm_z()}}.
 \item Step 6, checks: \code{summary()} and \code{\link[=kits_check]{kits_check()}}; \code{\link[=kits_itemfit]{kits_itemfit()}}, \code{\link[=kits_item_restscore]{kits_item_restscore()}},
-the LR test of \code{\link[=kits_dif]{kits_dif()}}, \code{\link[=kits_esf]{kits_esf()}}, \code{\link[=kits_info]{kits_info()}}; R's generics \link{kits_methods}; one-row summaries
+the LR test of \code{\link[=kits_dif]{kits_dif()}}, \code{\link[=kits_esf]{kits_esf()}}, \code{\link[=kits_provenance]{kits_provenance()}}; R's generics \link{kits_methods}; one-row summaries
 \link{as.data.frame.kits}.
 \item Step 7, items and report plots: DIF \code{\link[=kits_dif]{kits_dif()}} (Bechger & Maris,
 2015) and \code{\link[=kits_dif_combine]{kits_dif_combine()}}, \code{\link[=kits_item_table]{kits_item_table()}}; \code{plot()} of most results (plotly),
@@ -148,11 +148,6 @@ Useful links:
 }
 \author{
 \strong{Maintainer}: Jie-Wen Tsai \email{tsai.jiewen@gmail.com}
-
-Authors:
-\itemize{
-  \item Jie-Wen Tsai \email{tsai.jiewen@gmail.com}
-}
 
 }
 \keyword{internal}

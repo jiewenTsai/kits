@@ -64,7 +64,7 @@ key of the anchors), \code{checks}. Values that do not apply are NA.
 \item \code{\link[=kits_link_check]{kits_link_check()}}, one row per method: \code{from}, \code{to}, \code{method}, \code{intercept}, \code{slope}, \code{basis},
 \code{max_abs_diff}
 (the largest |diff| over \code{theta}), \code{max_abs_z}, \code{max_abs_z_both} (NA without bootstrap draws), \code{checks}.
-\item \code{\link[=kits_info]{kits_info()}} (the provenance of any result), one row: \code{call}, \code{version}, \code{settings} (as text,
+\item \code{\link[=kits_provenance]{kits_provenance()}} (the provenance of any result), one row: \code{call}, \code{version}, \code{settings} (as text,
 \code{"name = value; ..."}), \code{n_rows}, \code{data_md5} (of the responses, or of the values), \code{persons_md5}, \code{input}
 (the name of the data object, when it was a data.frame or a kits_subj).
 \item \code{\link[=kits_item]{kits_item()}}, one row: \code{scale}, \code{n_persons}, \code{n_items}, \code{n_steps}, \code{n_patterns}, \code{n_fixed}
@@ -99,6 +99,6 @@ list(link, link_step1) |>
 list(item_young, item_old) |>
   map(as.data.frame) |>
   list_rbind()
-kits_info(item_young) |>
+kits_provenance(item_young) |>
   as.data.frame()
 }

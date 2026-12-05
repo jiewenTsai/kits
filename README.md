@@ -117,7 +117,7 @@ Next steps:
 | 5 | Norms step by step | `kits_norm_data()` → `kits_norm_fit()` → `kits_norm_table()` | Scores, ages | The result of each step | Same numbers as `kits_norms()`, but no scale label, so `kits_norm_z()` cannot check the scale |
 | 6 | Item fit | `kits_itemfit(X, item)` | Responses, calibration | infit, outfit, flag | Conditional by default (on the raw score within the booklet), so it is not too low with few items; `type = "wle"` falls below 1 with few items |
 | 6 | All checks | `kits_check(...)` | Several results | Warnings and notes | Stacked tables work too |
-| 6 | Provenance | `kits_info(x)` | Any result | Call, version, md5 | |
+| 6 | Provenance | `kits_provenance(x)` | Any result | Call, version, md5 | |
 | 6 | One-row summary | `as.data.frame(x)` | Link, calibration, drift, info, etc. | A one-row (or one row per wave) data.frame | Stack several results with `bind_rows()` to compare |
 | 6 | Are the steps equal across groups? | `kits_dif(X, "raw")`, `kits_dif(resp, "wave")` | Responses, grouping | `print(d)` prints the LR test; `attr(d, "diff")` holds the Wald z per step | `"raw"` is Andersen's median split; `plot(d, type = "steps")` |
 | 7 | Sex DIF | `kits_dif(X, sex, ref = )` | Responses, sex | Difference per item | Give `ref` when sex is not boy/girl; for a response table use `kits_dif(resp, by = "sex")` |
@@ -157,7 +157,7 @@ M36 scores pass through two links, because only the M03 scale links directly to 
 | 3 Link to D | `kits_linking(item03, anchors)` (`to` is the anchor table; KIT anchor items: `kits_anchors()`) | Getting started, section 3 |
 | 4 Scoring and conversion | `kits_subj()`, `kits_convert()`, `kits_subj_table()` | Getting started, section 4 |
 | 5 Norms | `kits_norm_screen()`, `kits_norm_ages()`, `kits_norms()`, `kits_norm_z()` | Getting started, section 5 |
-| 6 Checks | `kits_check()`, `summary()`, `kits_itemfit()`, `kits_info()`, `plot()` | Getting started, section 6 |
+| 6 Checks | `kits_check()`, `summary()`, `kits_itemfit()`, `kits_provenance()`, `plot()` | Getting started, section 6 |
 | 7 Item analysis and report figures | `kits_dif()`, `kits_dif_combine()`, `kits_item_table(data = )` and its `plot()` | Advanced, section 7 |
 | 8 New waves | `kits_drift()`, `kits_item(fixed_params = )`, `plot(kits_vertical(s))` | Advanced, section 8 |
 | 9 Algorithms and code | `algo_` functions; `jw.tutor::tutor()` and the teaching scripts (package jw.tutor) | Advanced, section 9 |
@@ -196,7 +196,7 @@ Every help page (for example `?kits_linking`) has examples you can run as is.
 | GSED difficulty | GSED 難度 | `tau` in the anchor table | The difficulty of an anchor item in the GSED, in D units; it is not the KIT threshold `thr`. |
 | shash | sinh-arcsinh distribution | `mu`, `sigma`, `epsilon`, `delta` from `kits_norms()` | A distribution that can be skewed and heavy-tailed; each of the four parameters is a polynomial in age. |
 | same-age z | 同齡 z | `kits_norm_z()` | The child's position in the norms for the same age in months; the percentile rank is `100 * pnorm(z)`. |
-| md5 | md5 | `kits_info()` | A fingerprint of the data: if the data change, the md5 changes. |
+| md5 | md5 | `kits_provenance()` | A fingerprint of the data: if the data change, the md5 changes. |
 | Lord-Wingersky recursion | Lord-Wingersky 遞迴 | `kits_precision()`, `algo_lw()` | Computes the raw-score distribution at a given ability. |
 | algorithm functions | 演算法函數 | `algo_cml()` and 11 others | The algorithms themselves: numbers in, numbers out, no scale label; the `kits_` functions call them. |
 
@@ -303,7 +303,7 @@ Comparing children within one cohort needs no link error, because everyone uses 
 You need it to compare across cohorts or to report the uncertainty on D.
 `from` can be a named list with one calibration per domain; the domains then share one line.
 Domains with no anchor items (for example social-emotional) also use this line.
-The printout says `same line, no anchors: social`, and `kits_info()` records it.
+The printout says `same line, no anchors: social`, and `kits_provenance()` records it.
 The KIT scale scores of these domains are in D units, but they are not the GSED D.
 
 The KIT anchor table is `kits_anchors()`: 29 items.
@@ -373,7 +373,7 @@ The last printed line is `Checks: OK`, or the number of warnings and notes.
 `kits_check(...)` puts the warnings and notes of several results in one table.
 Objects without diagnostics get a row too; they do not stop it.
 
-### Provenance and privacy: `kits_info()`
+### Provenance and privacy: `kits_provenance()`
 
 Each result records the call, the kits version, the settings, and a fingerprint of the data (md5).
 The call records names only; data passed as values (for example with `do.call()`) are recorded as `<data>`.
@@ -450,7 +450,7 @@ The argument names `dataSrc` and `D` from before 0.18.0 are also removed: they a
 | `kits_plot_ladder(items, marks)` | `plot(kits_item_table(...), type = "ladder")` |
 | `s$z <- kits_norm_z(s, norm)` | `s <- s \|> kits_norm_z(norm)` (adds two columns, `z` and `pct`; the old usage stops with a clear message) |
 | `plot(norm, d = s$theta, age_m = s$age_m)` | `plot(norm, scores = s)` |
-| `kits_item(dataSrc = X)`, `kits_norms(D = d, ...)` | `kits_item(data = X)`, `kits_norms(d = d, ...)` |
+| `kits_item(dataSrc = X)`, `kits_norms(D = d, ...)` | `kits_item(data = X)`, `kits_norms(x = d, ...)` |
 | `kits_code(x)`, `kits_equations(x)`, `kits_rtmb_code(x)` | `jw.tutor::tutor(x)` (was `kits_algorithm(x)`); LaTeX you can copy is in `tutorial_algorithms/` |
 | `kits_lrtest(X, item, split = "raw")` | `kits_dif(X, "raw")` (prints the LR test; it can also group by `"wave"` or sex) |
 | `kits_age_pass(X, age_m, wave_m)` | The `age50` column of `kits_item_table(thr, norm, data = )` |

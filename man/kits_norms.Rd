@@ -7,10 +7,10 @@
 \alias{print.kits_norms}
 \title{Fit a continuous norm (shash by maximum likelihood in RTMB)}
 \usage{
-kits_norms(d, ...)
+kits_norms(x, ...)
 
 \method{kits_norms}{default}(
-  d,
+  x,
   age_m,
   ages,
   degrees = c(5, 4, 3, 2),
@@ -24,7 +24,7 @@ kits_norms(d, ...)
 )
 
 \method{kits_norms}{kits_subj}(
-  d,
+  x,
   ages,
   degrees = c(5, 4, 3, 2),
   age_x = sqrt,
@@ -39,8 +39,7 @@ kits_norms(d, ...)
 \method{print}{kits_norms}(x, digits = 2, n = NULL, ...)
 }
 \arguments{
-\item{d}{The score of each person-wave (for example the D score), or a \code{\link[=kits_subj]{kits_subj()}} result
-(its \code{theta} and \code{age_m} are used; a message says when its scale is not \code{"D"}).}
+\item{x}{A \code{kits_norms}.}
 
 \item{...}{Passed to \code{print()} for a data.frame.}
 
@@ -68,8 +67,6 @@ outside are not used).}
 (for example \code{"sex"}, or \code{c("domain", "sex")}); with scores as numbers, a data.frame of the
 group columns (one row per score). No group may be NA.}
 
-\item{x}{A \code{kits_norms}.}
-
 \item{digits}{Decimals to print (only the printout is rounded; the object keeps full precision).}
 
 \item{n}{Rows to print: by default all rows of a table of up to 30 rows, else the first 10
@@ -84,7 +81,7 @@ A \code{kits_norms} (a data.frame; \code{plot()} draws the percentile curves) wi
 \item \code{attr(, "kits_args")}: the settings (\code{ages_in}, \code{degrees}, \code{pad}, \code{delta_starts}, \code{age_x},
 \code{pct}, \code{delta_max}).
 \item \code{attr(, "scale")}, \code{attr(, "diagnostics")} (\code{\link[=kits_check]{kits_check()}}), \code{attr(, "info")}
-(\code{\link[=kits_info]{kits_info()}}).
+(\code{\link[=kits_provenance]{kits_provenance()}}).
 \item With \code{by}: the group columns first; \code{attr(, "by")} names them, \code{attr(, "groups")} keeps
 each norm.
 }

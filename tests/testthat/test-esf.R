@@ -103,7 +103,7 @@ test_that("和 CML 的概似用的 gamma 完全相同（kitm03 12 個月的語�
   expect_identical(p$x$data[[1]]$line$color, "#0072B2")
   expect_identical(p$x$data[[2]]$line$color, "#D55E00")
   expect_identical(p$x$data[[3]]$line$color, "#7F7F7F")
-  expect_s3_class(kits_info(esf), "kits_info")
+  expect_s3_class(kits_provenance(esf), "kits_info")
 })
 
 test_that("長的題本（80 題）不會下溢：機率和期望的恆等式還是成立", {

@@ -126,7 +126,8 @@ test_that("0.22.0 停用的函數拿掉了；平常的用法沒有 kits_warning_
   # 0.23.0：加 kits_esf、kits_item_restscore、kits_lrtest、kits_pcm_prob；0.23.1：拿掉 kits_inter；
   # 0.25.0：kits_algorithm() 取代 kits_code()、kits_equations()、kits_rtmb_code()；拿掉 kits_raw_equate()
   # 0.27.0：加 kits_marginal_rel()
-  expect_length(grep("^algo_", getNamespaceExports("kits"), invert = TRUE, value = TRUE), 45)
+  # 0.34.0：加 kits_provenance()（kits_info() 留到 1.0）
+  expect_length(grep("^algo_", getNamespaceExports("kits"), invert = TRUE, value = TRUE), 46)
   expect_length(grep("^algo_", getNamespaceExports("kits"), value = TRUE), 12)   # 0.25.0：演算法層
   no_old <- function(expr) {
     stop_old <- function(w) stop("deprecated warning: ", conditionMessage(w))

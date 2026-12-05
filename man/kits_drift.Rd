@@ -51,7 +51,7 @@ residual and whether it was dropped.
 \item \code{scale}: the scale of the \code{ref} parameters (\code{beta}, so also of \code{fix}); \code{line_scale}: the
 scale of the \code{ref} thresholds, where the line ends (they differ when \code{ref} was converted
 with \code{\link[=kits_convert]{kits_convert()}}).
-\item \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}), \code{info} (see \code{\link[=kits_info]{kits_info()}}).
+\item \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}), \code{info} (see \code{\link[=kits_provenance]{kits_provenance()}}).
 }
 }
 \description{

@@ -79,7 +79,7 @@ test_that("kits_linking 兩個校準之間：step = 1 只用 milestone step；�
   expect_equal(all_steps$settings$kind, "calibration")
   expect_equal(all_steps$settings$step, "all")
   expect_equal(first$settings$step, 1)
-  expect_equal(kits_info(first)$settings$kind, "calibration")
+  expect_equal(kits_provenance(first)$settings$kind, "calibration")
   expect_error(kits_linking(old, young, step = 2, n_boot = 0), "at step 2")
   expect_error(kits_linking(old, young, step = 1.5), class = "kits_error_input")
   # to_scale：兩個校準之間是 to 的量尺；錨題是 "D"

@@ -108,7 +108,7 @@ test_that("scores |> kits_subj_table()：換尺、篩選、疊兩個世代", {
 test_that("kits_norm_z(scores, norm) 回傳分數表（z、pct）；s$z <- kits_norm_z(s, norm) 這一版還能用，有警告", {
   s <- kits_subj(resp, item)
   norm <- suppressWarnings(kits_norms(s, degrees = c(2, 1, 1, 1)))
-  expect_identical(kits_info(norm)$settings$ages_from, "kits_norm_ages()")
+  expect_identical(kits_provenance(norm)$settings$ages_from, "kits_norm_ages()")
   expect_equal(range(norm$age_m), range(kits_norm_ages(s)))
   expect_output(print(norm), "set by kits_norm_ages\\(\\)")
   z <- s |>

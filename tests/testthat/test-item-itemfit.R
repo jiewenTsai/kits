@@ -279,7 +279,7 @@ test_that("type：conditional（預設，item$itemfit 也是）和 wle；記在 
   expect_identical(attr(cond, "type"), "conditional")
   expect_identical(attr(wle, "type"), "wle")
   expect_identical(attr(item$itemfit, "type"), "conditional")
-  expect_identical(kits_info(cond)$settings$type, "conditional")
+  expect_identical(kits_provenance(cond)$settings$type, "conditional")
   expect_identical(names(wle), names(cond))
   expect_identical(columns(cond)[c("item_id", "pvalue", "rir")], columns(wle)[c("item_id", "pvalue", "rir")])
   expect_false(isTRUE(all.equal(cond$infit, wle$infit)))

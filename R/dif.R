@@ -77,7 +77,7 @@
 #'     DIF), `groups` (`ref`, `focal` and the person-waves `n` of each), `se` (of each `dif`),
 #'     `anchor` (`method` and the anchor `items`) and
 #'     `left_out` (items not compared: in one group only, or with different scores);
-#'   * `diagnostics` (see [kits_check()]) and `info` (see [kits_info()]).
+#'   * `diagnostics` (see [kits_check()]) and `info` (see [kits_provenance()]).
 #' @seealso [kits_dif_combine()] to combine two cohorts, [kits_drift()], [kits_itemfit()].
 #' @references
 #' Andersen, E. B. (1973). A goodness of fit test for the Rasch model. *Psychometrika, 38*, 123-140.
@@ -778,65 +778,98 @@ print.kits_dif_summary <- function(x, ...) {
 }
 
 
-#' Combined DIF decision over two cohorts
+#' Combined DIF decision over cohorts
 #'
 #' Decides the direction of each item in each cohort (beyond `cut` favors the focal group, below
-#' `-cut` the reference group, else `"none"`) and combines the two: an item in one cohort only takes
-#' that cohort's result, opposite signs with one side beyond `cut` are `"inconsistent"`, otherwise
-#' the direction that exceeds `cut`. Both [kits_dif()] results must use the same `ref`.
+#' `-cut` the reference group, else `"none"`) and combines them: an item in one cohort only takes
+#' that cohort's result; when all cohorts are `"none"` it is `"none"`; when the item's DIF has
+#' opposite signs in two cohorts (and one side is beyond `cut`) it is `"inconsistent"`; otherwise the
+#' direction that exceeds `cut`. All [kits_dif()] results must use the same `ref`.
 #'
 #' Details: `jw.tutor::tutor("dif")` and tutorial_algorithms/05_checks.html.
 #'
-#' @param d1,d2 The [kits_dif()] results of the two cohorts (plain tables are read as
-#'   `ref = "boy"`).
+#' @param ... The [kits_dif()] results of two or more cohorts (plain tables with `item_id` and
+#'   `dif` are read as `ref = "boy"`). Named arguments give the cohort names.
 #' @param cut The cutoff for the decision (logits).
-#' @param cohorts The names of the two cohorts, used in the output column names (`dif_<name>`,
-#'   `dir_<name>`); by default the names of the two arguments, otherwise `"1"` and `"2"`.
-#' @return A data.frame, one row per item: `item_id`, `dif_` and `dir_` for both cohorts, and the
-#'   combined `DIF` (`"none"`, `"favors girls"`, `"favors boys"` or `"inconsistent"` with
+#' @param cohorts The names of the cohorts, used in the output column names (`dif_<name>`,
+#'   `dir_<name>`); by default the argument names, else the object names, else `"1"`, `"2"`, ...
+#' @param d1,d2 The old names of the first two cohorts (before kits 0.34.0); they still work, with a
+#'   warning, until kits 1.0.
+#' @return A data.frame, one row per item: `item_id`, `dif_` for each cohort, `dir_` for each cohort,
+#'   and the combined `DIF` (`"none"`, `"favors girls"`, `"favors boys"` or `"inconsistent"` with
 #'   `ref = "boy"`), which [kits_item_table()] uses to colour the items.
 #' @examples
 #' library(dplyr)
 #' d1 <- tibble(item_id = c("a1", "a2", "a3", "a4"), dif = c(0.1, 0.5, 0.4, -0.5))
 #' d2 <- tibble(item_id = c("a1", "a2", "a3", "a5"), dif = c(0.2, 0.1, -0.2, 0.6))
 #' kits_dif_combine(d1, d2)
+#' d3 <- tibble(item_id = c("a1", "a2", "a5"), dif = c(-0.4, 0.2, 0.1))
+#' kits_dif_combine(M03 = d1, M36 = d2, M60 = d3)
 #' @export
-kits_dif_combine <- function(d1, d2, cut = 0.3, cohorts = NULL) {
-  if (is.null(cohorts)) cohorts <- arg_names(substitute(d1), substitute(d2))
-  rule <- function(r1, r2, dir1, dir2) {
-    if (is.na(r2)) return(dir1)
-    if (is.na(r1)) return(dir2)
-    if (dir1 == "none" && dir2 == "none") return("none")
-    if (r1 * r2 < 0) return("inconsistent")
-    if (dir1 != "none") dir1 else dir2
+kits_dif_combine <- function(..., cut = 0.3, cohorts = NULL, d1, d2) {
+  if (!missing(d1) || !missing(d2)) {
+    kits_warn("The arguments `d1` and `d2` of kits_dif_combine() are now unnamed (`...`). ",
+              "The old names will stop working in kits 1.0.", class = "kits_warning_deprecated")
+    old <- c(if (!missing(d1)) list(substitute(d1)), if (!missing(d2)) list(substitute(d2)))
+    call <- as.call(c(list(sys.call()[[1]]), old, as.list(substitute(list(...)))[-1],
+                      list(cut = cut, cohorts = cohorts)))
+    return(eval(call, parent.frame()))
   }
-
-  need_cols(d1, c("item_id", "dif"), "d1")
-  need_cols(d2, c("item_id", "dif"), "d2")
-  abort_if(anyDuplicated(d1$item_id) || anyDuplicated(d2$item_id), "`d1` and `d2` must have one row per item.")
-  abort_if(length(cohorts) != 2 || anyNA(cohorts) || cohorts[1] == cohorts[2], "`cohorts` needs two different names.")
+  difs <- list(...)
+  abort_if(length(difs) < 2, "Give the kits_dif() results of at least two cohorts.")
+  if (is.null(cohorts)) cohorts <- dots_names(substitute(list(...)), names(difs))
+  abort_if(length(cohorts) != length(difs) || anyNA(cohorts) || anyDuplicated(cohorts) > 0,
+           sprintf("`cohorts` needs %d different names, one per cohort.", length(difs)))
+  for (k in seq_along(difs)) {
+    need_cols(difs[[k]], c("item_id", "dif"), cohorts[k])
+    abort_if(anyDuplicated(difs[[k]]$item_id) > 0,
+             sprintf("The DIF of cohort %s must have one row per item.", cohorts[k]))
+  }
   need_dif_cut(cut)
-  g <- dif_sides(d1)
-  g2 <- dif_sides(d2)
-  abort_if(!identical(c(g$ref, g$focal), c(g2$ref, g2$focal)),
-           sprintf("`d1` compares %s with %s, `d2` %s with %s. ", g$ref, g$focal, g2$ref,
-                   g2$focal), "Use the same `ref` in both kits_dif() calls.")
+  sides <- lapply(difs, dif_sides)
+  g <- sides[[1]]
+  for (k in seq_along(sides)[-1]) {
+    abort_if(!identical(c(g$ref, g$focal), c(sides[[k]]$ref, sides[[k]]$focal)),
+             sprintf("Cohort %s compares %s with %s, cohort %s %s with %s. ", cohorts[1], g$ref, g$focal,
+                     cohorts[k], sides[[k]]$ref, sides[[k]]$focal),
+             "Use the same `ref` in all kits_dif() calls.")
+  }
   direction <- function(r) dif_direction(r, cut, g$focal, g$ref)
-  out <- bind_rows(data.frame(item_id = d1$item_id, cohort = 1L, dif = d1$dif),
-                   data.frame(item_id = d2$item_id, cohort = 2L, dif = d2$dif)) |>
+  long <- bind_rows(lapply(seq_along(difs), \(k) data.frame(item_id = difs[[k]]$item_id, cohort = k,
+                                                            dif = difs[[k]]$dif)))
+  wide <- long |>
     pivot_wider(names_from = cohort, values_from = dif, names_prefix = "dif_") |>
-    arrange(sort_rank(item_id)) |>
-    mutate(dir_1 = direction(dif_1),
-           dir_2 = direction(dif_2),
-           DIF = pmap_chr(list(dif_1, dif_2, dir_1, dir_2), rule)) |>
-    select(item_id, dif_1, dif_2, dir_1, dir_2, DIF)
+    arrange(sort_rank(item_id))
+  dif_cols <- paste0("dif_", seq_along(difs))
+  dif_m <- as.matrix(wide[dif_cols])
+  dir_m <- matrix(direction(as.vector(dif_m)), nrow = nrow(dif_m))
+  out <- wide[c("item_id", dif_cols)]
+  for (k in seq_along(difs)) out[[paste0("dir_", k)]] <- dir_m[, k]
+  out$DIF <- vapply(seq_len(nrow(dif_m)), \(i) combine_dirs(dif_m[i, ], dir_m[i, ]), character(1))
   names(out) <- c("item_id", paste0("dif_", cohorts), paste0("dir_", cohorts), "DIF")
   kits_table(out)
 }
 
-# 兩個參數的名字（kits_dif_combine() 的預設世代名）：都是不同的物件名字時用名字，否則 "1"、"2"
-arg_names <- function(e1, e2) {
-  if (is.symbol(e1) && is.symbol(e2) && !identical(e1, e2)) c(as.character(e1), as.character(e2)) else c("1", "2")
+# 一題在各世代的方向合成一個：只有一個世代有值就用它；全是 none 就是 none；正負號相反就是
+# inconsistent；否則用超過 cut 的那個方向。兩個世代時和 0.33.0 的規則一樣
+combine_dirs <- function(r, dir) {
+  has <- !is.na(r)
+  if (!any(has)) return(NA_character_)
+  r <- r[has]
+  dir <- dir[has]
+  if (length(r) == 1) return(dir)
+  if (all(dir == "none")) return("none")
+  if (min(r) < 0 && max(r) > 0) return("inconsistent")
+  dir[dir != "none"][1]
+}
+
+# 世代的名字（kits_dif_combine() 的預設）：有寫名字的用名字，其餘是物件名字；有沒有名字的或重複，就用 "1"、"2" ...
+dots_names <- function(exprs, given) {
+  exprs <- as.list(exprs)[-1]
+  if (is.null(given)) given <- rep("", length(exprs))
+  out <- ifelse(given != "", given,
+                vapply(exprs, \(e) if (is.symbol(e)) as.character(e) else "", character(1)))
+  if (any(out == "") || anyDuplicated(out) > 0) as.character(seq_along(exprs)) else out
 }
 
 # DIF 的方向（kits_dif_combine()、kits_item_table()、plot() 共用）：大於 cut 對 focal 有利，小於 -cut

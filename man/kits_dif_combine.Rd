@@ -2,29 +2,33 @@
 % Please edit documentation in R/dif.R
 \name{kits_dif_combine}
 \alias{kits_dif_combine}
-\title{Combined DIF decision over two cohorts}
+\title{Combined DIF decision over cohorts}
 \usage{
-kits_dif_combine(d1, d2, cut = 0.3, cohorts = NULL)
+kits_dif_combine(..., cut = 0.3, cohorts = NULL, d1, d2)
 }
 \arguments{
-\item{d1, d2}{The \code{\link[=kits_dif]{kits_dif()}} results of the two cohorts (plain tables are read as
-\code{ref = "boy"}).}
+\item{...}{The \code{\link[=kits_dif]{kits_dif()}} results of two or more cohorts (plain tables with \code{item_id} and
+\code{dif} are read as \code{ref = "boy"}). Named arguments give the cohort names.}
 
 \item{cut}{The cutoff for the decision (logits).}
 
-\item{cohorts}{The names of the two cohorts, used in the output column names (\verb{dif_<name>},
-\verb{dir_<name>}); by default the names of the two arguments, otherwise \code{"1"} and \code{"2"}.}
+\item{cohorts}{The names of the cohorts, used in the output column names (\verb{dif_<name>},
+\verb{dir_<name>}); by default the argument names, else the object names, else \code{"1"}, \code{"2"}, ...}
+
+\item{d1, d2}{The old names of the first two cohorts (before kits 0.34.0); they still work, with a
+warning, until kits 1.0.}
 }
 \value{
-A data.frame, one row per item: \code{item_id}, \code{dif_} and \code{dir_} for both cohorts, and the
-combined \code{DIF} (\code{"none"}, \code{"favors girls"}, \code{"favors boys"} or \code{"inconsistent"} with
+A data.frame, one row per item: \code{item_id}, \code{dif_} for each cohort, \code{dir_} for each cohort,
+and the combined \code{DIF} (\code{"none"}, \code{"favors girls"}, \code{"favors boys"} or \code{"inconsistent"} with
 \code{ref = "boy"}), which \code{\link[=kits_item_table]{kits_item_table()}} uses to colour the items.
 }
 \description{
 Decides the direction of each item in each cohort (beyond \code{cut} favors the focal group, below
-\code{-cut} the reference group, else \code{"none"}) and combines the two: an item in one cohort only takes
-that cohort's result, opposite signs with one side beyond \code{cut} are \code{"inconsistent"}, otherwise
-the direction that exceeds \code{cut}. Both \code{\link[=kits_dif]{kits_dif()}} results must use the same \code{ref}.
+\code{-cut} the reference group, else \code{"none"}) and combines them: an item in one cohort only takes
+that cohort's result; when all cohorts are \code{"none"} it is \code{"none"}; when the item's DIF has
+opposite signs in two cohorts (and one side is beyond \code{cut}) it is \code{"inconsistent"}; otherwise the
+direction that exceeds \code{cut}. All \code{\link[=kits_dif]{kits_dif()}} results must use the same \code{ref}.
 }
 \details{
 Details: \code{jw.tutor::tutor("dif")} and tutorial_algorithms/05_checks.html.
@@ -34,4 +38,6 @@ library(dplyr)
 d1 <- tibble(item_id = c("a1", "a2", "a3", "a4"), dif = c(0.1, 0.5, 0.4, -0.5))
 d2 <- tibble(item_id = c("a1", "a2", "a3", "a5"), dif = c(0.2, 0.1, -0.2, 0.6))
 kits_dif_combine(d1, d2)
+d3 <- tibble(item_id = c("a1", "a2", "a5"), dif = c(-0.4, 0.2, 0.1))
+kits_dif_combine(M03 = d1, M36 = d2, M60 = d3)
 }

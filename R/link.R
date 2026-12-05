@@ -384,7 +384,7 @@ plot.kits_link <- function(x, ...) {
 #'   `flagged`, `dropped` (and `se_from`, `se_to`, `step`, `domain` when they apply).
 #'   * `settings`: `cut`, `n_boot`, `seed`, `spread`, `unit`, `kind`, `step` (and `key`).
 #'   * `from_scale`, `to_scale`: the scales the line converts from and to (NA when not given).
-#'   * `diagnostics`: the checks of the link (see [kits_check()]); `info`: see [kits_info()].
+#'   * `diagnostics`: the checks of the link (see [kits_check()]); `info`: see [kits_provenance()].
 #'   * `n_items` and, between two calibrations, `items_total`.
 #'   * `domains` (with domains): `domain`, `n`, `intercept`, and the shared `slope`.
 #' @examples

@@ -35,7 +35,7 @@ KIT 是 Kids in Taiwan（台灣幼兒發展調查）。
 | 3 接到 D | `kits_linking(item03, anchors)` | 用錨題把 M03 的量尺接到 GSED 的 D | 入門篇 |
 | 4 計分與換算 | `kits_subj()`、`kits_convert()`、`kits_subj_table()`、`kits_expected_score()` | 每個人次的 WLE；換到 D；原始分換算表和對照 | 入門篇 |
 | 5 常模 | `kits_norm_screen()`、`kits_norm_ages()`、`kits_norms()`、`kits_norm_z()` | 篩波次、定月齡範圍、配常模、算同齡 z | 入門篇 |
-| 6 檢查 | `summary()`、`kits_itemfit()`、`kits_check()`、`kits_info()` | 配得好不好，結果從哪裡來 | 入門篇 |
+| 6 檢查 | `summary()`、`kits_itemfit()`、`kits_check()`、`kits_provenance()` | 配得好不好，結果從哪裡來 | 入門篇 |
 | 7 題目分析與報告的圖 | `kits_dif()`、`kits_item_table()` | 性別 DIF 和 LR 檢定、通過月齡、題目的位置 | 進階篇 |
 | 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )` | 偏移檢查、固定參數校準 | 進階篇 |
 | 9 演算法和程式 | `algo_` 函數；`jw.tutor::tutor()`（jw.tutor 套件） | 每一步的公式、函數和文獻；拆開的演算法；教學腳本 | 進階篇 |
@@ -741,12 +741,12 @@ kits_check(item03, item36, itemm03, co, d_link, s03, s36, lan, tab, fit03, scree
 * `warn`：要處理或要在報告中說明。
 * `note`：知道就好。
 
-**來源**：`kits_info()` 記下呼叫、kits 版本、設定、資料的指紋（md5）。
+**來源**：`kits_provenance()` 記下呼叫、kits 版本、設定、資料的指紋（md5）。
 md5 是資料的指紋：資料改了，md5 就不同。
 沒有時間戳記，所以同樣的輸入給完全相同的物件。
 
 ```{r}
-kits_info(s36)
+kits_provenance(s36)
 ```
 
 訊息和錯誤只給人次的數目，不列出 person id。

@@ -22,7 +22,7 @@ test_that("anchor = \"gini\": a DIF-free anchor, the clean items near 0", {
   expect_lt(abs(mean(d$dif[5:20])), 0.05)
   expect_true(all(abs(d$dif[1:4] + 0.6) < 0.25))
   expect_match(paste(utils::capture.output(print(d)), collapse = "\n"), "Anchor: i", fixed = TRUE)
-  expect_identical(kits_info(d)$settings$anchor, "gini")
+  expect_identical(kits_provenance(d)$settings$anchor, "gini")
 })
 
 test_that("anchor = \"mean\" (default) keeps the item DIF of earlier kits (mean 0)", {

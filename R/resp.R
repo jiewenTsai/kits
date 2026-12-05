@@ -23,7 +23,7 @@ RESP_PERSON_COLS <- c("visit_id", "subj_id", "cohort", "sex", "wave_m", "age_m")
 #'   per person-wave; extra rows are fine). Its columns are added to the table.
 #' @return A `kits_resp`: a data.frame with one row per person-wave, the columns of the child first,
 #'   then the items; `attr(, "items")` (the item columns), `attr(, "domain")` (when the data had
-#'   one), diagnostics and [kits_info()].
+#'   one), diagnostics and [kits_provenance()].
 #' @seealso [kits_item()], [kits_subj()], [kits_item_table()], [kits_dif()].
 #' @examples
 #' library(dplyr)

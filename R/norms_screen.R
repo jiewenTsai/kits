@@ -6,7 +6,7 @@
 #'
 #' Details: `jw.tutor::tutor("norm_screen")` and tutorial_algorithms/04_norms.html.
 #'
-#' @param d The score of each person-wave (for example the D score), or a [kits_subj()] result
+#' @param x The score of each person-wave (for example the D score), or a [kits_subj()] result
 #'   (its `theta`, `wave_m` and `cohort` are used; the scale is not checked here: [kits_norms()]
 #'   says when it is not `"D"`).
 #' @param wave_m The wave (months) of each person-wave (with a kits_subj: taken from its column).
@@ -17,8 +17,8 @@
 #' @return A `kits_norm_screen`: a list that prints briefly. Its elements:
 #'   * `waves`: one row per (cohort x) wave: `cohort` (when given), `wave_m`, `n`, `floor_pct` (the
 #'     percentage at the lowest score), `normed` (`FALSE` means left out of the norms).
-#'   * `normed`: one `TRUE`/`FALSE` per person-wave, in input order (NA in `d` is `FALSE`).
-#'   * `cut`, `diagnostics` (see [kits_check()]) and `info` (see [kits_info()]).
+#'   * `normed`: one `TRUE`/`FALSE` per person-wave, in input order (NA in `x` is `FALSE`).
+#'   * `cut`, `diagnostics` (see [kits_check()]) and `info` (see [kits_provenance()]).
 #' @param ... Not used: an argument the function does not have stops with an error (class
 #'   `kits_error_input`).
 #' @examples
@@ -31,26 +31,27 @@
 #' # The two cohorts computed separately
 #' kits_norm_screen(D, wave_m, cohort = rep(c("M03", "M36"), times = 6))
 #' @export
-kits_norm_screen <- function(d, wave_m, cohort = NULL, cut = 20, ...) {
+kits_norm_screen <- function(x, wave_m, cohort = NULL, cut = 20, ...) {
+  if ("d" %in% ...names()) return(renamed_call(sys.call(), parent.frame(), "d", "x"))
   no_extra_args(..., fun = "kits_norm_screen")
   call <- call_text(sys.call())
-  d_expr <- substitute(d)
-  input <- data_input(d, d_expr)
-  if (inherits(d, "kits_subj")) {
-    s <- d
-    d <- s$theta
+  d_expr <- substitute(x)
+  input <- data_input(x, d_expr)
+  if (inherits(x, "kits_subj")) {
+    s <- x
+    x <- s$theta
     if (missing(wave_m)) wave_m <- subj_column(s, "wave_m")
     if (is.null(cohort) && "cohort" %in% names(s)) cohort <- s$cohort
   }
-  abort_if(length(d) != length(wave_m) || (!is.null(cohort) && length(cohort) != length(d)),
-           "`d`, `wave_m` (and `cohort`) must have the same length.")
-  abort_if(!is.numeric(d) && !all(is.na(d)), "`d` must be numbers.")
+  abort_if(length(x) != length(wave_m) || (!is.null(cohort) && length(cohort) != length(x)),
+           "`x`, `wave_m` (and `cohort`) must have the same length.")
+  abort_if(!is.numeric(x) && !all(is.na(x)), "`x` must be numbers.")
   need_number(cut, "cut", "one number (a percentage)", finite = FALSE)
-  D <- round(d, 3)   # 比較分數前先捨入到小數點下 3 位（公式裡的 D）
+  D <- round(x, 3)   # 比較分數前先捨入到小數點下 3 位（公式裡的 D）
   if (is.null(cohort)) cohort <- rep(NA, length(D))
   scores <- data.frame(D = D, wave_m = wave_m, cohort = cohort)
   ok <- is.finite(D) & !is.na(wave_m)
-  abort_if(!any(ok), "No person-wave has both a finite `d` and a `wave_m`.", class = "kits_error_data")
+  abort_if(!any(ok), "No person-wave has both a finite `x` and a `wave_m`.", class = "kits_error_data")
   out <- scores |>
     filter(is.finite(D), !is.na(wave_m)) |>
     floor_shares() |>

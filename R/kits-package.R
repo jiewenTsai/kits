@@ -26,7 +26,7 @@
 #'   Pewsey, 2009, with the model of Lenhard & Lenhard, 2021; in three steps: [kits_norm_steps])
 #'   and the same-age z [kits_norm_z()].
 #' * Step 6, checks: `summary()` and [kits_check()]; [kits_itemfit()], [kits_item_restscore()],
-#'   the LR test of [kits_dif()], [kits_esf()], [kits_info()]; R's generics [kits_methods]; one-row summaries
+#'   the LR test of [kits_dif()], [kits_esf()], [kits_provenance()]; R's generics [kits_methods]; one-row summaries
 #'   [as.data.frame.kits].
 #' * Step 7, items and report plots: DIF [kits_dif()] (Bechger & Maris,
 #'   2015) and [kits_dif_combine()], [kits_item_table()]; `plot()` of most results (plotly),

@@ -98,7 +98,7 @@ no score above their fixed steps).
 \item \code{itemfit}: the conditional item fit on the calibration data, as \code{\link[=kits_itemfit]{kits_itemfit()}} (NULL when
 it cannot be computed).
 \item \code{diagnostics}: the checks of the calibration (see \code{\link[=kits_check]{kits_check()}}).
-\item \code{info}: the call, settings and data fingerprint (see \code{\link[=kits_info]{kits_info()}}).
+\item \code{info}: the call, settings and data fingerprint (see \code{\link[=kits_provenance]{kits_provenance()}}).
 }
 }
 \description{

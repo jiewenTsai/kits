@@ -11,21 +11,21 @@ anchors <- data.frame(item_id = paste0("a", 1:5), tau = c(40, 47, 51, 55, 60))
 
 # ---- A1 隱私 -------------------------------------------------------------------------------------------------
 
-test_that("A1 kits_info()$call 不帶資料：do.call()、map() 給的值寫 <data>；名字和設定照寫", {
-  via_do_call <- kits_info(do.call(kits_item, list(young, scale = "young")))$call
+test_that("A1 kits_provenance()$call 不帶資料：do.call()、map() 給的值寫 <data>；名字和設定照寫", {
+  via_do_call <- kits_provenance(do.call(kits_item, list(young, scale = "young")))$call
   expect_equal(via_do_call, "kits_item(<data>, scale = \"young\")")
   expect_false(grepl("[0-9]{2}", via_do_call))
   via_map <- purrr::map(list(young), \(x) kits_item(x, scale = "s"))[[1]]
-  expect_false(grepl("structure|c\\(", kits_info(via_map)$call))
-  expect_equal(kits_info(item_y)$call, "kits_item(young, scale = \"young\")")
-  expect_equal(kits_info(kits_linking(item_o, item_y, n_boot = 20))$call, "kits_linking(item_o, item_y, n_boot = 20)")
+  expect_false(grepl("structure|c\\(", kits_provenance(via_map)$call))
+  expect_equal(kits_provenance(item_y)$call, "kits_item(young, scale = \"young\")")
+  expect_equal(kits_provenance(kits_linking(item_o, item_y, n_boot = 20))$call, "kits_linking(item_o, item_y, n_boot = 20)")
   # a single child's score and age given by value are data
   norm <- data.frame(age_m = c(6, 12), mu = c(40, 60), sigma = 5, epsilon = 0, delta = 1)
   s1 <- kits_subj(young, item_y)
-  expect_equal(kits_info(do.call(kits_subj, list(young, item_y)))$call, "kits_subj(<data>, <data>)")
+  expect_equal(kits_provenance(do.call(kits_subj, list(young, item_y)))$call, "kits_subj(<data>, <data>)")
   # persons given by value
   p <- data.frame(visit_id = rownames(young), wave_m = 12)
-  expect_match(kits_info(do.call(kits_subj, list(young, item_y, persons = p)))$call, "persons = <data>", fixed = TRUE)
+  expect_match(kits_provenance(do.call(kits_subj, list(young, item_y, persons = p)))$call, "persons = <data>", fixed = TRUE)
   # kits_check() labels a value by its position
   expect_equal(unique(do.call(kits_check, list(item_y, all = TRUE))$object), "object 1")
   expect_true(is.numeric(norm$mu))

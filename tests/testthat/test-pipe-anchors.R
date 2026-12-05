@@ -81,7 +81,7 @@ test_that("kits_anchors()：用 KIT 題號的模擬資料連到 D；連結記下
   expect_equal(d_link$n, 8)
   expect_equal(d_link$to_scale, "D")
   expect_equal(d_link$settings$key, "gsed2406")
-  expect_equal(kits_info(d_link)$settings$key, "gsed2406")
+  expect_equal(kits_provenance(d_link)$settings$key, "gsed2406")
   expect_output(print(d_link), "dscore key gsed2406")
   manual <- kits_linking(item, data.frame(item_id = a$item_id, tau = a$tau))
   expect_identical(c(d_link$intercept, d_link$slope), c(manual$intercept, manual$slope))

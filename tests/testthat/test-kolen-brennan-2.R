@@ -407,7 +407,7 @@ test_that("kits_link_check()：沒有 persons 時跳過同齡的檢查；錯的�
   expect_output(print(chk), "concurrent CML")
   expect_output(print(summary(chk)), "Diagnostics")
   expect_s3_class(kits_check(chk, all = TRUE), "kits_check")
-  expect_equal(kits_info(chk)$settings$tol, 0.2)
+  expect_equal(kits_provenance(chk)$settings$tol, 0.2)
 })
 
 test_that("同齡線的收斂用梯度和 Hessian 判斷（nlminb 的 singular convergence 不算沒收斂）", {

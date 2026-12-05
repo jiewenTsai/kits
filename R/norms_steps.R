@@ -12,7 +12,7 @@
 #'
 #' Details: `jw.tutor::tutor("norms")` and tutorial_algorithms/04_norms.html.
 #'
-#' @param d The score of each person-wave (for example the D score). For a [kits_subj()] result `s`,
+#' @param x The score of each person-wave (for example the D score). For a [kits_subj()] result `s`,
 #'   give `s$theta` and `s$age_m`.
 #' @param age_m Age in months of each person-wave.
 #' @param ages The ages at which the norms will be given.
@@ -59,14 +59,15 @@ NULL
 
 #' @rdname kits_norm_steps
 #' @export
-kits_norm_data <- function(d, age_m, ages, pad = 1, age_x = sqrt, ...) {
+kits_norm_data <- function(x, age_m, ages, pad = 1, age_x = sqrt, ...) {
+  if ("d" %in% ...names()) return(renamed_call(sys.call(), parent.frame(), "d", "x"))
   no_extra_args(..., fun = "kits_norm_data")
   age_x_text <- age_x_code(substitute(age_x), age_x)
-  abort_if(inherits(d, "kits_subj"),
+  abort_if(inherits(x, "kits_subj"),
            "kits_norm_data() takes the scores and ages as vectors: kits_norm_data(s$theta, s$age_m, ages). ",
            "kits_norms(s, ages) takes a kits_subj directly.")
-  need_d_age(d, age_m)
-  norm_data_step(d, age_m, ages, pad, age_x, age_x_text, scale = NA_character_)
+  need_d_age(x, age_m)
+  norm_data_step(x, age_m, ages, pad, age_x, age_x_text, scale = NA_character_)
 }
 
 #' @rdname kits_norm_steps

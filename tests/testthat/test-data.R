@@ -23,9 +23,9 @@ test_that("三種形式給同樣的校準和分數：矩陣、寬的 data.frame�
     expect_equal(kits_subj(d, it)$visit_id, rownames(X))
   }
   expect_equal(kits_item(wide_id)$scale, "wide_id")
-  expect_equal(kits_info(kits_item(wide_id))$input$class, "wide data.frame")
-  expect_equal(kits_info(kits_item(long_full))$input$class, "long data.frame")
-  expect_null(kits_info(item)$input)
+  expect_equal(kits_provenance(kits_item(wide_id))$input$class, "wide data.frame")
+  expect_equal(kits_provenance(kits_item(long_full))$input$class, "long data.frame")
+  expect_null(kits_provenance(item)$input)
   # 長格式：NA 的分數不算作答
   expect_equal(nrow(kits_subj(long, item)), 400)
   expect_equal(kits_subj(long, item)$raw[1], sum(X[1, -1]))
@@ -95,12 +95,12 @@ test_that("kits_subj(persons = )：人的欄位接在 flag 後面；有波次時
   dg <- attr(s, "diagnostics")
   expect_true(all(c("reliability, wave 12", "reliability, wave 24") %in% dg$check))
   expect_false(any(grepl("reliability", attr(kits_subj(X, item), "diagnostics")$check)))
-  fp <- kits_info(s)$persons
+  fp <- kits_provenance(s)$persons
   expect_equal(fp$columns, c("wave_m", "age_m", "sex"))
   expect_equal(fp$n_rows, 400)
-  expect_equal(kits_info(kits_subj(X, item, persons = persons))$persons, fp)   # 和列的順序無關
-  expect_output(print(kits_info(s)), "Persons table: 400 person-waves, columns wave_m, age_m, sex")
-  expect_null(kits_info(kits_subj(X, item))$persons)
+  expect_equal(kits_provenance(kits_subj(X, item, persons = persons))$persons, fp)   # 和列的順序無關
+  expect_output(print(kits_provenance(s)), "Persons table: 400 person-waves, columns wave_m, age_m, sex")
+  expect_null(kits_provenance(kits_subj(X, item))$persons)
   # 多的列沒關係；少了人、id 重複、月齡不是數字、沒有可接的欄都停下來
   more <- rbind(persons,
                 data.frame(visit_id = "zz", wave_m = 36, age_m = 36, sex = "boy", other = 1))

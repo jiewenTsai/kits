@@ -1,4 +1,4 @@
-# 診斷、summary()、kits_check()、來源紀錄（kits_info）、有類別的錯誤和警告
+# 診斷、summary()、kits_check()、來源紀錄（kits_provenance）、有類別的錯誤和警告
 set.seed(3)
 
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-2, -1, 1))
@@ -113,7 +113,7 @@ test_that("常模、篩波次、交互作用模型、偏移的檢查", {
   expect_output(pr(drift), "kits_item(<new data>, fixed_params = x$fix)", fixed = TRUE)
   d_new <- data.frame(visit_id = rownames(new), new)
   drift_d <- kits_drift(d_new, item)
-  expect_equal(kits_info(drift_d)$input$name, "d_new")
+  expect_equal(kits_provenance(drift_d)$input$name, "d_new")
   expect_output(pr(drift_d), "kits_item(d_new, fixed_params = x$fix)", fixed = TRUE)
   expect_equal(drift_d$items, drift$items)
 })
@@ -161,10 +161,10 @@ test_that("summary()：簡短的印出加上整張診斷表", {
   expect_true(any(grepl("<kits_itemfit>", capture.output(print(summary(kits_itemfit(X, item)))))))
 })
 
-test_that("同樣的輸入給完全相同的物件；kits_info 記下呼叫、版本、設定、資料指紋", {
+test_that("同樣的輸入給完全相同的物件；kits_provenance() 記下呼叫、版本、設定、資料指紋", {
   expect_identical(kits_item(X), kits_item(X))
   expect_identical(kits_subj(X, item), kits_subj(X, item))
-  info <- kits_info(item)
+  info <- kits_provenance(item)
   expect_s3_class(info, "kits_info")
   expect_equal(info$call, "kits_item(X)")
   expect_equal(info$version, as.character(utils::packageVersion("kits")))
@@ -174,16 +174,16 @@ test_that("同樣的輸入給完全相同的物件；kits_info 記下呼叫、�
   # 矩陣和長格式是同一份資料：指紋相同
   long <- data.frame(visit_id = rep(rownames(X), ncol(X)),
                      item_id = rep(colnames(X), each = nrow(X)), item_score = as.vector(X))
-  expect_equal(kits_info(kits_item(long[sample(nrow(long)), ]))$data, info$data)
+  expect_equal(kits_provenance(kits_item(long[sample(nrow(long)), ]))$data, info$data)
   Y <- X
   Y[1, 1] <- 1L - Y[1, 1]
-  expect_false(identical(kits_info(kits_item(Y))$data$scores_md5, info$data$scores_md5))
+  expect_false(identical(kits_provenance(kits_item(Y))$data$scores_md5, info$data$scores_md5))
   expect_output(print(info), "Call: kits_item\\(X\\)")
-  expect_output(print(kits_info(kits_linking(item, data.frame(item_id = c("a1", "a2", "a3", "a4"), tau = c(40, 50, 45, 55)), n_boot = 0))),
+  expect_output(print(kits_provenance(kits_linking(item, data.frame(item_id = c("a1", "a2", "a3", "a4"), tau = c(40, 50, 45, 55)), n_boot = 0))),
                 "kits_linking\\(item, ")
-  expect_equal(kits_info(kits_linking(item, data.frame(item_id = c("a1", "a2", "a3", "a4"), tau = c(40, 50, 45, 55)), n_boot = 200))$call,
+  expect_equal(kits_provenance(kits_linking(item, data.frame(item_id = c("a1", "a2", "a3", "a4"), tau = c(40, 50, 45, 55)), n_boot = 200))$call,
                "kits_linking(item, data.frame(item_id = c(<data>, <data>, <data>, <data>), tau = c(<data>, <data>, <data>, <data>)), n_boot = 200)")
-  expect_error(kits_info(1), class = "kits_error_input")
+  expect_error(kits_provenance(1), class = "kits_error_input")
 })
 
 test_that("錯誤、警告、訊息都有類別", {

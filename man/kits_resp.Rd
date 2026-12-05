@@ -29,7 +29,7 @@ per person-wave; extra rows are fine). Its columns are added to the table.}
 \value{
 A \code{kits_resp}: a data.frame with one row per person-wave, the columns of the child first,
 then the items; \code{attr(, "items")} (the item columns), \code{attr(, "domain")} (when the data had
-one), diagnostics and \code{\link[=kits_info]{kits_info()}}.
+one), diagnostics and \code{\link[=kits_provenance]{kits_provenance()}}.
 }
 \description{
 \code{kits_resp()} puts the responses of one domain and the information of each child in one table,

@@ -23,7 +23,7 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #' Details: `jw.tutor::tutor("norms")` and tutorial_algorithms/04_norms.html; the
 #' models tutorial (tutorial_models/kits_models.html), section 8.
 #'
-#' @param d The score of each person-wave (for example the D score), or a [kits_subj()] result
+#' @param x The score of each person-wave (for example the D score), or a [kits_subj()] result
 #'   (its `theta` and `age_m` are used; a message says when its scale is not `"D"`).
 #' @param age_m Age in months of each person-wave (not with a kits_subj: taken from its column).
 #' @param ages The ages at which to output the norms. With a [kits_subj()] it can be left out: then
@@ -49,7 +49,7 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #'   * `attr(, "kits_args")`: the settings (`ages_in`, `degrees`, `pad`, `delta_starts`, `age_x`,
 #'     `pct`, `delta_max`).
 #'   * `attr(, "scale")`, `attr(, "diagnostics")` ([kits_check()]), `attr(, "info")`
-#'     ([kits_info()]).
+#'     ([kits_provenance()]).
 #'   * With `by`: the group columns first; `attr(, "by")` names them, `attr(, "groups")` keeps
 #'     each norm.
 #'
@@ -88,37 +88,40 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #'   select(sex, age_m, P50)
 #' kits_norm_z(c(50, 60), age_m = c(12, 24), by_sex, by = tibble(sex = c("boy", "girl")))
 #' @export
-kits_norms <- function(d, ...) UseMethod("kits_norms")
+kits_norms <- function(x, ...) {
+  if ("d" %in% ...names()) return(renamed_call(sys.call(), parent.frame(), "d", "x"))
+  UseMethod("kits_norms")
+}
 
 #' @rdname kits_norms
 #' @export
-kits_norms.default <- function(d, age_m, ages, degrees = c(5, 4, 3, 2), age_x = sqrt, pct = NORM_PCT,
+kits_norms.default <- function(x, age_m, ages, degrees = c(5, 4, 3, 2), age_x = sqrt, pct = NORM_PCT,
                                pad = 1, delta_starts = c(0.5, 1, 1.5, 2), delta_max = 3,
                                by = NULL, ...) {
   no_extra_args(..., fun = "kits_norms")
   call <- call_text(sys.call(), name = "kits_norms")
   age_x_text <- age_x_code(substitute(age_x), age_x)   # 例如 "sqrt"
-  d_expr <- substitute(d)
+  d_expr <- substitute(x)
   if (missing(ages)) {
-    kits_abort("Give the ages of the norms: kits_norms(d, age_m, ages).", class = "kits_error_input")
+    kits_abort("Give the ages of the norms: kits_norms(x, age_m, ages).", class = "kits_error_input")
   }
-  input <- data_input(d, d_expr)
+  input <- data_input(x, d_expr)
   settings <- list(degrees = degrees, age_x = age_x, age_x_text = age_x_text, pct = pct, pad = pad,
                    delta_starts = delta_starts, delta_max = delta_max)
-  groups <- by_frame(by, length(d))
-  fit_norms_by(d, age_m, ages, settings, NA_character_, call, input, groups)
+  groups <- by_frame(by, length(x))
+  fit_norms_by(x, age_m, ages, settings, NA_character_, call, input, groups)
 }
 
 #' @rdname kits_norms
 #' @export
-kits_norms.kits_subj <- function(d, ages, degrees = c(5, 4, 3, 2), age_x = sqrt, pct = NORM_PCT,
+kits_norms.kits_subj <- function(x, ages, degrees = c(5, 4, 3, 2), age_x = sqrt, pct = NORM_PCT,
                                  pad = 1, delta_starts = c(0.5, 1, 1.5, 2), delta_max = 3,
                                  by = NULL, ...) {
   subj_extra_args(..., fun = "kits_norms", form = "kits_norms(s, ages, ...)")
   call <- call_text(sys.call(), name = "kits_norms")
   age_x_text <- age_x_code(substitute(age_x), age_x)
-  d_expr <- substitute(d)
-  s <- d
+  d_expr <- substitute(x)
+  s <- x
   input <- data_input(s, d_expr)
   auto <- missing(ages)
   if (auto) {   # kits_norm_ages() 的規則：第一波的 1% 到最後一波的 99%；範圍外的資料不用（pad = 0）
@@ -217,7 +220,7 @@ fit_norms_groups <- function(d, age_m, ages, settings, scale, call, input, group
   if (is.null(groups)) {
     return(fit_norms(d, age_m, ages, settings, scale = scale, call = call, input = input))
   }
-  abort_if(length(d) != length(age_m), "`d` and `age_m` must have the same length.")
+  abort_if(length(d) != length(age_m), "`x` and `age_m` must have the same length.")
   g <- group_keys(groups)
   fit_one <- function(i) {
     rows <- g$id == i
@@ -333,7 +336,7 @@ norm_table_step <- function(fit, pct, delta_max, call, input = NULL) {
   attr(out, "kits_args") <- args
   attr(out, "scale") <- setting$scale
   attr(out, "diagnostics") <- norm_diagnostics(fit$model, par, delta_max, fit$data, setting$age_x)
-  # kits_info() 的設定：同樣的值（拿掉 ages_in、pct），加上常模的月齡範圍
+  # kits_provenance() 的設定：同樣的值（拿掉 ages_in、pct），加上常模的月齡範圍
   settings <- c(args[c("degrees", "age_x", "pad", "delta_starts", "delta_max")], list(ages = range(ages)))
   attr(out, "info") <- make_info(call, settings, values_fingerprint(fit$data$d, fit$data$age_m), input = input)
   attr(out, "fitted") <- list(from = min(ages), to = max(ages), rows = nrow(out))

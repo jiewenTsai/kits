@@ -41,8 +41,9 @@ mean_link_se <- function(theta, se_link, links = NULL) {
 #' `plot()` draws the mean +/- SD (or the median and quartiles) at the median age of each wave.
 #' Details: tutorial_algorithms/06_scale.html.
 #'
-#' @param s Scores on one scale: a [kits_subj()] result (converted) with `wave_m` and optionally `cohort`, `age_m`,
+#' @param x Scores on one scale: a [kits_subj()] result (converted) with `wave_m` and optionally `cohort`, `age_m`,
 #'   `se`, `se_link` and `flag`; or a data.frame with `theta` and `wave_m` and any of those.
+#' @param s The old name of `x` (before kits 0.34.0); it still works, with a warning, until kits 1.0.
 #' @param extremes Use the children with a zero or a perfect score (`flag`) in `sd_true`? `TRUE` (the default) uses
 #'   every child; `FALSE` leaves them out of both the SD and the mean error variance.
 #' @return A table (a data.frame) with one row per cohort x wave, in the order of cohort and wave:
@@ -54,7 +55,7 @@ mean_link_se <- function(theta, se_link, links = NULL) {
 #'   `attr(, "cohorts")` compares cohorts at shared waves; its `se_link` is the linking error of
 #'   the difference: when both cohorts' scores know their chain of links (with resamples), the
 #'   chains are resampled together, so a link both cohorts pass through (for example M03 -> D)
-#'   cancels; otherwise the two errors are added as if independent. Diagnostics and [kits_info()] too.
+#'   cancels; otherwise the two errors are added as if independent. Diagnostics and [kits_provenance()] too.
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}
@@ -84,18 +85,19 @@ mean_link_se <- function(theta, se_link, links = NULL) {
 #'   list_rbind(names_to = "domain")
 #' p <- plot(both)
 #' @export
-kits_vertical <- function(s, extremes = TRUE) {
+kits_vertical <- function(x, extremes = TRUE, s) {
+  if (!missing(s)) return(renamed_call(sys.call(), parent.frame(), "s", "x"))
   call <- call_text(sys.call())
-  abort_if(!is.data.frame(s), "`s` must be a kits_subj() result or a data.frame with theta and wave_m.")
-  need_cols(s, c("theta", "wave_m"), "s")
-  abort_if(!is.numeric(s$theta) || !is.numeric(s$wave_m), "`s$theta` and `s$wave_m` must be numbers.")
+  abort_if(!is.data.frame(x), "`x` must be a kits_subj() result or a data.frame with theta and wave_m.")
+  need_cols(x, c("theta", "wave_m"), "x")
+  abort_if(!is.numeric(x$theta) || !is.numeric(x$wave_m), "`x$theta` and `x$wave_m` must be numbers.")
   abort_if(!isTRUE(extremes) && !isFALSE(extremes), "`extremes` must be TRUE or FALSE.")
-  d <- as.data.frame(s) |>
+  d <- as.data.frame(x) |>
     filter(is.finite(theta), !is.na(wave_m))
   has_cohort <- "cohort" %in% names(d)
   cohort <- if (has_cohort) as.character(d$cohort) else rep(NA_character_, nrow(d))
   d <- mutate(d, cohort = cohort, extreme = !extremes & flag_extreme(d))
-  chains <- score_link_chains(s, d)
+  chains <- score_link_chains(x, d)
   d$.chain <- chains$row
   tab <- d |>
     summarise(wave_stats(pick(everything()), chains$links), thetas = list(theta),
@@ -115,9 +117,9 @@ kits_vertical <- function(s, extremes = TRUE) {
   if (!"se_link" %in% names(d)) tab$se_link <- NULL
   out <- kits_table(tab, "kits_vertical")
   attr(out, "cohorts") <- cohorts
-  attr(out, "scale") <- scale_of(s)
+  attr(out, "scale") <- scale_of(x)
   attr(out, "diagnostics") <- vertical_diagnostics(out, cohorts, "se" %in% names(d))
-  attr(out, "info") <- make_info(call, list(scale = scale_of(s), extremes = extremes), values_fingerprint(d$theta, d$wave_m,
+  attr(out, "info") <- make_info(call, list(scale = scale_of(x), extremes = extremes), values_fingerprint(d$theta, d$wave_m,
       cohort))
   out
 }
