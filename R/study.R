@@ -385,8 +385,7 @@ study_set_settings <- function(x, settings) {
   x
 }
 
-# 第 2 到 4 階段：還沒做
-study_round <- function(x, data, ...) kits_abort("update(x, data = ) is not ready yet (kits 1.0 in development).")
+# 第 3、4 階段：還沒做（第 2 階段 study_round() 在 study_round.R）
 study_link <- function(x, anchors, ...) kits_abort("update(x, anchors = ) is not ready yet (kits 1.0 in development).")
 study_steps <- function(x, steps, ...) kits_abort("update(x, steps = ) is not ready yet (kits 1.0 in development).")
 

@@ -1,0 +1,97 @@
+# 容器第 2 階段：update(x, data = )（一輪校準）。和 kitsUI 的數字逐一比對在 kits-work/check/check-round.R
+# （kitsUI 的標準答案，同一份 kitm03、kitm36 資料，第 1、2 輪的題庫、版本、波次、波次摘要都完全相同）
+
+round_data <- function(waves, domains = "lan") {
+  d <- as.data.frame(kitm03$responses)
+  d[d$wave_m %in% waves & d$domain %in% domains, ]
+}
+
+test_that("a first round calibrates freely and fills the bank, waves and summary", {
+  st <- update(study_new(), data = round_data(c(3, 6, 12)))
+  expect_identical(st$rounds$round, "R1")
+  expect_identical(st$rounds$status, "ok")
+  expect_identical(unique(st$bank$cohort), "M03")
+  expect_identical(unique(st$bank$round), "R1")
+  expect_identical(st$waves$wave_m, c(3, 6, 12))
+  expect_identical(st$wave_summary$wave_m, c(3, 6, 12))
+  expect_identical(st$log$id, "calibration_free")
+  expect_identical(nrow(st$versions), 0L)
+  # 自由校準的題庫 = kits_item() 的參數
+  X <- study_matrix(round_data(c(3, 6, 12)), FALSE)
+  cf <- as.data.frame(coef(kits_item(X, scale = "lan M03")))
+  expect_identical(st$bank$beta, cf$beta)
+  expect_identical(st$bank$beta_se, cf$beta_se)
+})
+
+test_that("a later round keeps the old bank, adds new steps and makes new versions for drift", {
+  st1 <- update(study_new(), data = round_data(c(3, 6, 12), c("lan", "motor")), label = "1")
+  st2 <- suppressMessages(update(st1, data = round_data(c(18, 24), c("lan", "motor")), label = "2"))
+  old <- st2$bank[st2$bank$round == "1", ]
+  expect_identical(old, st1$bank)                      # 舊的 beta 不變
+  expect_identical(st2$versions$current_id, "bodyaf15_r2")
+  expect_identical(st2$versions$data_cohort, "M03")
+  expect_true(all(c("drift", "new_version", "category_kept", "calibration_fixed") %in% st2$log$id))
+  expect_identical(st2$log$item_id[st2$log$id == "new_version"], "bodyaf15")
+  expect_identical(nrow(st1$rounds), 1L)               # 原物件不變
+})
+
+test_that("round labels default to R<n> and must be new letters and digits", {
+  st <- update(study_new(), data = round_data(3), label = "A1")
+  expect_identical(study_round_label(st, NULL), "R2")
+  expect_error(update(st, data = round_data(6), label = "A1"), "already", class = "kits_error_input")
+  expect_error(update(st, data = round_data(6), label = "R 2"), class = "kits_error_input")
+})
+
+test_that("data needs domain, cohort and wave_m", {
+  d <- round_data(3)
+  expect_error(update(study_new(), data = d[setdiff(names(d), "domain")]), class = "kits_error_data")
+  d$cohort[1] <- ""
+  expect_error(update(study_new(), data = d), class = "kits_error_data")
+})
+
+test_that("excluded scales are left out and logged", {
+  st <- update(study_new(), data = round_data(c(3, 6), c("lan", "motor")),
+               exclude = data.frame(domain = "motor", cohort = "M03"))
+  expect_identical(unique(st$bank$domain), "lan")
+  expect_identical(st$log$id[st$log$domain == "motor"], "excluded")
+  expect_error(update(study_new(), data = round_data(3), exclude = data.frame(domain = "cog", cohort = "M03")),
+               "not in this round", class = "kits_error_input")
+  expect_error(update(study_new(), data = round_data(3), exclude = data.frame(domain = "lan", cohort = "M03")),
+               "nothing to calibrate", class = "kits_error_input")
+})
+
+test_that("a round with a stopped scale adds nothing and says why", {
+  d <- round_data(3)
+  d <- d[d$item_id == d$item_id[1], ]                  # 只有一題：沒有題可以估計
+  err <- expect_error(update(study_new(), data = d), class = "kits_error_round")
+  expect_identical(err$stopped, data.frame(domain = "lan", cohort = "M03"))
+  expect_true("stop" %in% err$log$id)
+})
+
+test_that("score category problems and caps follow the kitsUI rules", {
+  expect_identical(study_score_problem(c(1, 2, 3))$problem, "no 0 score")
+  expect_identical(study_score_problem(c(0, 2))$problem, "score gap")
+  expect_identical(study_score_problem(2)$problem, "one score only")
+  expect_identical(study_score_problem(c(0, 1, 2))$problem, NA_character_)
+  expect_identical(study_runs(c(1, 2, 3, 5, 7, 8, 9)), "1-3, 5, 7-9")
+  expect_identical(study_runs(c(7, 8)), "7, 8")
+  bank <- data.frame(item_id = "a", item_score = 1L)
+  X <- cbind(a = c(0, 1, 2, 3, 3), b = 0:4)
+  out <- study_cap(X, bank)
+  expect_identical(unname(out$X[, "a"]), c(0, 1, 2, 3, 3))   # 2、3 連續，可以當新步驟
+  X[3, "a"] <- 0
+  out <- study_cap(X, bank)
+  expect_identical(unname(out$X[, "a"]), c(0, 1, 0, 1, 1))   # 沒有人得 2 分：3 分併為 1 分
+  expect_match(out$log$detail, "2 visits above score 1, merged into 1")
+  out <- study_cap(cbind(a = c(0, 1, 2, 2)), bank, no_new = "a")
+  expect_identical(unname(out$X[, "a"]), c(0, 1, 1, 1))
+})
+
+test_that("a stricter flag rule marks the round as flagged, and calibrates as usual", {
+  st1 <- update(study_new(), data = round_data(c(3, 6, 12), "motor"), label = "1")
+  st2 <- update(st1, settings = list(round = list(flag_fixed = 1000)))
+  st2 <- suppressMessages(update(st2, data = round_data(c(18, 24), "motor"), label = "2"))
+  expect_identical(st2$rounds$status, c("ok", "flagged"))
+  expect_true("flag" %in% st2$log$id)
+  expect_true(nrow(st2$bank) >= nrow(st1$bank))
+})
