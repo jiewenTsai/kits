@@ -59,7 +59,7 @@ CATEGORY_COLS <- c(PAL$gray, PAL$blue, PAL$orange, "#009E73", "#CC79A7", "#E69F0
 plot.kits_item <- function(x, type = c("category", "expected", "wright", "fit", "observed"),
                            items = NULL, theta = NULL, scores = NULL, data = NULL, group = NULL,
                            step = 1, persons = NULL, ...) {
-  type <- match_option(type, c("category", "expected", "wright", "fit", "observed"), "type")
+  type <- match_option(type, ITEM_PLOT_TYPES, "type")
   if (type == "observed") {
     return(item_observed_plot(x, items, data, group, step, persons, scores))
   }
@@ -91,6 +91,70 @@ plot.kits_item <- function(x, type = c("category", "expected", "wright", "fit", 
   plotly::subplot(panels, nrows = rows, shareX = TRUE, shareY = TRUE, margin = 0.04) |>
     plotly::layout(xaxis = list(title = x_title), yaxis = list(title = LAB$prob)) |>
     kits_style(LAB$title_item_curves)
+}
+
+# 校準的圖的種類（plot(item, type = ) 和 as.data.frame(item, what = ) 共用）
+ITEM_PLOT_TYPES <- c("category", "expected", "wright", "fit", "observed")
+
+# 校準的圖的資料（as.data.frame(item, what = )）：和 plot(item, type = ) 畫的數字相同；題目預設全部（不限 9 題）
+item_plot_data <- function(x, what, items = NULL, theta = NULL, scores = NULL, data = NULL, group = NULL, step = 1,
+                           persons = NULL, ...) {
+  if (what == "fit") {
+    abort_if(is.null(x$itemfit), "This calibration has no item fit (x$itemfit is NULL; see summary(x)).")
+    d <- drop_table_class(as.data.frame(x$itemfit))
+    return(d[d$item_id %in% pick_items(d$item_id, items), , drop = FALSE])
+  }
+  if (what == "wright") {
+    abort_if(is.null(scores) || !is.data.frame(scores) || !"theta" %in% names(scores),
+             "what = \"wright\" needs the children: as.data.frame(item, what = \"wright\", scores = scores).")
+    need_same_scale(scale_of(x), scale_of(scores),
+                    sprintf("The scores are on scale %s, the thresholds on %s; ", scale_of(scores), scale_of(x)),
+                    "convert one of them first.")
+    thr <- as.data.frame(x$thresholds)
+    thr <- thr[thr$item_id %in% pick_items(unique(thr$item_id), items), , drop = FALSE]
+    return(rbind(data.frame(kind = "threshold", item_id = thr$item_id, item_score = as.integer(thr$item_score),
+                            value = thr$thr),
+                 data.frame(kind = rep("person", length(scores$theta)), item_id = NA_character_,
+                            item_score = NA_integer_, value = scores$theta)))
+  }
+  if (what == "observed") {
+    return(item_observed_data(x, items, data, group, step, persons, scores))
+  }
+  parms <- param_frame(x)
+  shown <- pick_items(sort(unique(parms$item_id)), items)
+  if (is.null(theta)) theta <- seq(min(parms$beta) - 3, max(parms$beta) + 3, by = 0.05)
+  abort_if(!is.numeric(theta) || length(theta) < 2 || any(!is.finite(theta)),
+           "`theta` must be a grid of at least 2 finite numbers.")
+  beta_of <- betas_by_item(parms)
+  rows <- map(shown, \(it) {
+    pc <- algo_pcm(theta, beta_of[[it]])
+    if (what == "expected") {
+      return(data.frame(item_id = it, theta = theta, expected = pc$E))
+    }
+    data.frame(item_id = it, theta = rep(theta, ncol(pc$P)), item_score = rep(seq_len(ncol(pc$P)) - 1L, each = length(theta)),
+               p = as.vector(pc$P))
+  })
+  list_rbind(rows)
+}
+
+# 實際的通過率（type = "observed" 的點）：每題、每組、每段 0.5 logit 至少 10 人
+item_observed_data <- function(x, items, data, group, step, persons, scores) {
+  abort_if(is.null(data), "what = \"observed\" needs the responses: as.data.frame(item, what = \"observed\", data = X).")
+  need_pass_step(step)
+  d <- observed_data(x, data, group, persons, scores)
+  beta_of <- betas_by_item(param_frame(x))
+  shown <- pick_items(intersect(names(beta_of), unique(d$item_id)), items)
+  unknown <- setdiff(names(step), names(beta_of))
+  abort_if(length(unknown) > 0, "`step` names item(s) not in the parameters: ", some_ids(unknown, 10), ".")
+  d |>
+    filter(item_id %in% shown) |>
+    mutate(step = step_of(item_id, step), pass = item_score >= step, bin = (floor(theta / OBS_BIN) + 0.5) * OBS_BIN) |>
+    summarise(n = n(), n_pass = sum(pass), theta = mean(theta), .by = c(item_id, group, step, bin)) |>
+    filter(n >= OBS_MIN_N) |>
+    mutate(pct = 100 * n_pass / n) |>
+    arrange(match(item_id, shown), group, bin) |>
+    select(item_id, group, step, bin, theta, n, n_pass, pct) |>
+    as.data.frame()
 }
 
 # Wright map：孩子的分數和門檻要在同一條量尺上（兩邊都有記錄時檢查）
@@ -481,13 +545,7 @@ plot.kits_itemfit <- function(x, type = c("both", "infit", "outfit"), items = NU
 plot.kits_drift <- function(x, type = c("scatter", "difference"), items = NULL, ...) {
   type <- match_option(type, c("scatter", "difference"), "type")
   shown <- pick_items(x$items$item_id, items)
-  status <- as.data.frame(x$items) |>
-    transmute(item_id, status = case_when(is.na(drift) ~ "not judged", drift ~ "drift",
-                                          suggest_fix ~ "fix", .default = "other"))
-  d <- as.data.frame(x$points) |>
-    filter(item_id %in% shown) |>
-    left_join(status, by = "item_id") |>
-    mutate(step = paste0(item_id, ":", item_score))
+  d <- drift_plot_data(x, shown)   # as.data.frame(drift, what = type) 的資料
   looks <- list(fix = list(col = PAL$blue, symbol = "circle", name = "Suggested to fix"),
                 drift = list(col = PAL$orange, symbol = "x", name = "Drift (step dropped)"),
                 other = list(col = PAL$black, symbol = "square", name = "Not suggested"),

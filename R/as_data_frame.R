@@ -1,46 +1,72 @@
-# as.data.frame() 給串列的結果：一列（或每個單位一列）的摘要，好用 dplyr::bind_rows() 疊起來比較。
+# as.data.frame()（1.0，spec §10 第 8 點）：as.data.frame(x) 是物件的主表（item 的門檻表、link 的 points、drift 的 items）；
+# 畫圖的資料是 as.data.frame(x, what = "<圖的名字>")，what 和 plot(x, type = ) 用同一組名字。
+# 0.34 的一列摘要（item、link、drift、kits_omni）搬到 summary(x)$overview，好用 dplyr::bind_rows() 疊起來比較。
 # 數字直接從物件拿（和 print()、summary() 相同）；checks 是診斷裡最嚴重的狀態（warn、note、ok）。
 
-#' One-row summaries of kits results, ready to stack
+#' The tables of kits results
 #'
-#' `as.data.frame()` turns a result that is a list into a plain data.frame with one row
-#' (or one row per wave, per method, per item pattern), so that several results can be stacked with
-#' `dplyr::bind_rows()` and compared, for example the links of every domain.
-#' The numbers are those of the object (the same as `print()` and `summary()`).
-#' `checks` is the most serious status of the diagnostics (`"warn"`, `"note"` or `"ok"`; see [kits_check()]).
+#' `as.data.frame(x)` gives the main table of a result, as a plain data.frame. With `what`, it gives
+#' the data of a plot instead: `what` takes the names of `plot(x, type = )`, so that a program can
+#' draw the plot itself (the plots are not part of the object spec). The one-row summaries of
+#' kits 0.34 (of a calibration, a link, a drift check, a one-shot run) are `summary(x)$overview`:
+#' stack them with `dplyr::bind_rows()` to compare, for example, the links of every domain.
 #'
-#' The columns:
-#' * A link ([kits_linking()], [kits_link_line()]), one row:
-#'   `from`, `to` (the scale labels; several `from` scales are joined with ", "), `kind`
-#'   (`"calibration"`, `"anchors"`, or NA for your own points), `intercept`, `slope`,
-#'   `intercept_error`, `slope_error`, `cov_intercept_slope` (their covariance over the draws),
-#'   `intercept0`, `slope0` (the line before screening),
-#'   `n_points`, `n_dropped`, `n_items`, `n_failed` (resamples that could not be computed), `cut`,
-#'   `spread`, `unit`, `step` (`"all"` or the step, as text), `n_boot`, `seed`, `key` (the dscore
-#'   key of the anchors), `checks`. Values that do not apply are NA.
-#' * [kits_drift()], one row: `scale` (of `ref`), `intercept`, `slope`, `n_items`, `n_judged`,
-#'   `n_drift` (judged items with a dropped step), `n_fix` (items suggested for fixing), `n_steps`,
-#'   `n_steps_judged`, `n_steps_dropped`, `cut`, `min_n`, `checks`.
+#' The main tables:
+#' * [kits_item()]: the thresholds (`x$thresholds`, the same as `coef(x)`).
+#' * A link ([kits_linking()]): the points (`x$points`).
+#' * [kits_dif()]: the items (`x$items`). [kits_drift()]: the items (`x$items`). [kits_norms()]: the
+#'   table (`x$table`).
+#' * [kits_omni()]: the person scores (`x$subj`).
 #' * [kits_link_check()], one row per method: `from`, `to`, `method`, `intercept`, `slope`, `basis`,
-#'   `max_abs_diff`
-#'   (the largest |diff| over `theta`), `max_abs_z`, `max_abs_z_both` (NA without bootstrap draws), `checks`.
-#' * [kits_provenance()] (the provenance of any result), one row: `call`, `version`, `settings` (as text,
+#'   `max_abs_diff` (the largest |diff| over `theta`), `max_abs_z`, `max_abs_z_both` (NA without
+#'   bootstrap draws), `checks`.
+#' * A `kits_info` (`attr(x, "info")` or `x$info`), one row: `call`, `version`, `settings` (as text,
 #'   `"name = value; ..."`), `n_rows`, `data_md5` (of the responses, or of the values), `persons_md5`, `input`
 #'   (the name of the data object, when it was a data.frame or a kits_subj).
-#' * [kits_item()], one row: `scale`, `n_persons`, `n_items`, `n_steps`, `n_patterns`, `n_fixed`
-#'   (fixed steps), `n_left_out` (fixed items left out), `neg_loglik`, `convergence`,
-#'   `max_gradient`, `checks`.
-#' * [kits()], one row: the columns of [kits_item()], then `theta_mean`, `theta_sd`, `n_zero`, `n_perfect`,
-#'   `n_misfit` (persons by `flag`).
 #' * [kits_norm_screen()], one row per (cohort x) wave: its `waves` table.
 #' * [kits_norm_fit()], one row: `n`, `degrees` (as text), `neg_loglik`, `convergence`, `converged`, `grad_max`,
 #'   `n_at_bound`.
 #' * [kits_stats()], one row per item pattern: `pattern_id`, `n_items`, `items` (as text), `n`,
 #'   `max_raw`.
 #'
+#' The plot data (`what`):
+#' * [kits_item()]: `"category"`: `item_id`, `theta`, `item_score`, `p` (the probability of each
+#'   score); `"expected"`: `item_id`, `theta`, `expected`; `"wright"` (needs `scores`): `kind`
+#'   (`"threshold"` or `"person"`), `item_id`, `item_score`, `value` (the threshold, or the theta of
+#'   a child); `"fit"`: `x$itemfit`; `"observed"` (needs `data`): one row per item, group and bin
+#'   of 0.5 logits with at least 10 children: `item_id`, `group`, `step`, `bin`, `theta` (the mean
+#'   theta in the bin), `n`, `n_pass`, `pct`. `items`, `theta`, `scores`, `data`, `group`, `step`
+#'   and `persons` are those of `plot(x, type = )`; every item is kept unless `items` is given.
+#'   `"table"` and `"raw_table"` give the item positions by age (see [kits_item()]).
+#' * A link: `"points"` (the same as the main table).
+#' * [kits_drift()]: `"scatter"` and `"difference"`: the steps (`x$points`) with `status`
+#'   (`"fix"`, `"drift"`, `"other"`, `"not judged"`) and `step` (`"item:score"`).
+#' * [kits_dif()]: `"items"` (the main table) and `"steps"`: one row per step and group, with the
+#'   beta against the other group (two groups) or the joint calibration (more groups): `group`,
+#'   `step`, `x`, `x_se`, `y`, `y_se`, `z`, `flag` (|z| > 1.96).
+#'
+#' The overview (`summary(x)$overview`), one row:
+#' * A link: `from`, `to` (the scale labels; several `from` scales are joined with ", "), `kind`
+#'   (`"calibration"`, `"anchors"`, or NA for your own points), `intercept`, `slope`,
+#'   `intercept_error`, `slope_error`, `cov_intercept_slope` (their covariance over the draws),
+#'   `intercept0`, `slope0` (the line before screening),
+#'   `n_points`, `n_dropped`, `n_items`, `n_failed` (resamples that could not be computed), `cut`,
+#'   `spread`, `unit`, `step` (`"all"` or the step, as text), `n_boot`, `seed`, `key` (the dscore
+#'   key of the anchors), `checks`. Values that do not apply are NA.
+#' * [kits_drift()]: `scale` (of `ref`), `intercept`, `slope`, `n_items`, `n_judged`,
+#'   `n_drift` (judged items with a dropped step), `n_fix` (items suggested for fixing), `n_steps`,
+#'   `n_steps_judged`, `n_steps_dropped`, `cut`, `min_n`, `checks`.
+#' * [kits_item()]: `scale`, `n_persons`, `n_items`, `n_steps`, `n_patterns`, `n_fixed`
+#'   (fixed steps), `n_left_out` (fixed items left out), `neg_loglik`, `convergence`,
+#'   `max_gradient`, `checks`.
+#' * [kits_omni()]: the columns of [kits_item()], then `theta_mean`, `theta_sd`, `n_zero`, `n_perfect`,
+#'   `n_misfit` (persons by `flag`).
+#'
 #' @param x A kits result (see above).
 #' @param row.names,optional Not used (as in [base::as.data.frame()]).
-#' @param ... Not used.
+#' @param what The main table (the default), or the data of a plot: the `type` of `plot(x)`.
+#' @param ... For [kits_item()] the options of the plot data (`items`, `theta`, `scores`, `data`,
+#'   `group`, `step`, `persons`, as in `plot(x, type = )`); otherwise not used.
 #' @return A data.frame.
 #' @examples
 #' betas <- list(a1 = -2, a2 = -1, a3 = c(-0.5, 0.5), a4 = 0, a5 = c(0.5, 1.5), a6 = 2, a7 = 3)
@@ -51,19 +77,21 @@
 #' link <- kits_linking(item_old, item_young, n_boot = 100)
 #' as.data.frame(link)
 #'
-#' # Several links in one table
+#' # The data of a plot: the same names as plot(x, type = )
+#' as.data.frame(item_young, what = "expected", theta = c(-1, 0, 1))
+#'
+#' # Several links in one table: their overviews
 #' library(purrr)
 #' link_step1 <- kits_linking(item_old, item_young, step = 1, n_boot = 100)
 #' list(link, link_step1) |>
-#'   map(as.data.frame) |>
+#'   map(\(l) summary(l)$overview) |>
 #'   list_rbind()
 #'
 #' # The calibrations and their provenance
 #' list(item_young, item_old) |>
-#'   map(as.data.frame) |>
+#'   map(\(i) summary(i)$overview) |>
 #'   list_rbind()
-#' kits_provenance(item_young) |>
-#'   as.data.frame()
+#' as.data.frame(item_young$info)
 #' @name as.data.frame.kits
 NULL
 
@@ -83,7 +111,13 @@ value_or_na <- function(x, na = NA) {
 
 #' @rdname as.data.frame.kits
 #' @export
-as.data.frame.kits_link <- function(x, row.names = NULL, optional = FALSE, ...) {
+as.data.frame.kits_link <- function(x, row.names = NULL, optional = FALSE, what = "points", ...) {
+  match_option(what, "points", "what")
+  drop_table_class(as.data.frame(x$points))
+}
+
+# 一條連結的一列摘要（summary(link)$overview；0.34 的 as.data.frame(link)）
+link_overview <- function(x) {
   st <- x$settings
   data.frame(from = paste(x$from_scale, collapse = ", "),
              to = as.character(x$to_scale),
@@ -111,7 +145,29 @@ as.data.frame.kits_link <- function(x, row.names = NULL, optional = FALSE, ...) 
 
 #' @rdname as.data.frame.kits
 #' @export
-as.data.frame.kits_drift <- function(x, row.names = NULL, optional = FALSE, ...) {
+as.data.frame.kits_drift <- function(x, row.names = NULL, optional = FALSE, what = c("items", "scatter", "difference"),
+                                     ...) {
+  what <- match_option(what, c("items", "scatter", "difference"), "what")
+  if (what == "items") {
+    return(drop_table_class(as.data.frame(x$items)))
+  }
+  drift_plot_data(x)
+}
+
+# 偏移的圖的資料：每個步驟，加上題的狀態（plot.kits_drift() 的點）
+drift_plot_data <- function(x, shown = x$items$item_id) {
+  status <- as.data.frame(x$items) |>
+    transmute(item_id, status = case_when(is.na(drift) ~ "not judged", drift ~ "drift",
+                                          suggest_fix ~ "fix", .default = "other"))
+  as.data.frame(x$points) |>
+    filter(item_id %in% shown) |>
+    left_join(status, by = "item_id") |>
+    mutate(step = paste0(item_id, ":", item_score)) |>
+    drop_table_class()
+}
+
+# 偏移檢查的一列摘要（summary(drift)$overview；0.34 的 as.data.frame(drift)）
+drift_overview <- function(x) {
   items <- as.data.frame(x$items)
   points <- as.data.frame(x$points)
   settings <- x$info$settings
@@ -170,7 +226,17 @@ settings_text <- function(settings) {
 
 #' @rdname as.data.frame.kits
 #' @export
-as.data.frame.kits_item <- function(x, row.names = NULL, optional = FALSE, ...) {
+as.data.frame.kits_item <- function(x, row.names = NULL, optional = FALSE,
+                                    what = c("thresholds", ITEM_PLOT_TYPES), ...) {
+  what <- match_option(what, c("thresholds", ITEM_PLOT_TYPES), "what")
+  if (what == "thresholds") {
+    return(drop_table_class(as.data.frame(x$thresholds)))
+  }
+  item_plot_data(x, what, ...)
+}
+
+# 一次校準的一列摘要（summary(item)$overview；0.34 的 as.data.frame(item)）
+item_overview <- function(x) {
   thr <- as.data.frame(x$thresholds)
   o <- x$fit$optim
   data.frame(scale = as.character(value_or_na(x$scale, NA_character_)),
@@ -189,8 +255,13 @@ as.data.frame.kits_item <- function(x, row.names = NULL, optional = FALSE, ...) 
 #' @rdname as.data.frame.kits
 #' @export
 as.data.frame.kits <- function(x, row.names = NULL, optional = FALSE, ...) {
+  drop_table_class(as.data.frame(x$subj))
+}
+
+# 單次整包的一列摘要（summary(x)$overview；0.34 的 as.data.frame(kits())）
+omni_overview <- function(x) {
   subj <- as.data.frame(x$subj)
-  as.data.frame(x$item) |>
+  item_overview(x$item) |>
     mutate(theta_mean = mean(subj$theta),
            theta_sd = stats::sd(subj$theta),
            n_zero = sum(subj$flag == "zero"),

@@ -302,7 +302,9 @@ print.kits_check <- function(x, ...) {
 #' @param theta For a link: optional values on the scale the link starts from, for example the
 #'   median theta of each wave.
 #' @param ... Not used.
-#' @return A `kits_summary` (printed): `object` and `diagnostics`, and
+#' @return A `kits_summary` (printed): `object` and `diagnostics`; for a calibration, a link, a
+#'   drift check and a one-shot run also `overview`, a one-row data.frame to stack with
+#'   `dplyr::bind_rows()` (its columns: [as.data.frame.kits]); and
 #'   * for a link with `theta`: `screening`, a table with `theta`, `before` (intercept0 + slope0
 #'     theta), `after` (intercept + slope theta), `shift`, and with draws `se_link` and
 #'     `z` = shift / se_link, on the scale where the link ends (`attr(, "scale")`);
@@ -353,7 +355,11 @@ kits_summary <- function(object, digits = 2, ...) {
 
 #' @rdname summary.kits
 #' @export
-summary.kits_item <- kits_summary
+summary.kits_item <- function(object, digits = 2, ...) {
+  out <- kits_summary(object, digits)
+  out$overview <- item_overview(object)   # 一列的摘要（0.34 的 as.data.frame(item)）
+  out
+}
 #' @rdname summary.kits
 #' @export
 summary.kits_table <- function(object, digits = 2, ...) {
@@ -363,17 +369,26 @@ summary.kits_table <- function(object, digits = 2, ...) {
 }
 #' @rdname summary.kits
 #' @export
-summary.kits <- kits_summary
+summary.kits <- function(object, digits = 2, ...) {
+  out <- kits_summary(object, digits)
+  out$overview <- omni_overview(object)
+  out
+}
 #' @rdname summary.kits
 #' @export
 summary.kits_link <- function(object, digits = 2, theta = NULL, ...) {
   out <- kits_summary(object, digits)
+  out$overview <- link_overview(object)   # 一列的摘要（0.34 的 as.data.frame(link)）
   if (!is.null(theta)) out$screening <- screening_shift(object, theta)
   out
 }
 #' @rdname summary.kits
 #' @export
-summary.kits_drift <- kits_summary
+summary.kits_drift <- function(object, digits = 2, ...) {
+  out <- kits_summary(object, digits)
+  out$overview <- drift_overview(object)
+  out
+}
 #' @rdname summary.kits
 #' @export
 summary.kits_norm_screen <- kits_summary

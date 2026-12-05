@@ -60,7 +60,7 @@ test_that("換算後的分數和 0.22.0 相同：new = intercept + slope x old�
   expect_output(print(co), "new value = intercept + slope x old value", fixed = TRUE)
   expect_output(print(co), "intercept = .*linking error")
   expect_output(print(co), "slope     = ")
-  expect_identical(as.data.frame(co)$intercept, co$intercept)
+  expect_identical(summary(co)$overview$intercept, co$intercept)
 })
 
 # ---- 編號欄改名 ---------------------------------------------------------------------------------------

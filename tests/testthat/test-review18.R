@@ -123,11 +123,11 @@ test_that("B5 D -> d（0.23.0 拿掉舊的名字）：收 D 時停下來", {
 
 # ---- as.data.frame() -----------------------------------------------------------------------------------------
 
-test_that("as.data.frame()：連結一列（要求的欄都在），幾個連結 bind_rows() 疊起來", {
+test_that("summary(link)$overview：連結一列（要求的欄都在），幾個連結 bind_rows() 疊起來", {
   link <- kits_linking(item_o, item_y, n_boot = 50)
   d_link <- kits_linking(item_y, dplyr::mutate(anchors, key = "gsed2406"), n_boot = 20)
   ms <- link_of_points(c(-2, -1, 0, 1, 2), c(-1, 0, 1, 2, 3.2), id = paste0("p", 1:5))
-  row <- as.data.frame(link)
+  row <- summary(link)$overview
   need <- c("from", "to", "intercept", "slope", "intercept_error", "slope_error",
             "cov_intercept_slope", "n_points", "n_dropped", "cut", "spread", "unit",
             "step", "n_boot", "seed", "key")
@@ -139,16 +139,16 @@ test_that("as.data.frame()：連結一列（要求的欄都在），幾個連結
   expect_equal(row$to, "young")
   expect_equal(row$step, "all")
   expect_equal(row$n_dropped, length(link$dropped))
-  all_links <- dplyr::bind_rows(row, as.data.frame(d_link), as.data.frame(ms))
+  all_links <- dplyr::bind_rows(row, summary(d_link)$overview, summary(ms)$overview)
   expect_equal(nrow(all_links), 3)
   expect_equal(all_links$key, c(NA, "gsed2406", NA))
   expect_equal(all_links$kind, c("calibration", "anchors", NA))
   expect_true(is.na(all_links$cov_intercept_slope[3]))
 })
 
-test_that("as.data.frame()：drift、link_check、info、item、kits、norm_screen、norm_fit、stats", {
+test_that("summary()$overview（drift、item、kits）；as.data.frame()：link_check、info、norm_screen、norm_fit、stats", {
   drift <- kits_drift(old, item_y)
-  dd <- as.data.frame(drift)
+  dd <- summary(drift)$overview
   expect_equal(nrow(dd), 1)
   expect_equal(dd$intercept, drift$intercept)
   expect_equal(dd$n_fix, sum(drift$items$suggest_fix))
@@ -156,10 +156,10 @@ test_that("as.data.frame()：drift、link_check、info、item、kits、norm_scre
   expect_equal(info$call, "kits_item(young, scale = \"young\")")
   expect_equal(info$data_md5, kits_provenance(item_y)$data$scores_md5)
   expect_equal(nrow(dplyr::bind_rows(info, as.data.frame(kits_provenance(item_o)))), 2)
-  di <- as.data.frame(item_y)
+  di <- summary(item_y)$overview
   expect_equal(di$n_persons, item_y$n_persons)
   expect_equal(di$neg_loglik, item_y$fit$est$nll)
-  expect_equal(names(as.data.frame(kits(young, scale = "y"))),
+  expect_equal(names(summary(kits(young, scale = "y"))$overview),
                c(names(di), "theta_mean", "theta_sd", "n_zero", "n_perfect", "n_misfit"))
   screen <- kits_norm_screen(D, round(age / 6) * 6)
   expect_identical(as.data.frame(screen)$floor_pct, screen$waves$floor_pct)
@@ -167,6 +167,35 @@ test_that("as.data.frame()：drift、link_check、info、item、kits、norm_scre
   expect_equal(as.data.frame(fit)$neg_loglik, fit$model$value)
   bk <- as.data.frame(item_y$stats)
   expect_equal(sum(bk$n), item_y$n_persons)
+})
+
+test_that("as.data.frame() 是主表（1.0）：item 的門檻表、link 的 points、drift 的 items；what = 圖的資料", {
+  link <- kits_linking(item_o, item_y, n_boot = 20)
+  expect_identical(class(as.data.frame(item_y)), "data.frame")
+  expect_identical(as.data.frame(item_y)$beta, item_y$thresholds$beta)
+  expect_identical(as.data.frame(link)$from, link$points$from)
+  expect_identical(class(as.data.frame(link, what = "points")), "data.frame")
+  drift <- kits_drift(old, item_y)
+  expect_identical(as.data.frame(drift)$item_id, drift$items$item_id)
+  sc <- as.data.frame(drift, what = "scatter")
+  expect_identical(sc$thr_new, as.data.frame(drift$points)$thr_new)
+  expect_true(all(c("status", "step") %in% names(sc)))
+  expect_identical(as.data.frame(drift, what = "difference"), sc)
+  # 校準的圖：和 predict() 同一個數字
+  th <- c(-1, 0, 1)
+  it <- item_y$thresholds$item_id[1]
+  ex <- as.data.frame(item_y, what = "expected", theta = th, items = it)
+  expect_equal(ex$expected, predict(item_y, th, items = it))
+  ca <- as.data.frame(item_y, what = "category", theta = th)
+  expect_equal(names(ca), c("item_id", "theta", "item_score", "p"))
+  expect_equal(sum(ca$p[ca$item_id == it & ca$theta == 0]), 1)
+  expect_identical(as.data.frame(item_y, what = "fit")$infit, item_y$itemfit$infit)
+  wr <- as.data.frame(item_y, what = "wright", scores = kits_subj(young, item_y))
+  expect_equal(sum(wr$kind == "person"), nrow(young))
+  ob <- as.data.frame(item_y, what = "observed", data = young)
+  expect_true(all(ob$n >= 10))
+  expect_equal(ob$pct, 100 * ob$n_pass / ob$n)
+  expect_error(as.data.frame(item_y, what = "nope"), "what")
 })
 
 # ---- B1 kits_link_check() 的 person id 重複 -------------------------------------------------------------------
