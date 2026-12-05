@@ -820,6 +820,8 @@ print.kits_dif_summary <- function(x, ...) {
 }
 
 #' @rdname kits_dif
+#' @param row.names,optional Not used.
+#' @param what `"items"` (default) or `"steps"`: the DIF table of the items or of the steps.
 #' @export
 as.data.frame.kits_dif <- function(x, row.names = NULL, optional = FALSE, what = c("items", "steps"), ...) {
   what <- match_option(what, c("items", "steps"), "what")

@@ -123,6 +123,7 @@
 #' *BMJ Global Health, 4*(6), e001724. \doi{10.1136/bmjgh-2019-001724}
 #'
 #' @keywords internal
+#' @aliases kits-package
 "_PACKAGE"
 
 ## 整理資料用的 tidyverse 動詞

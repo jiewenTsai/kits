@@ -26,6 +26,9 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 * `predict(x, newdata)` on a `kits` study gives person scores from the bank, converted to D (or to the reference cohort; `to =`).
 * `as.data.frame(x, what = "plan" | "items" | "raw_table" | "vertical", newdata = )` replace `kits_item_table()`, `kits_subj_table()` and `kits_vertical()` for studies. The four rounds match kitsUI number for number.
 
+* Queries on a study (`predict()`, `as.data.frame(what = "items" | "raw_table" | "vertical")`) keep the scores, rebuilt links and bank thresholds they computed in a small internal cache keyed by content, so a second query on the same study and data does not compute them again. Results are identical; `options(kits.cache = FALSE)` turns it off.
+* `R CMD check` is clean: examples no longer call removed functions; `htmlwidgets` is no longer imported; `rlang` is imported for the cache keys.
+
 # kits 0.35.0
 
 The last version of the second generation. It only adds: every result and number of 0.34.1 stays the same,

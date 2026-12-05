@@ -173,10 +173,11 @@ study_link_rebuild <- function(x, row) {
   if (row$spread == "se") pts <- study_point_se(x, row, pts, fr)
   pts <- kits_table(pts, "kits_link_points")
   attr(pts, "link") <- meta
-  pts |>
+  # 篩點、直線、bootstrap 只由點和設定決定：算過就從快取拿（R/cache.R）
+  study_cached("links", study_key(pts, meta, row$cut, row$spread, row$unit, row$n_boot, row$seed), \() pts |>
     screen_step(row$cut, row$spread, row$unit) |>
     line_step() |>
-    error_step(row$n_boot, row$seed)
+    error_step(row$n_boot, row$seed))
 }
 
 # kitsui_items_total()：做連結那一輪為止（含），題庫裡兩個量尺各有幾題（共同題的比例用）
@@ -238,9 +239,11 @@ study_bank_thr <- function(bank, domain, cohort) {
   abort_if(nrow(b) == 0, "The bank has no steps of ", label, "; calibrate this scale first.")
   # dplyr::arrange() 的順序（字串照 C locale）
   b <- b[order(b$item_id, b$item_score, method = "radix"), , drop = FALSE]
-  out <- data.frame(item_id = b$item_id, item_score = b$item_score, beta = b$beta, se = b$beta_se) |>
+  b <- data.frame(item_id = b$item_id, item_score = b$item_score, beta = b$beta, se = b$beta_se)
+  # 只由這個量尺的題庫決定：算過就從快取拿（R/cache.R）
+  out <- study_cached("thr", study_key(b), \() b |>
     reframe(item_score = as.integer(item_score), beta, beta_se = se,
-            step_thresholds(beta, diag(se^2, length(se)), 0.5), .by = item_id)
+            step_thresholds(beta, diag(se^2, length(se)), 0.5), .by = item_id))
   structure(out, scale = label)
 }
 

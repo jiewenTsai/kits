@@ -7,7 +7,7 @@
 # 量尺 = 領域 × 世代，兩欄分開存（domain、cohort），不再串成一個字串；顯示用 study_scale_label()。
 
 # summarise()、count() 用到的欄名
-utils::globalVariables(c("wave_m", "round", "id"))
+utils::globalVariables(c("wave_m", "round", "id", "from", "n_pass", ".chain", "chain_src", "chain_src_1"))
 
 # ---- 表的欄位 ----------------------------------------------------------------------------------------------------
 

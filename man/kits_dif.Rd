@@ -86,6 +86,10 @@ In \code{print()}: passed to \code{print()} for a data.frame.}
 
 \item{x}{A \code{kits_dif} (or its summary).}
 
+\item{row.names, optional}{Not used.}
+
+\item{what}{\code{"items"} (default) or \code{"steps"}: the DIF table of the items or of the steps.}
+
 \item{digits}{Decimals to print (only the printout is rounded; the object keeps full precision).}
 
 \item{n}{Rows to print (see \code{\link[=print.kits_table]{print.kits_table()}}); for \code{summary()}, the number of step

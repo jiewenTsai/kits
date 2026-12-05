@@ -257,15 +257,10 @@ domain_rows <- function(x) {
 #'   )`.
 #' @examples
 #' library(dplyr)
-#' points <- tibble(
-#'   id = paste0("p", 1:6),
-#'   item = paste0("p", 1:6),
-#'   from = c(-2, -1, 0, 1, 2, 3),
-#'   to = c(-1, 0, 1, 2, 3.2, 6)
-#' )
-#' link <- points |>
-#'   kits_link_screen() |>
-#'   kits_link_line()
+#' # Six common steps; the last one drifted
+#' from <- tibble(item_id = paste0("p", 1:6), item_score = 1, thr = c(-2, -1, 0, 1, 2, 3))
+#' to <- tibble(item_id = paste0("p", 1:6), item_score = 1, thr = c(-1, 0, 1, 2, 3.2, 6))
+#' link <- kits_linking(from, to)
 #' link
 #' coef(link)
 #' p <- plot(link)

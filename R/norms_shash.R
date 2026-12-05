@@ -70,13 +70,6 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #' as.data.frame(norm) |>
 #'   select(age_m, P10, P50, P90)
 #'
-#' # The same norm in three steps
-#' norm_data <- kits_norm_data(D, age, ages = seq(3, 36, by = 3))
-#' fit <- kits_norm_fit(norm_data, degrees = c(3, 2, 1, 1))
-#' kits_norm_table(fit) |>
-#'   pull(P50) |>
-#'   all.equal(norm$table$P50)
-#'
 #' # The children binned: no single child in the plot
 #' scores <- tibble(theta = D, age_m = age)
 #' p <- plot(norm, scores = scores)

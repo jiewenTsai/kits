@@ -2,7 +2,6 @@
 % Please edit documentation in R/kits-package.R
 \docType{package}
 \name{kits-package}
-\alias{kits}
 \alias{kits-package}
 \title{kits: building the KIT developmental scale (kit scale)}
 \description{

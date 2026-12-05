@@ -178,6 +178,16 @@ study_query_plan <- function(x, data, bank = NULL) {
 # 題庫是空的量尺不計分（說一聲）。回傳 list(data, persons, parts)；parts 每個是 list(domain, cohort（題庫的世代）,
 # label, X, parms（item_id、item_score、beta，attr scale）, cohorts（資料的世代）)
 study_score_parts <- function(x, newdata, bank = NULL) {
+  # 只由研究的表（紀錄 log 和 info 除外）、資料和手動的題庫決定：算過就從快取拿（R/cache.R）
+  key <- study_key(unclass(x)[setdiff(names(x), c("log", "info"))], newdata, bank)
+  out <- study_cached("parts", key, \() study_score_parts_impl(x, newdata, bank))
+  if (length(out$none) > 0) {
+    kits_inform("No bank (or no bank items) for ", paste(unique(out$none), collapse = ", "),
+                ": these rows are not scored. Add a round with these data first.", class = "kits_message_data")
+  }
+  out
+}
+study_score_parts_impl <- function(x, newdata, bank = NULL) {
   data <- study_check_data(newdata)
   round <- study_data_round(x, data)
   plan <- study_query_plan(study_state_before(x, round), data, bank)
@@ -209,11 +219,7 @@ study_score_parts <- function(x, newdata, bank = NULL) {
     rownames(parms) <- NULL
     list(domain = d, cohort = co, label = label, X = X, parms = parms, cohorts = unique(part$cohort))
   })
-  if (length(none) > 0) {
-    kits_inform("No bank (or no bank items) for ", paste(unique(none), collapse = ", "),
-                ": these rows are not scored. Add a round with these data first.", class = "kits_message_data")
-  }
-  list(data = data, persons = study_persons(data), parts = compact(parts), plan = plan, round = round)
+  list(data = data, persons = study_persons(data), parts = compact(parts), plan = plan, round = round, none = none)
 }
 
 # 一輪開始前的研究（只給題庫計畫用）：題庫、波次、連結只留這一輪之前的輪次加的（題庫、波次、連結只加不改）。
@@ -229,7 +235,10 @@ study_state_before <- function(x, round) {
 }
 
 # 一個量尺校準量尺上的分數（kits_subj()，還沒換算）
-study_own_scores <- function(part, persons) kits_subj(part$X, part$parms, persons = persons)
+# 只由作答、參數和受試者決定：算過就從快取拿（R/cache.R）
+study_own_scores <- function(part, persons) {
+  study_cached("own", study_key(part$X, part$parms, persons), \() kits_subj(part$X, part$parms, persons = persons))
+}
 
 # 換算路線上的連結名稱（study_path() 的名稱部分）；stage = "internal" 時只有內部連結。
 # 回傳 list(names, final)：final 是最後的量尺名稱（"D" 或例如 "lan M03"）
@@ -515,7 +524,8 @@ study_query_vertical <- function(x, newdata = NULL, bank = NULL) {
 
 # newdata 是哪一輪的資料：md5 和 sources 的哪一輪相同（最後一個）；都不同時 NA
 study_data_round <- function(x, data) {
-  hit <- x$sources$round[x$sources$md5 == hash_of(as.data.frame(data))]
+  md5 <- study_cached("md5", study_key(data), \() hash_of(as.data.frame(data)))
+  hit <- x$sources$round[x$sources$md5 == md5]
   if (length(hit) == 0) NA_character_ else utils::tail(hit, 1)
 }
 
