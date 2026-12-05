@@ -7,7 +7,7 @@ round_data <- function(waves, domains = "lan") {
 }
 
 test_that("a first round calibrates freely and fills the bank, waves and summary", {
-  st <- update(study_new(), data = round_data(c(3, 6, 12)))
+  st <- update(kits(), data = round_data(c(3, 6, 12)))
   expect_identical(st$rounds$round, "R1")
   expect_identical(st$rounds$status, "ok")
   expect_identical(unique(st$bank$cohort), "M03")
@@ -24,7 +24,7 @@ test_that("a first round calibrates freely and fills the bank, waves and summary
 })
 
 test_that("a later round keeps the old bank, adds new steps and makes new versions for drift", {
-  st1 <- update(study_new(), data = round_data(c(3, 6, 12), c("lan", "motor")), label = "1")
+  st1 <- update(kits(), data = round_data(c(3, 6, 12), c("lan", "motor")), label = "1")
   st2 <- suppressMessages(update(st1, data = round_data(c(18, 24), c("lan", "motor")), label = "2"))
   old <- st2$bank[st2$bank$round == "1", ]
   expect_identical(old, st1$bank)                      # 舊的 beta 不變
@@ -36,7 +36,7 @@ test_that("a later round keeps the old bank, adds new steps and makes new versio
 })
 
 test_that("round labels default to R<n> and must be new letters and digits", {
-  st <- update(study_new(), data = round_data(3), label = "A1")
+  st <- update(kits(), data = round_data(3), label = "A1")
   expect_identical(study_round_label(st, NULL), "R2")
   expect_error(update(st, data = round_data(6), label = "A1"), "already", class = "kits_error_input")
   expect_error(update(st, data = round_data(6), label = "R 2"), class = "kits_error_input")
@@ -44,26 +44,26 @@ test_that("round labels default to R<n> and must be new letters and digits", {
 
 test_that("data needs domain, cohort and wave_m", {
   d <- round_data(3)
-  expect_error(update(study_new(), data = d[setdiff(names(d), "domain")]), class = "kits_error_data")
+  expect_error(update(kits(), data = d[setdiff(names(d), "domain")]), class = "kits_error_data")
   d$cohort[1] <- ""
-  expect_error(update(study_new(), data = d), class = "kits_error_data")
+  expect_error(update(kits(), data = d), class = "kits_error_data")
 })
 
 test_that("excluded scales are left out and logged", {
-  st <- update(study_new(), data = round_data(c(3, 6), c("lan", "motor")),
+  st <- update(kits(), data = round_data(c(3, 6), c("lan", "motor")),
                exclude = data.frame(domain = "motor", cohort = "M03"))
   expect_identical(unique(st$bank$domain), "lan")
   expect_identical(st$log$id[st$log$domain == "motor"], "excluded")
-  expect_error(update(study_new(), data = round_data(3), exclude = data.frame(domain = "cog", cohort = "M03")),
+  expect_error(update(kits(), data = round_data(3), exclude = data.frame(domain = "cog", cohort = "M03")),
                "not in this round", class = "kits_error_input")
-  expect_error(update(study_new(), data = round_data(3), exclude = data.frame(domain = "lan", cohort = "M03")),
+  expect_error(update(kits(), data = round_data(3), exclude = data.frame(domain = "lan", cohort = "M03")),
                "nothing to calibrate", class = "kits_error_input")
 })
 
 test_that("a round with a stopped scale adds nothing and says why", {
   d <- round_data(3)
   d <- d[d$item_id == d$item_id[1], ]                  # 只有一題：沒有題可以估計
-  err <- expect_error(update(study_new(), data = d), class = "kits_error_round")
+  err <- expect_error(update(kits(), data = d), class = "kits_error_round")
   expect_identical(err$stopped, data.frame(domain = "lan", cohort = "M03"))
   expect_true("stop" %in% err$log$id)
 })
@@ -88,7 +88,7 @@ test_that("score category problems and caps follow the kitsUI rules", {
 })
 
 test_that("a stricter flag rule marks the round as flagged, and calibrates as usual", {
-  st1 <- update(study_new(), data = round_data(c(3, 6, 12), "motor"), label = "1")
+  st1 <- update(kits(), data = round_data(c(3, 6, 12), "motor"), label = "1")
   st2 <- update(st1, settings = list(round = list(flag_fixed = 1000)))
   st2 <- suppressMessages(update(st2, data = round_data(c(18, 24), "motor"), label = "2"))
   expect_identical(st2$rounds$status, c("ok", "flagged"))

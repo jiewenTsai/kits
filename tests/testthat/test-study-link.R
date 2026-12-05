@@ -1,4 +1,4 @@
-# 容器（1.0 開發中，暫名 kits_study）第 3 階段：連結。update(x, anchors = )、D 連結延伸、從點重建、換算路線。
+# 容器（1.0 開發中，暫名 kits）第 3 階段：連結。update(x, anchors = )、D 連結延伸、從點重建、換算路線。
 # 題庫用 kits_sim() + kits_item() 模擬（兩個世代 M03、M36；lan、cog 兩世代都有、有共同題；soc 只有參照世代、
 # 沒有錨題；motor 第二輪才進題庫）。最後和 kitsUI 的連結函數（helper-kitsui-link.R）直接比數字。
 
@@ -64,7 +64,7 @@ link_fixture <- function() {
 
 study_of <- function(n_boot = 200L, spread = "sd", rounds = link_rounds()) {
   f <- link_fixture()
-  study_new(settings = list(link = list(n_boot = n_boot, spread = spread)),
+  kits(settings = list(link = list(n_boot = n_boot, spread = spread)),
             tables = list(rounds = rounds, bank = f$bank))
 }
 
@@ -130,19 +130,19 @@ test_that("links that cannot be made are logged and said, not fatal", {
   # 共同步驟不到 3 個：kits 的訊息
   b <- link_fixture()$bank
   b <- b[!(b$domain == "cog" & b$cohort == "M36" & b$item_id %in% c("cog04", "cog05", "cog06")), ]
-  st5 <- study_new(tables = list(rounds = link_rounds(), bank = b), settings = list(link = list(n_boot = 0L)))
+  st5 <- kits(tables = list(rounds = link_rounds(), bank = b), settings = list(link = list(n_boot = 0L)))
   expect_message(x5 <- update(st5, anchors = FALSE), "internal link cog M36 -> cog M03 not made")
   expect_identical(x5$link_info$link, "lan M36")
   # 參照世代沒有這個領域
   b6 <- link_fixture()$bank
   b6 <- b6[!(b6$domain == "cog" & b6$cohort == "M03"), ]
-  st6 <- study_new(tables = list(rounds = link_rounds(), bank = b6), settings = list(link = list(n_boot = 0L)))
+  st6 <- kits(tables = list(rounds = link_rounds(), bank = b6), settings = list(link = list(n_boot = 0L)))
   expect_message(update(st6, anchors = FALSE), "cog M03 is not in the bank yet")
 })
 
 test_that("input is checked: a round is needed, anchors must be a table or FALSE", {
   local_study_link()
-  expect_error(update(study_new(), anchors = FALSE), "no round yet", class = "kits_error_input")
+  expect_error(update(kits(), anchors = FALSE), "no round yet", class = "kits_error_input")
   expect_error(update(study_of(), anchors = TRUE), "anchor table", class = "kits_error_input")
   expect_error(update(study_of(), anchors = data.frame(item_id = "a")), "anchor table", class = "kits_error_input")
   expect_error(update(study_of(), anchors = FALSE, foo = 1), class = "kits_error_input")
@@ -319,6 +319,6 @@ test_that("the links equal kitsUI's, number for number", {
 })
 
 test_that("anchors with more than one key are refused before any link", {
-  st <- update(study_new(), data = local({d <- as.data.frame(kitm03$responses); d[d$domain == "lan" & d$wave_m %in% c(3, 6), ]}))
+  st <- update(kits(), data = local({d <- as.data.frame(kitm03$responses); d[d$domain == "lan" & d$wave_m %in% c(3, 6), ]}))
   expect_error(update(st, anchors = gsed_anchors), "more than one key", class = "kits_error_input")
 })

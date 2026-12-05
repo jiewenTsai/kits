@@ -1,7 +1,7 @@
 # 容器（kits 1.0）：一個縱貫研究的狀態。題庫、題目版本、連結、輪次、紀錄、設定都在一個物件裡，
 # 每個操作回傳新的物件（不就地修改；Shiny 的 reactive 才看得到變化）。規格見 gen3-object-spec.md §9。
 #
-# 開發中的暫名：建構函數 study_new()、類別 "kits_study"。和 v1-shape 分支合併時（舊的 kits() 改名
+# 開發中的暫名：建構函數 kits()、類別 "kits"。和 v1-shape 分支合併時（舊的 kits() 改名
 # kits_omni()、類別 kits_omni），改成匯出的 kits() 和類別 "kits"。
 #
 # 量尺 = 領域 × 世代，兩欄分開存（domain、cohort），不再串成一個字串；顯示用 study_scale_label()。
@@ -127,11 +127,38 @@ check_study_settings <- function(s) {
 
 # ---- 建立 --------------------------------------------------------------------------------------------------------
 
-# 建立研究（1.0 匯出成 kits()）。
 # reference：參照世代（內部連結的目標、D 連結的起點），建立後不能改。wave_unit：wave_m 的單位，建立後不能改。
 # tables：從已有的表建物件（例如 kitsUI 讀舊的固定檔後轉過來），名字是 STUDY_TABLES 的名字；沒給的表是空的。
 # 存檔：saveRDS()／readRDS()；kits 不另寫存讀函數。
-study_new <- function(reference = "M03", wave_unit = c("months", "years", "waves"), settings = NULL,
+
+#' A measurement study: the container of kits
+#'
+#' `kits()` starts a study. The study holds the item bank, the item versions, the links, the rounds,
+#' a log and the settings, and grows one round at a time with [update()][update.kits]. Each update
+#' returns a new object; the old one does not change. Save it with [saveRDS()] and read it back with
+#' [readRDS()].
+#'
+#' @param reference The reference cohort, e.g. `"M03"`: the target of the internal links and the
+#'   start of the link to D. It cannot change later.
+#' @param wave_unit The unit of `wave_m`: `"months"` (default), `"years"` or `"waves"`.
+#' @param settings Changes to the default settings, a named list of groups (`drift`, `round`,
+#'   `bank`, `categories`, `link`, `score`); see `kits()$settings` for the names and defaults.
+#' @param tables Tables to build the study from (for example a study kept by another program), named
+#'   as the tables of the study; tables not given are empty. They are checked, with their types fixed.
+#' @return A `kits` object: a list with `design`, `settings`, the tables (`rounds`, `sources`, `bank`,
+#'   `versions`, `link_info`, `link_from`, `link_points`, `waves`, `wave_summary`, `pass_steps`,
+#'   `log`) and `info`.
+#' @seealso [update.kits()] to add a round, links or settings; `as.data.frame(x, what = )` for the tables (`as.data.frame()` gives a data.frame).
+#' @examples
+#' st <- kits()
+#' st
+#' d <- as.data.frame(kitm03$responses)
+#' d <- d[d$domain == "lan" & d$wave_m %in% c(3, 6, 12), ]
+#' st <- update(st, data = d)
+#' summary(st)
+#' head(as.data.frame(st))
+#' @export
+kits <- function(reference = "M03", wave_unit = c("months", "years", "waves"), settings = NULL,
                       tables = NULL) {
   call <- call_text(sys.call())
   abort_if(!is.character(reference) || length(reference) != 1 || is.na(reference) || !nzchar(reference),
@@ -141,7 +168,7 @@ study_new <- function(reference = "M03", wave_unit = c("months", "years", "waves
   out <- c(list(design = list(reference = reference, wave_unit = wave_unit), settings = settings),
            study_tables(tables))
   out$info <- make_info(call, settings = settings)
-  validate_study(structure(out, class = "kits_study"))
+  validate_study(structure(out, class = "kits"))
 }
 
 # 空的表，或把給的表整理成規格的欄位和型別
@@ -302,7 +329,7 @@ study_changed_settings <- function(s) {
 }
 
 #' @export
-print.kits_study <- function(x, ...) {
+print.kits <- function(x, ...) {
   r <- x$rounds
   cat(sprintf("<kits study> reference cohort %s; waves in %s\n", x$design$reference, x$design$wave_unit))
   cat(sprintf("rounds: %s\n", if (nrow(r) == 0) "none yet" else
@@ -326,17 +353,17 @@ print.kits_study <- function(x, ...) {
 }
 
 #' @export
-summary.kits_study <- function(object, ...) {
+summary.kits <- function(object, ...) {
   no_extra_args(..., fun = "summary")
   structure(list(design = object$design, rounds = object$rounds, scales = study_scales(object),
                  links = study_links(object), settings = object$settings,
                  changed = study_changed_settings(object$settings),
                  log = as.data.frame(count(object$log, round, id, name = "n"))),
-            class = "summary.kits_study")
+            class = "summary.kits")
 }
 
 #' @export
-print.summary.kits_study <- function(x, ...) {
+print.summary.kits <- function(x, ...) {
   cat(sprintf("<kits study summary> reference cohort %s; waves in %s; %d round(s)\n", x$design$reference,
               x$design$wave_unit, nrow(x$rounds)))
   if (nrow(x$scales) > 0) {
@@ -357,8 +384,30 @@ print.summary.kits_study <- function(x, ...) {
 
 # ---- update：一次做一件事 ----------------------------------------------------------------------------------------
 
+#' Grow a study: a round of data, the links, the pass steps or the settings
+#'
+#' Each call does one thing and returns a new study; the old one does not change.
+#'
+#' * `data`: one round of responses in long format (`visit_id`, `domain`, `cohort`, `wave_m`,
+#'   `item_id`, `score`, ...). The first round of a scale calibrates freely; later rounds keep the
+#'   bank fixed, add new steps, and give drifting items a new version. If any scale stops, the round
+#'   adds nothing and the error (class `kits_error_round`) holds `$stopped` and `$log`. Options in
+#'   `...`: `label` (the round name, default `R<n>`), `bank` (a data.frame of `domain`, `cohort`,
+#'   `bank_cohort` to choose the bank of a scale), `exclude` (a data.frame of `domain`, `cohort` to
+#'   leave out).
+#' * `anchors`: an anchor table (`item_id`, `tau`, one key, e.g.
+#'   `gsed_anchors[gsed_anchors$key == "gsed2406", ]`) to make the internal links and the link to D,
+#'   or `FALSE` for the internal links only. Links already made are kept (frozen).
+#' * `steps`: the pass step of items (in development).
+#' * `settings`: changes to the settings (see [kits()]).
+#'
+#' @param object A study from [kits()].
+#' @param data,anchors,steps,settings Give exactly one.
+#' @param ... Options of `data` (see above).
+#' @return The new study. Giving none or more than one of `data`, `anchors`, `steps`, `settings`
+#'   is an error of class `kits_error_update`, with `$given`.
 #' @export
-update.kits_study <- function(object, data = NULL, anchors = NULL, steps = NULL, settings = NULL, ...) {
+update.kits <- function(object, data = NULL, anchors = NULL, steps = NULL, settings = NULL, ...) {
   given <- c(data = !is.null(data), anchors = !is.null(anchors), steps = !is.null(steps), settings = !is.null(settings))
   if (sum(given) != 1) {
     e <- kits_condition(paste0(
@@ -398,8 +447,14 @@ study_steps <- function(x, steps, ...) kits_abort("update(x, steps = ) is not re
 
 # ---- 取表 --------------------------------------------------------------------------------------------------------
 
+#' @rdname kits
+#' @param x A study from [kits()].
+#' @param row.names,optional Not used.
+#' @param what The table: `"bank"` (default), any table of the study (`"rounds"`, `"versions"`,
+#'   `"link_info"`, `"log"`, ...), `"scales"` (one row per scale) or `"links"` (one row per link).
+#' @param ... Not used.
 #' @export
-as.data.frame.kits_study <- function(x, row.names = NULL, optional = FALSE, what = "bank", ...) {
+as.data.frame.kits <- function(x, row.names = NULL, optional = FALSE, what = "bank", ...) {
   no_extra_args(..., fun = "as.data.frame")
   tables <- c(names(STUDY_TABLES), "scales", "links")
   abort_if(!is.character(what) || length(what) != 1 || !what %in% tables,
