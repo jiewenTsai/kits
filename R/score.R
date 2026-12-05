@@ -9,7 +9,7 @@
 #'
 #' @param x The scores of [kits_subj()] (converted or not, filtered or stacked), or the item
 #'   parameters:
-#'   a [kits_item()] result, a [kits()], its `fit` ([kits_cml()]), or a data.frame with `item_id`,
+#'   a [kits_item()] result, a [kits_omni()], its `fit`, or a data.frame with `item_id`,
 #'   `item_score`, `beta`. In `print()`: a `kits_subj_table`.
 #' @param design Only with item parameters: the item patterns to tabulate, a data.frame with
 #'   `pattern_id` and `item_id` (one row per item of each pattern). Default: the patterns of the
@@ -58,10 +58,9 @@
 #' design <- tibble(pattern_id = c("short", "short", "long", "long", "long"),
 #'                  item_id = c("a1", "a2", "a1", "a2", "a3"))
 #' kits_subj_table(item, design = design)
-#' @export
-kits_subj_table <- function(x, design = NULL, ...) {
+#' @noRd
+kits_subj_table <- function(x, design = NULL, ..., call = call_text(sys.call())) {
   no_extra_args(..., fun = "kits_subj_table")
-  call <- call_text(sys.call())
   if (inherits(x, "kits_subj")) {
     abort_if(!is.null(design), "`design` is for item parameters; scores already know their ",
              "item patterns.")
@@ -198,8 +197,8 @@ wave_label <- function(w) {
 }
 
 
-#' @rdname kits_subj_table
 #' @export
+#' @noRd
 print.kits_pattern_table <- function(x, digits = 2, n = NULL, ...) {
   need_digits(digits)
   need_rows(n)
@@ -209,12 +208,8 @@ print.kits_pattern_table <- function(x, digits = 2, n = NULL, ...) {
   invisible(x)
 }
 
-#' @rdname kits_subj_table
-#' @param digits Decimals to print (only the printout is rounded; the object keeps full precision).
-#' @param n Rows to print: by default all rows of a table of up to 30 rows, else the first 10.
-#' @param ... In `kits_subj_table()`: not used (an unknown argument stops with an error).
-#'   In `print()`: passed to `print()` for a data.frame.
 #' @export
+#' @noRd
 print.kits_subj_table <- function(x, digits = 2, n = NULL, ...) {
   need_digits(digits)
   need_rows(n)

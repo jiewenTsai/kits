@@ -17,11 +17,11 @@
 #'
 #' Details: the models tutorial (tutorial_models/kits_models.html), sections 2 and 6.
 #'
-#' @param item The item parameters: a [kits_item()] result (or its `fit`, a [kits()], or a
+#' @param item The item parameters: a [kits_item()] result (or its `fit`, a [kits_omni()], or a
 #'   data.frame with `item_id`, `item_score`, `beta`).
 #' @param items Optional item ids: the items of the pattern (default: all items). For `plot()`:
 #'   which items to draw (default: all items of `x`).
-#' @param pattern_id Optional: one item pattern of `item$design` (a [kits_item()] or [kits_cml()]
+#' @param pattern_id Optional: one item pattern of `item$design` (a [kits_item()] or its `fit`
 #'   result); its items. Give `items` or `pattern_id`, not both.
 #' @param ... Not used: an argument the function does not have stops with an error (class
 #'   `kits_error_input`).

@@ -5,7 +5,7 @@
 # 篩點前的線（intercept0、slope0）和最後的線（intercept、slope）在 theta 的值和差；有重抽時也除以 theta 的連結誤差
 # （Kolen & Brennan, 2014, pp. 190, 202-203：比較有和沒有離群題的結果）
 screening_shift <- function(link, theta) {
-  abort_if(!inherits(link, "kits_link"), "`link` must be a link (kits_linking(), kits_link_line()).")
+  abort_if(!inherits(link, "kits_link"), "`link` must be a link (kits_linking()).")
   need_theta(theta, ", on the scale where the link starts")
   theta <- as.vector(theta)
   first <- list(intercept = link$intercept0, slope = link$slope0)
@@ -55,7 +55,7 @@ screening_shift <- function(link, theta) {
 #'   * `waves`: one row per shared wave (NULL when none): `n`, latent `mean`, `sd` and their SEs of
 #'     each cohort (`_from`, `_to`), and `converged`.
 #'   * `concurrent`: the concurrent [kits_item()]; `lines`: the lines of the separate calibrations on its scale.
-#'   * `from_scale`, `to_scale`, `settings` (`tol`), `diagnostics` (see [kits_check()]) and `info` (see [kits_provenance()]).
+#'   * `from_scale`, `to_scale`, `settings` (`tol`), `diagnostics` (see [kits_check()]) and `info` (see [kits_info]).
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}

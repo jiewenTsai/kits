@@ -86,9 +86,9 @@ test_that("舊的欄名 person_id、pid 報錯（0.32.0 起不再自動改名）
   expect_error(kits_resp(long), "visit_id, subj_id", class = "kits_error_input")
 })
 
-test_that("print(kits())：下一步是分數表之後的", {
-  k <- kits(X03, scale = "lan M03")
+test_that("print(kits_omni())：下一步是分數表之後的", {
+  k <- kits_omni(X03, scale = "lan M03")
   out <- capture.output(print(k))
   expect_equal(sum(startsWith(out, "Next:")), 1)
-  expect_true(any(grepl("kits_subj_table", out[startsWith(out, "Next:")])))
+  expect_true(any(grepl("raw_table", out[startsWith(out, "Next:")], fixed = TRUE)))
 })

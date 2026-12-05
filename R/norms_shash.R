@@ -18,7 +18,7 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #' transformed age (by default the square root), and returns the norm table: the parameters and the
 #' percentiles at each age of `ages`. Scores can be 0 or negative.
 #' Norms are given only within the age range of the data, rounded out to whole months.
-#' Screen the waves first with [kits_norm_screen()]; the three steps are [kits_norm_steps].
+#' Screen the waves first with [kits_norm_screen()].
 #'
 #' Details: `jw.tutor::tutor("norms")` and tutorial_algorithms/04_norms.html; the
 #' models tutorial (tutorial_models/kits_models.html), section 8.
@@ -538,7 +538,7 @@ as.data.frame.kits_norms <- function(x, row.names = NULL, optional = FALSE, what
 #' A norm by group (`kits_norms(..., by = )`): one panel per domain x group, each group in its own
 #' colour.
 #'
-#' @seealso `plot()` of a [kits_item_table()]: the growth curves with the items.
+#' @seealso `plot()` of a `as.data.frame(item, what = "table")`: the growth curves with the items.
 #' @param x The result of [kits_norms()] (it can have a `segment` column).
 #' @param scores Optional: the scores of the children (a [kits_subj()] result, or a data.frame with
 #'   `theta` and `age_m`; for a norm by group also the group columns), drawn behind the curves.

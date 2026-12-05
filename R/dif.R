@@ -199,13 +199,13 @@ dif_by <- function(data, by, persons) {
   if (is.null(by)) "sex" else by
 }
 
-# item：NULL（在這裡校準），或同一份資料的 kits_item（kits() 的結果也可以）。
+# item：NULL（在這裡校準），或同一份資料的 kits_item（kits_omni() 的結果也可以）。
 # 回傳可以直接用的 item（沒有固定參數的自由校準），否則 NULL
 lrt_check_item <- function(item, all_resp) {
   if (is.null(item)) {
     return(NULL)
   }
-  if (inherits(item, "kits")) item <- item$item
+  if (inherits(item, "kits_omni")) item <- item$item
   abort_if(!inherits(item, "kits_item"),
            "`item` must be the kits_item() calibration of `data`, or NULL (the joint model is ",
            "then calibrated here).")
@@ -873,7 +873,7 @@ dif_table <- function(dif) {
 #'   warning, until kits 1.0.
 #' @return A data.frame, one row per item: `item_id`, `dif_` for each cohort, `dir_` for each cohort,
 #'   and the combined `DIF` (`"none"`, `"favors girls"`, `"favors boys"` or `"inconsistent"` with
-#'   `ref = "boy"`), which [kits_item_table()] uses to colour the items.
+#'   `ref = "boy"`), which `as.data.frame(item, what = "table")` uses to colour the items.
 #' @examples
 #' library(dplyr)
 #' d1 <- tibble(item_id = c("a1", "a2", "a3", "a4"), dif = c(0.1, 0.5, 0.4, -0.5))

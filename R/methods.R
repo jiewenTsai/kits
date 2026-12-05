@@ -14,7 +14,7 @@
 #' * `vcov()`: the covariance matrix of the step parameters `beta` of a [kits_item()] (rows and
 #'   columns `item:score`; 0 for fixed steps).
 #' * `update()`: fit again with some settings changed, for example `update(norm, degrees = c(4, 3,
-#'   2, 1))` or `update(item, scale = "lan M03")`. The call recorded in [kits_provenance()] is run again
+#'   2, 1))` or `update(item, scale = "lan M03")`. The call recorded in [kits_info] is run again
 #'   in the calling environment, so the data must still be there under the same name (results keep
 #'   no data); data given by value (recorded as `<data>`) cannot be refitted.
 #' * `logLik()`, `nobs()`, and so `AIC()` and `BIC()`: for a [kits_norms()], the log-likelihood of
@@ -193,7 +193,7 @@ update_kits <- function(object, ..., envir) {
   abort_if(length(bad) > 0,
            sprintf("This result was made by %s, which has no argument %s. ", deparse(call[[1]]),
                    paste0("`", bad, "`", collapse = ", ")),
-           "Refit with the function that takes it (for example kits_norm_fit() for the degrees of a norm).",
+           "Refit with the function that takes it (for example kits_norms() for the degrees of a norm).",
            class = "kits_error_input")
   for (name in names(changes)) call[[name]] <- changes[[name]]
   eval(call, envir)

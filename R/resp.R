@@ -10,7 +10,7 @@ RESP_PERSON_COLS <- c("visit_id", "subj_id", "cohort", "sex", "wave_m", "age_m")
 #' one row per person-wave: first the columns of the child (`visit_id`, `subj_id`, `cohort`, `sex`,
 #' `wave_m`, `age_m` and any other column that does not change within a person-wave), then one
 #' column per item. kits remembers which columns are items (`attr(, "items")`).
-#' The later functions ([kits_item()], [kits_subj()], [kits_item_table()], [kits_dif()]) take the
+#' The later functions ([kits_item()], [kits_subj()], `as.data.frame(item, what = "table")`, [kits_dif()]) take the
 #' information of the child from this table; it is optional, and `filter()` and `mutate()` keep it a
 #' `kits_resp`.
 #' `print()` gives the counts and the checks, `summary()` the standard form of each wave, and
@@ -23,8 +23,8 @@ RESP_PERSON_COLS <- c("visit_id", "subj_id", "cohort", "sex", "wave_m", "age_m")
 #'   per person-wave; extra rows are fine). Its columns are added to the table.
 #' @return A `kits_resp`: a data.frame with one row per person-wave, the columns of the child first,
 #'   then the items; `attr(, "items")` (the item columns), `attr(, "domain")` (when the data had
-#'   one), diagnostics and [kits_provenance()].
-#' @seealso [kits_item()], [kits_subj()], [kits_item_table()], [kits_dif()].
+#'   one), diagnostics and [kits_info].
+#' @seealso [kits_item()], [kits_subj()], `as.data.frame(item, what = "table")`, [kits_dif()].
 #' @examples
 #' library(dplyr)
 #' resp <- kitm03$responses |>
@@ -233,7 +233,7 @@ print.kits_resp <- function(x, ...) {
                 paste0(per_wave$wave_m, ": ", per_wave$n, collapse = ", ")))
   }
   cat(sprintf("Columns of the child: %s\n", paste(resp_person_cols(x), collapse = ", ")))
-  cat("Next: kits_item(x, scale = ), kits_subj(x, item), kits_item_table(thr, norm, data = x), ",
+  cat("Next: kits_item(x, scale = ), kits_subj(x, item), as.data.frame(item, what = \"table\", data = x), ",
       "kits_dif(x, by = \"sex\"), summary(x), plot(x).\n", sep = "")
   checks_line(attr(x, "diagnostics"))
   invisible(x)

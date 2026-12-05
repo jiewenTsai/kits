@@ -1,5 +1,5 @@
 # kits 0.23.0：kits_item() 算題目適配（item$itemfit），和 kits_itemfit(data, item) 同一個表；
-# 印出一行、診斷一列（note，不是 warn）、plot(item, type = "fit")、算不出來時 NULL、可以分享、kits() 也有
+# 印出一行、診斷一列（note，不是 warn）、plot(item, type = "fit")、算不出來時 NULL、可以分享、kits_omni() 也有
 
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-2, -1, 1), a6 = -1.5, a7 = 1.5,
               a8 = c(-0.5, 0.5))
@@ -178,8 +178,8 @@ test_that("可以分享：item$itemfit 只有一題一列的彙總，沒有一�
   expect_false(any(rownames(X) %in% unlist(as.list(fit), use.names = FALSE)))
 })
 
-test_that("kits()：x$item$itemfit、印出（指向 x$item）、診斷", {
-  k <- kits(noisy_X, scale = "noisy")
+test_that("kits_omni()：x$item$itemfit、印出（指向 x$item）、診斷", {
+  k <- kits_omni(noisy_X, scale = "noisy")
   expect_identical(without_call(k$item$itemfit), without_call(kits_itemfit(noisy_X, k$item)))
   expect_identical(columns(k$item$itemfit), columns(noisy$itemfit))
   out <- utils::capture.output(print(k))
@@ -190,7 +190,7 @@ test_that("kits()：x$item$itemfit、印出（指向 x$item）、診斷", {
   expect_lt(grep("^Item fit", out), grep("^Abilities", out))
   expect_identical(sum(startsWith(out, "Next:")), 1L)
   expect_identical(k$diagnostics$status[k$diagnostics$check == "item: item fit"], "note")
-  expect_false(any(startsWith(utils::capture.output(print(kits(X, scale = "clean"))), "Checks: 1 warning")))
+  expect_false(any(startsWith(utils::capture.output(print(kits_omni(X, scale = "clean"))), "Checks: 1 warning")))
 })
 
 # 一張改過 infit、outfit 的表（flag 照新的值重算），給印出和診斷的測試
@@ -218,9 +218,9 @@ test_that("flag：underfit 優先、不然 overfit、其他 ok；剛好在 0.6�
   expect_identical(fit$flag, kits:::itemfit_flag(fit$infit, fit$outfit))
   expect_identical(fit$flag[fit$item_id == "a3"], "underfit")
   expect_identical(unique(item$itemfit$flag), "ok")
-  # kits_itemfit()、item$itemfit、kits() 都有，而且相同（除了呼叫）
+  # kits_itemfit()、item$itemfit、kits_omni() 都有，而且相同（除了呼叫）
   expect_identical(without_call(noisy$itemfit), without_call(kits_itemfit(noisy_X, noisy)))
-  k <- kits(noisy_X, scale = "noisy")
+  k <- kits_omni(noisy_X, scale = "noisy")
   expect_identical(k$item$itemfit$flag, fit$flag)
   expect_match(utils::capture.output(kits:::print.kits_table(fit))[1], "infit +outfit +flag$")
 })

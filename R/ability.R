@@ -17,7 +17,7 @@
 #' @param data Responses, as in [kits_item()]: a matrix, a wide or long data.frame, or a
 #'   [kits_resp()] table (its columns of the child are then the `persons`). One domain only;
 #'   gaps in the observed scores are allowed.
-#' @param item The item parameters: the result of [kits_item()] (or its `fit`), or a [kits()],
+#' @param item The item parameters: the result of [kits_item()] (or its `fit`), or a [kits_omni()],
 #'   or a data.frame with `item_id`, `item_score`, `beta`.
 #' @param persons Optional person information to add to the result: a data.frame with `visit_id` and
 #'   any of `subj_id` (the child id, the same in every wave), `wave_m` (wave, months), `age_m` (age,
@@ -271,10 +271,10 @@ print.kits_subj <- function(x, digits = 2, n = NULL, ...) {
   if (length(others) > 0) cat(sprintf("Other columns: %s\n", paste(others, collapse = ", ")))
   if (!is.null(attr(x, "raw_theta"))) {
     cat("Also kept: the raw score -> theta of each item pattern ",
-        "(kits_subj_table(x) gives the table of each wave).\n", sep = "")
+        "(as.data.frame(x, what = \"raw_table\") gives the table of each wave).\n", sep = "")
   }
-  cat("Next: kits_convert(x, link), kits_norms(x), kits_norm_z(x, norm), kits_subj_table(x), ",
-      "kits_vertical(x).\n", sep = "")
+  cat("Next: kits_convert(x, link), kits_norms(x), predict(norm, x), as.data.frame(x, what = \"raw_table\"), ",
+      "summary(x, by = c(\"cohort\", \"wave_m\")).\n", sep = "")
   checks_line(attr(x, "diagnostics"))
   invisible(x)
 }
@@ -293,7 +293,7 @@ whole_subj <- function(x) {
 # call：記在 kits_provenance() 的呼叫
 wle_table <- function(item, design = NULL, call = NULL) {
   parms <- item
-  if (inherits(parms, "kits")) parms <- parms$item
+  if (inherits(parms, "kits_omni")) parms <- parms$item
   if (inherits(parms, "kits_item")) {
     if (is.null(design)) design <- parms$design   # 包括沒放進校準的固定題
     parms <- parms$thresholds
@@ -329,7 +329,7 @@ wle_table <- function(item, design = NULL, call = NULL) {
 
 # kits_item、它的 fit、或 data.frame → item_id、item_score、beta
 param_frame <- function(parms) {
-  if (inherits(parms, "kits")) parms <- parms$item
+  if (inherits(parms, "kits_omni")) parms <- parms$item
   if (inherits(parms, "kits_item")) parms <- parms$thresholds   # 也包括沒放進校準的固定題
   if (inherits(parms, "kits_fit")) {
     left_out <- parms$inputs$left_out   # 沒放進校準的固定題：參數是固定的值（和 kits_item 的門檻表相同）

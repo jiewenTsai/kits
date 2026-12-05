@@ -14,7 +14,7 @@
 #'
 #' The partial credit model for one item at abilities `theta`: the category probabilities, the
 #' expected score and the variance (the item information). It does not track scales or check its
-#' input; [kits_pcm_prob()] does.
+#' input; `predict(item, theta, type = "prob")` does.
 #'
 #' @param theta Abilities (a numeric vector; also an RTMB advector).
 #' @param beta The step parameters of the item, in step order.
@@ -30,12 +30,8 @@
 #'   algo_pcm(beta = c(-0.5, 0.5))
 #' p$P
 #' p$E
-#' @section Lifecycle:
-#' Since 0.35.0 `algo_pcm()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `algo_pcm()`: use `predict(item, theta, type = "prob")`; the teaching version moves to jw.tutor.
-#' @export
+#' @noRd
 algo_pcm <- function(theta, beta, third = FALSE) {
-  deprecated_export("algo_pcm")
   q <- pcm_kernel(theta, beta)
   P <- q$ex / q$S
   k <- seq_len(ncol(P)) - 1
@@ -64,12 +60,8 @@ algo_pcm <- function(theta, beta, third = FALSE) {
 #'   algo_esf()
 #' exp(esf$log_gamma)
 #' esf$prob$a1
-#' @section Lifecycle:
-#' Since 0.35.0 `algo_esf()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `algo_esf()`: use `kits_item()`; the teaching version moves to jw.tutor.
-#' @export
+#' @noRd
 algo_esf <- function(betas) {
-  deprecated_export("algo_esf")
   # gamma 和它的一階導數用 psychotools 的 C 程式（Fischer & Ponocny 的加總演算法）算，
   # 參數是置中的累積步驟 sum_{g <= x} (beta_ig - c)，c 是整個組合的步驟平均（和 CML 的 cml_centre() 相同）。
   # 導數那一欄（第 i 題的類別 x）：D[r, ix] = e_ix gamma^(-i)_{r - x}，所以 P(X_i = x | r) = D[r, ix] / gamma_r；
@@ -129,12 +121,8 @@ algo_esf <- function(betas) {
 #' cml <- kits_stats(X) |>
 #'   algo_cml()
 #' cml$coef
-#' @section Lifecycle:
-#' Since 0.35.0 `algo_cml()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `algo_cml()`: use `kits_item()`; the teaching version moves to jw.tutor.
-#' @export
+#' @noRd
 algo_cml <- function(stats) {
-  deprecated_export("algo_cml")
   inp <- cml_inputs(stats)
   con <- cml_constraint(inp, stats$fixed)   # beta = beta0 + A b
   nll <- cml_nll(inp, con)                  # 條件對數概似（RTMB）
@@ -182,12 +170,8 @@ check_esf_range <- function(betas, inp) {
 #' kits_stats(X) |>
 #'   algo_cml() |>
 #'   algo_thresholds()
-#' @section Lifecycle:
-#' Since 0.35.0 `algo_thresholds()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `algo_thresholds()`: use `coef(item)`; the teaching version moves to jw.tutor.
-#' @export
+#' @noRd
 algo_thresholds <- function(cml, rp = 0.5) {
-  deprecated_export("algo_thresholds")
   V <- cml$vcov
   cml$coef |>
     mutate(fit_row = row_number()) |>
@@ -204,7 +188,7 @@ algo_thresholds <- function(cml, rp = 0.5) {
 #' (Warm, 1989). With two maxima (few items with very different difficulties) the higher one is
 #' taken (the value of the objective decides; it is found on a grid of theta, step 0.05); with two
 #' equally high maxima, the smaller theta. It does not track scales or check its input;
-#' [kits_subj()] and [kits_subj_table()] do.
+#' [kits_subj()] and `as.data.frame(item, what = "raw_table")` do.
 #'
 #' @param betas The step parameters: a named list, one numeric vector per item.
 #' @param raw The raw scores, one per row (default: 0 to the top score of all items).
@@ -227,13 +211,9 @@ algo_thresholds <- function(cml, rp = 0.5) {
 #' betas |>
 #'   algo_jme()
 #' algo_jme(betas, raw = c(1, 1), items = list(c("a1", "a2"), "a2"))
-#' @section Lifecycle:
-#' Since 0.35.0 `algo_jme()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `algo_jme()`: use `kits_item()`; the teaching version moves to jw.tutor.
-#' @export
+#' @noRd
 algo_jme <- function(betas, raw = 0:sum(lengths(betas)),
                      items = rep(list(names(betas)), length(raw))) {
-  deprecated_export("algo_jme")
   # JME：theta = argmax f(theta)，f = log L(theta) + 1/2 log I(theta)（PCM 時等於 Warm 的 WLE）；原始分是充分統計量，
   # log L = r theta - sum_i log S_i(theta)，I = sum_i Var_i(theta)（algo_pcm()）。每列一個 theta，
   # 所有列一起用牛頓法解（向量化，導數用 PCM 的累積量直接寫；wle_solve()，ability.R）。
@@ -291,12 +271,8 @@ jme_block <- function(betas, raw, items, lim) {
 #' algo_mean_sigma(from, to)
 #' algo_screen(from, to) |>
 #'   algo_mean_sigma()
-#' @section Lifecycle:
-#' Since 0.35.0 `algo_mean_sigma()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `algo_mean_sigma()`: use `kits_linking()`; the teaching version moves to jw.tutor.
-#' @export
+#' @noRd
 algo_mean_sigma <- function(from, to) {
-  deprecated_export("algo_mean_sigma")
   if (is.list(from)) {   # algo_screen() 的結果：只用留下的點
     kept <- !from$dropped
     to <- from$to[kept]
@@ -329,13 +305,9 @@ algo_mean_sigma <- function(from, to) {
 #' s$dropped
 #' s |>
 #'   algo_mean_sigma()
-#' @section Lifecycle:
-#' Since 0.35.0 `algo_screen()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `algo_screen()`: use `kits_linking()`; the teaching version moves to jw.tutor.
-#' @export
+#' @noRd
 algo_screen <- function(from, to, item = seq_along(from), cut = 2, spread = "sd", unit = "step",
                         se_from = NULL, se_to = NULL) {
-  deprecated_export("algo_screen")
   # 會失敗的檢查都在這裡，重抽時失敗的就不算（algo_link_error()）
   rule <- screen_rule(spread, unit, cut, se_from, se_to, length(from))
   abort_if(length(from) < 3, "At least 3 points are needed; there are ", length(from), ".")
@@ -379,12 +351,8 @@ algo_screen <- function(from, to, item = seq_along(from), cut = 2, spread = "sd"
 #' err <- algo_screen(from, to, item = rep(1:4, 2)) |>
 #'   algo_link_error(n_boot = 100)
 #' err$intercept_error
-#' @section Lifecycle:
-#' Since 0.35.0 `algo_link_error()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `algo_link_error()`: use `kits_linking(n_boot = )`; the teaching version moves to jw.tutor.
-#' @export
+#' @noRd
 algo_link_error <- function(screen, n_boot = 200, seed = 1) {
-  deprecated_export("algo_link_error")
   # 重抽到兩次的題是同一題的兩份，unit = "item" 時一起丟掉（用 item[i] 分組）；每個點的 SE 跟著點走
   from <- screen$from
   to <- screen$to
@@ -425,12 +393,8 @@ algo_link_error <- function(screen, n_boot = 200, seed = 1) {
 #' algo_line(l1, invert = TRUE)
 #' list(l1, l2) |>
 #'   algo_line(x = c(0, 1))
-#' @section Lifecycle:
-#' Since 0.35.0 `algo_line()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `algo_line()`: use `kits_linking()`; the teaching version moves to jw.tutor.
-#' @export
+#' @noRd
 algo_line <- function(line, x = NULL, invert = FALSE) {
-  deprecated_export("algo_line")
   # 一串線：照套用的順序合成（line_compose()，line.R），從恆等的線 0 + 1 x 開始，所以沒有線時也有
   if (is.null(line$slope)) line <- purrr::reduce(line, line_compose, .init = list(intercept = 0, slope = 1))
   if (invert) line <- list(intercept = -line$intercept / line$slope, slope = 1 / line$slope)   # x = (y - B) / A
@@ -461,12 +425,8 @@ algo_line <- function(line, x = NULL, invert = FALSE) {
 #' D <- 20 + 15 * log(age) + rnorm(600, 0, 3)
 #' fit <- algo_shash(sqrt(age), D, degrees = c(3, 2, 1, 1), delta0 = 0.5)
 #' fit$value
-#' @section Lifecycle:
-#' Since 0.35.0 `algo_shash()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `algo_shash()`: use `kits_norms()`; the teaching version moves to jw.tutor.
-#' @export
+#' @noRd
 algo_shash <- function(x, y, degrees = c(5, 4, 3, 2), delta0 = 1) {
-  deprecated_export("algo_shash")
   # 模型、界限和起始值和 cNORM 的 cnorm.shash() 相同；最佳化用 nlminb（梯度和 Hessian 用公式），所以和 cNORM 差到約 1e-6。
   # 對數密度（u = (y - mu) / sigma，S = sinh(delta asinh(u) + epsilon)）：
   #   log f = log delta - log sigma - log(2 pi) / 2 - log(1 + u^2) / 2 - S^2 / 2 + log cosh(delta asinh(u) + epsilon)
@@ -517,7 +477,7 @@ algo_shash <- function(x, y, degrees = c(5, 4, 3, 2), delta0 = 1) {
 #'
 #' The parameters of an [algo_shash()] model at `x` (clamped as in the fit), and the z-score
 #' sinh(delta asinh((y - mu) / sigma) + epsilon) of each `y`. It does not track scales or check
-#' its input; [kits_norm_z()] does (from a norm table).
+#' its input; `predict(norm, newdata)` does (from a norm table).
 #'
 #' @param fit An [algo_shash()] result.
 #' @param x Transformed age, as in the fit.
@@ -531,12 +491,8 @@ algo_shash <- function(x, y, degrees = c(5, 4, 3, 2), delta0 = 1) {
 #' z <- algo_shash(sqrt(age), D, degrees = c(3, 2, 1, 1), delta0 = 0.5) |>
 #'   algo_shash_z(sqrt(age), D)
 #' c(mean(z), sd(z))
-#' @section Lifecycle:
-#' Since 0.35.0 `algo_shash_z()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `algo_shash_z()`: use `predict(norm, newdata)`; the teaching version moves to jw.tutor.
-#' @export
+#' @noRd
 algo_shash_z <- function(fit, x, y) {
-  deprecated_export("algo_shash_z")
   p <- shash_parameters(fit, x)
   shash_z(y, p$mu, p$sigma, p$epsilon, p$delta)
 }
@@ -560,12 +516,8 @@ algo_shash_z <- function(fit, x, y) {
 #'   algo_lw(theta = c(-1, 0, 1))
 #' P
 #' rowSums(P)
-#' @section Lifecycle:
-#' Since 0.35.0 `algo_lw()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `algo_lw()`: use `kits_subj()`; the teaching version moves to jw.tutor.
-#' @export
+#' @noRd
 algo_lw <- function(theta, betas) {
-  deprecated_export("algo_lw")
   # 每題的類別機率；相乘用 poly_times()（pcm_core.R；和 CML 的 gamma 同一個）
   lw_of_probs(map(betas, \(beta) algo_pcm(theta, beta)$P), length(theta))
 }

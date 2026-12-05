@@ -16,7 +16,8 @@
 #' * A link ([kits_linking()]): the points (`x$points`).
 #' * [kits_dif()]: the items (`x$items`). [kits_drift()]: the items (`x$items`). [kits_norms()]: the
 #'   table (`x$table`).
-#' * [kits_omni()]: the person scores (`x$subj`).
+#' * [kits_omni()]: the person scores (`x$subj`). [kits_subj()]: the scores themselves
+#'   (`what = "scores"`).
 #' * [kits_link_check()], one row per method: `from`, `to`, `method`, `intercept`, `slope`, `basis`,
 #'   `max_abs_diff` (the largest |diff| over `theta`), `max_abs_z`, `max_abs_z_both` (NA without
 #'   bootstrap draws), `checks`.
@@ -24,9 +25,7 @@
 #'   `"name = value; ..."`), `n_rows`, `data_md5` (of the responses, or of the values), `persons_md5`, `input`
 #'   (the name of the data object, when it was a data.frame or a kits_subj).
 #' * [kits_norm_screen()], one row per (cohort x) wave: its `waves` table.
-#' * [kits_norm_fit()], one row: `n`, `degrees` (as text), `neg_loglik`, `convergence`, `converged`, `grad_max`,
-#'   `n_at_bound`.
-#' * [kits_stats()], one row per item pattern: `pattern_id`, `n_items`, `items` (as text), `n`,
+#' * `item$stats` of a [kits_item()] (class `kits_stats`), one row per item pattern: `pattern_id`, `n_items`, `items` (as text), `n`,
 #'   `max_raw`.
 #'
 #' The plot data (`what`):
@@ -37,13 +36,56 @@
 #'   of 0.5 logits with at least 10 children: `item_id`, `group`, `step`, `bin`, `theta` (the mean
 #'   theta in the bin), `n`, `n_pass`, `pct`. `items`, `theta`, `scores`, `data`, `group`, `step`
 #'   and `persons` are those of `plot(x, type = )`; every item is kept unless `items` is given.
-#'   `"table"` and `"raw_table"` give the item positions by age (see [kits_item()]).
 #' * A link: `"points"` (the same as the main table).
 #' * [kits_drift()]: `"scatter"` and `"difference"`: the steps (`x$points`) with `status`
 #'   (`"fix"`, `"drift"`, `"other"`, `"not judged"`) and `step` (`"item:score"`).
 #' * [kits_dif()]: `"items"` (the main table) and `"steps"`: one row per step and group, with the
 #'   beta against the other group (two groups) or the joint calibration (more groups): `group`,
 #'   `step`, `x`, `x_se`, `y`, `y_se`, `z`, `flag` (|z| > 1.96).
+#'
+#' The item table (`as.data.frame(item, what = "table", ...)`; until kits 1.0 `kits_item_table()`):
+#' one row per item, with the D of its pass step, the age at which a share of the children pass it,
+#' the age at which the norm median reaches its D, its sex DIF and its stem. `item` must be on the
+#' scale of the norm (a [kits_item()] converted with [kits_convert()]). The options, in `...`:
+#' * `norms`: optional, a [kits_norms()] result for one domain, or by domain (`by = "domain"`);
+#'   P10, P50 and P90 are used. Without it the table has `D` and, with `data`, the observed pass
+#'   ages, but no place on the growth chart and no `plot()`.
+#' * `data`: optional responses with ages (a [kits_resp()], or what it takes, with `age_m` and
+#'   `wave_m`). For each item, a logistic regression of passing on age gives the age at which a
+#'   share `rp` pass (NA when the pass rate of the waves does not cross `rp`).
+#' * `dif`: optional, a [kits_dif_combine()] or a [kits_dif()] result; `dif_cut`: with one
+#'   [kits_dif()], the size of DIF (logits) beyond which an item favors a group (default 0.3).
+#' * `stems`: optional item stems, a data.frame with `item_id` and `stem`, or a character vector
+#'   named by item.
+#' * `rp`: the response probability of the thresholds and of the ages (default 0.5).
+#' * `step`: the pass step (default 1, the milestone step); one whole number, or a vector named by
+#'   item, e.g. `c(cogD01 = 3)` for a reversed 0-4 item whose pass is 3 or more.
+#'
+#' Its columns: `item_id`, `D` (the threshold of the pass step), `step` (only when not 1 for every
+#' item), `domain`, `column` (the column of the ladder), `age50` (`age75`, ... for another `rp`;
+#' with `data`), `DIF` (`"none"`, `"favors girls"`, `"favors boys"` or `"inconsistent"`), `stem`
+#' (the item id when not given), and with `norms` the place on the growth chart: `age_reach`,
+#' `below_range`, `above_range`, `empirical`, `x`. The table (class `kits_item_table`) keeps the
+#' norm in `attr(, "norm")` and the RP in `attr(, "rp")`; `plot()` draws the growth curves or the
+#' ladder ([plot.kits_item_table()]). With `data`, its diagnostics list the items with perfect
+#' separation by age.
+#'
+#' The raw-score table (`what = "raw_table"`; until kits 1.0 `kits_subj_table()`):
+#' * `as.data.frame(item, what = "raw_table")`: the WLE of every raw score of every item pattern
+#'   of a calibration, without data: one row per item pattern and raw score (0 to the maximum),
+#'   `pattern_id`, `raw`, `theta`, `se`. `design` (in `...`) chooses the item patterns: a
+#'   data.frame with `pattern_id` and `item_id` (one row per item of each pattern); by default the
+#'   patterns of the calibration. Many patterns in one call are much faster than one call per
+#'   pattern.
+#' * `as.data.frame(scores, what = "raw_table")` for the scores of [kits_subj()] (converted or not,
+#'   filtered or stacked): the table of each wave, one row per raw score of the standard form (the
+#'   item pattern answered by most children of the wave), on the scale of the scores: `wave_m`,
+#'   `n_items`, `raw`, `theta`, `se` (and `se_link`, `se_total` when the conversions add them),
+#'   `n`, `pct`, `cum_pct`, `wave_n` (all children in the wave), `form_pct` (the share of the wave
+#'   on the standard form). `attr(, "forms")` lists every item pattern of each wave: `wave_m`,
+#'   `form` (1 = the standard form), `type` (`"missing responses"` or `"other items"`), `n`,
+#'   `items`. It prints with a note on the children who are not in the table, and keeps a
+#'   diagnostics table.
 #'
 #' The overview (`summary(x)$overview`), one row:
 #' * A link: `from`, `to` (the scale labels; several `from` scales are joined with ", "), `kind`
@@ -64,9 +106,13 @@
 #'
 #' @param x A kits result (see above).
 #' @param row.names,optional Not used (as in [base::as.data.frame()]).
-#' @param what The main table (the default), or the data of a plot: the `type` of `plot(x)`.
+#' @param what The main table (the default), the data of a plot (the `type` of `plot(x)`), or
+#'   for [kits_item()] and [kits_subj()] the item table (`"table"`) and the raw-score table
+#'   (`"raw_table"`).
 #' @param ... For [kits_item()] the options of the plot data (`items`, `theta`, `scores`, `data`,
-#'   `group`, `step`, `persons`, as in `plot(x, type = )`); otherwise not used.
+#'   `group`, `step`, `persons`, as in `plot(x, type = )`), of the item table (`norms`, `data`,
+#'   `dif`, `stems`, `rp`, `dif_cut`, `step`) or of the raw-score table (`design`); otherwise not
+#'   used.
 #' @return A data.frame.
 #' @examples
 #' betas <- list(a1 = -2, a2 = -1, a3 = c(-0.5, 0.5), a4 = 0, a5 = c(0.5, 1.5), a6 = 2, a7 = 3)
@@ -92,6 +138,14 @@
 #'   map(\(i) summary(i)$overview) |>
 #'   list_rbind()
 #' as.data.frame(item_young$info)
+#'
+#' # The raw-score table of a calibration: every raw score of every item pattern
+#' as.data.frame(item_young, what = "raw_table")
+#'
+#' # The item table on the scale of the anchors (no norm: D only)
+#' anchors <- data.frame(item_id = c("a1", "a2", "a3", "a4", "a5"), tau = c(40, 50, 55, 60, 68))
+#' d_link <- kits_linking(item_young, anchors)
+#' as.data.frame(kits_convert(item_young, d_link), what = "table")
 #' @name as.data.frame.kits
 NULL
 
@@ -227,12 +281,29 @@ settings_text <- function(settings) {
 #' @rdname as.data.frame.kits
 #' @export
 as.data.frame.kits_item <- function(x, row.names = NULL, optional = FALSE,
-                                    what = c("thresholds", ITEM_PLOT_TYPES), ...) {
-  what <- match_option(what, c("thresholds", ITEM_PLOT_TYPES), "what")
+                                    what = c("thresholds", ITEM_PLOT_TYPES, "table", "raw_table"), ...) {
+  what <- match_option(what, c("thresholds", ITEM_PLOT_TYPES, "table", "raw_table"), "what")
   if (what == "thresholds") {
     return(drop_table_class(as.data.frame(x$thresholds)))
   }
+  # 1.0：題目表（原 kits_item_table()）和原始分換算表（原 kits_subj_table()）
+  if (what == "table") {
+    return(kits_item_table(x, ...))
+  }
+  if (what == "raw_table") {
+    return(kits_subj_table(x, ..., call = call_text(sys.call(), "as.data.frame")))
+  }
   item_plot_data(x, what, ...)
+}
+
+#' @rdname as.data.frame.kits
+#' @export
+as.data.frame.kits_subj <- function(x, row.names = NULL, optional = FALSE, what = c("scores", "raw_table"), ...) {
+  what <- match_option(what, c("scores", "raw_table"), "what")
+  if (what == "raw_table") {
+    return(kits_subj_table(x, ..., call = call_text(sys.call(), "as.data.frame")))
+  }
+  NextMethod()
 }
 
 # 一次校準的一列摘要（summary(item)$overview；0.34 的 as.data.frame(item)）
@@ -254,7 +325,7 @@ item_overview <- function(x) {
 
 #' @rdname as.data.frame.kits
 #' @export
-as.data.frame.kits <- function(x, row.names = NULL, optional = FALSE, ...) {
+as.data.frame.kits_omni <- function(x, row.names = NULL, optional = FALSE, ...) {
   drop_table_class(as.data.frame(x$subj))
 }
 
@@ -276,8 +347,8 @@ as.data.frame.kits_norm_screen <- function(x, row.names = NULL, optional = FALSE
   drop_table_class(x$waves)
 }
 
-#' @rdname as.data.frame.kits
 #' @export
+#' @noRd
 as.data.frame.kits_norm_fit <- function(x, row.names = NULL, optional = FALSE, ...) {
   m <- x$model
   data.frame(n = nrow(x$data),

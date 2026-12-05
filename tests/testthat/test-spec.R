@@ -14,7 +14,7 @@ test_that("the main results pass the spec", {
     resp = kits_resp(A),
     item = ia,
     subj = kits_subj(A, ia),
-    kits = kits(A),
+    kits = kits_omni(A),
     link = kits_linking(ib, ia, n_boot = 10),
     link_anchors = suppressWarnings(kits_linking(list(
       lan = kits_item(kits_resp(dplyr::filter(kitm03$responses, domain == "lan")), scale = "lan M03"),

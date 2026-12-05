@@ -33,7 +33,7 @@ CATEGORY_COLS <- c(PAL$gray, PAL$blue, PAL$orange, "#009E73", "#CC79A7", "#E69F0
 #' @param data For `type = "observed"`: the responses (as in [kits_item()]).
 #' @param group For `type = "observed"`: the groups, one line each, as in [kits_dif()] (for
 #'   example `"wave"`, `"sex"` or one value per row of `data`); by default one line.
-#' @param step For `type = "observed"`: pass is `item_score >= step`, as in [kits_item_table()]
+#' @param step For `type = "observed"`: pass is `item_score >= step`, as in `as.data.frame(item, what = "table")`
 #'   (one number, or numbers named by item).
 #' @param persons For `type = "observed"`: optional data.frame with `visit_id` and the column named
 #'   by `group`, as in [kits_dif()].

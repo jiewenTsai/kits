@@ -5,14 +5,14 @@
 
 # 一個物件的量尺標籤；沒有記錄時 NA
 scale_of <- function(x) {
-  if (inherits(x, "kits")) x <- x$item
+  if (inherits(x, "kits_omni")) x <- x$item
   s <- if (inherits(x, c("kits_item", "kits_dif", "kits_norms")) && !is.data.frame(x)) x[["scale"]] else attr(x, "scale")
   if (is.null(s) || length(s) == 0) NA_character_ else s
 }
 
 # beta 所在的量尺：換算過的 kits_item（或門檻表）門檻換了、beta 沒換
 beta_scale_of <- function(x) {
-  if (inherits(x, "kits")) x <- x$item
+  if (inherits(x, "kits_omni")) x <- x$item
   b <- if (inherits(x, "kits_item")) x$beta_scale else attr(x, "beta_scale")
   if (is.null(b)) scale_of(x) else b
 }
@@ -73,9 +73,9 @@ set_scale <- function(x, scale) {
 #' Details: `jw.tutor::tutor("wle")` (the conversion) and tutorial_algorithms/02_scoring.html.
 #'
 #' @param x Scores or thresholds: a [kits_subj()] result or a data.frame with `theta` (and `se`);
-#'   a [kits_subj_table()]; a [kits_item()] or its `coef()` (`thr`, `thr_se`; `beta` is not
+#'   a raw-score table (`as.data.frame(item, what = "raw_table")`); a [kits_item()] or its `coef()` (`thr`, `thr_se`; `beta` is not
 #'   converted); or a numeric vector of theta (give `from`). Other columns are kept.
-#' @param ... One or more links ([kits_linking()], [kits_link_steps]), applied in this order.
+#' @param ... One or more links ([kits_linking()]), applied in this order.
 #' @param from The scale of `x` when `x` does not record it (for example a numeric vector).
 #' @return `x` on the scale where the last link ends (recorded in `attr(, "scale")`), with the same
 #'   column names; with draws also `se_link` and `se_total`.
@@ -125,8 +125,8 @@ convert_links <- function(x, links, from = NULL) {
   abort_if(length(links) == 0, "Give at least one link after `x`, e.g. kits_convert(s36, co, d_link).")
   is_link <- map_lgl(links, \(l) inherits(l, "kits_link"))
   abort_if(!all(is_link), "Argument ", which(!is_link)[1] + 1, " is not a link: give results of kits_linking() ",
-           "or kits_link_line() after `x`.")
-  abort_if(inherits(x, "kits"), "`x` is a kits(): convert its scores or its items, e.g. kits_convert(k$subj, link).")
+           "after `x`.")
+  abort_if(inherits(x, "kits_omni"), "`x` is a kits_omni(): convert its scores or its items, e.g. kits_convert(k$subj, link).")
   abort_if(!is.numeric(x) && !is.data.frame(x) && !inherits(x, "kits_item"),
            "`x` must be scores (kits_subj(), a data.frame with theta), thresholds (kits_item(), coef()) ",
            "or a numeric vector.")

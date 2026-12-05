@@ -156,7 +156,7 @@ test_that("summary()$overview（drift、item、kits）；as.data.frame()：link_
   di <- summary(item_y)$overview
   expect_equal(di$n_persons, item_y$n_persons)
   expect_equal(di$neg_loglik, item_y$fit$est$nll)
-  expect_equal(names(summary(kits(young, scale = "y"))$overview),
+  expect_equal(names(summary(kits_omni(young, scale = "y"))$overview),
                c(names(di), "theta_mean", "theta_sd", "n_zero", "n_perfect", "n_misfit"))
   screen <- kits_norm_screen(D, round(age / 6) * 6)
   expect_identical(as.data.frame(screen)$floor_pct, screen$waves$floor_pct)

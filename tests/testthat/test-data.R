@@ -110,8 +110,8 @@ test_that("kits_subj(persons = )：人的欄位接在 visit_id 後面（1.0）�
   expect_error(kits_subj(X, item, persons = persons["visit_id"]), "none of the columns",
                class = "kits_error_input")
   expect_error(kits_subj(X, item, persons = 1:3), class = "kits_error_input")
-  # kits() 也收 persons
-  expect_equal(kits(X, persons = persons)$subj$wave_m, wave)
+  # kits_omni() 也收 persons
+  expect_equal(kits_omni(X, persons = persons)$subj$wave_m, wave)
 })
 
 test_that("kits_dif() 的 group：一列一個值、或用 visit_id 命名、長格式一個作答一個值", {
@@ -140,10 +140,10 @@ test_that("kits_subj_table(scores)：矩陣、寬的、長的資料相同；沒�
   expect_output(print(one), "Wave all|standard form")
 })
 
-test_that("kits_itemfit、kits_drift、kits() 收三種形式", {
+test_that("kits_itemfit、kits_drift、kits_omni() 收三種形式", {
   expect_equal(as.data.frame(kits_itemfit(wide_id, item)), as.data.frame(kits_itemfit(X, item)), ignore_attr = "info")
   expect_equal(kits_drift(long_full, item)$items, kits_drift(X, item)$items)
-  expect_equal(coef(kits(wide_rn)$item)$thr, coef(item)$thr)
+  expect_equal(coef(kits_omni(wide_rn)$item)$thr, coef(item)$thr)
 })
 
 test_that("age_pass(pass, age_m, wave_m, step) 的 p50：分數 >= step 是通過；邏輯值照用", {

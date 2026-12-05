@@ -155,7 +155,7 @@ values_fingerprint <- function(...) {
 
 # 校準資料的指紋：kits_item 的 info$data；門檻表、drift$fix 的 attr(, "source")
 source_of <- function(x) {
-  if (inherits(x, "kits")) x <- x$item
+  if (inherits(x, "kits_omni")) x <- x$item
   if (inherits(x, "kits_item")) {
     return(x$info$data)
   }
@@ -200,51 +200,44 @@ info_of <- function(x) {
 
 #' Provenance of a result
 #'
-#' Every main result of kits records how it was made: the call (object names only; data given by
-#' value show as `<data>`), the kits version, the settings, and a fingerprint of the data (counts,
-#' item ids, md5 hashes of the sorted ids and responses). The record holds no data and no time
-#' stamp, so a result can be shared and the same input gives an identical object.
+#' Every main result of kits records how it was made, in `x$info` (a list result) or
+#' `attr(x, "info")` (a table): the call (object names only; data given by value show as
+#' `<data>`), the kits version, the settings, and a fingerprint of the data (counts, item ids, md5
+#' hashes of the sorted ids and responses). The record holds no data and no time stamp, so a result
+#' can be shared and the same input gives an identical object. `as.data.frame()` gives it as one
+#' row (see [as.data.frame.kits]). Until kits 1.0 it also came from `kits_provenance(x)`.
 #'
-#' @param x A result of kits, for example of [kits_item()], [kits_subj()], [kits_linking()] or
-#'   [kits_norms()].
-#' @return A `kits_info` list (printed briefly): `call`, `version`, `settings`, `data`, and, when
-#'   they apply:
-#'   * `reference`: the fixed parameters; `item_data`: the data the item parameters came from;
-#'   * `persons`: a fingerprint of the person information (`persons` of [kits_subj()], or `wave_m`);
-#'   * `input`: the name and form of a data.frame or [kits_subj()] given as data;
-#'   * `conversions` (links applied by [kits_convert()]) and `links` (their `intercept`, `slope`).
+#' The record is a `kits_info` list (printed briefly): `call`, `version`, `settings`, `data`, and,
+#' when they apply:
+#' * `reference`: the fixed parameters; `item_data`: the data the item parameters came from;
+#' * `persons`: a fingerprint of the person information (`persons` of [kits_subj()], or `wave_m`);
+#' * `input`: the name and form of a data.frame or [kits_subj()] given as data;
+#' * `conversions` (links applied by [kits_convert()]) and `links` (their `intercept`, `slope`);
+#' * `parts`: the records of the parts of scores stacked with `rbind()`.
 #' @examples
 #' library(dplyr)
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 #' X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
 #' item <- kits_item(X, scale = "demo")
-#' kits_provenance(item)
+#' item$info
 #' identical(kits_item(X, scale = "demo"), item)
 #'
 #' # Person information given to kits_subj() is fingerprinted too
 #' persons <- tibble(visit_id = rownames(X), wave_m = 12)
 #' s <- kits_subj(X, item, persons = persons)
-#' kits_provenance(s)
-#' @export
+#' attr(s, "info")
+#' @name kits_info
+NULL
+
+# 結果的來源（內部用；1.0 前匯出為 kits_provenance()）：沒有記錄時停下來
 kits_provenance <- function(x) {
   info <- info_of(x)
   abort_if(is.null(info), "`x` has no record of how it was made (no `info`). Give a result of a kits function.")
   info
 }
 
-#' @rdname kits_provenance
-#' @description `kits_info()` is the old name of `kits_provenance()` (before 0.34.0). It still works, with
-#'   a warning, and will be removed in kits 1.0.
 #' @export
-kits_info <- function(x) {
-  kits_warn("kits_info() is now kits_provenance(). The old name will stop working in kits 1.0.",
-            class = "kits_warning_deprecated")
-  kits_provenance(x)
-}
-
-#' @rdname kits_provenance
-#' @param ... Not used.
-#' @export
+#' @noRd
 print.kits_info <- function(x, ...) {
   cat("<kits_info>\n")
   cat("  Call:", x$call, "\n")

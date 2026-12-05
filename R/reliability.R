@@ -34,7 +34,7 @@
 #' repairs: screen such waves out (the diagnostics note more than 15%).
 #'
 #' @param data Responses of one group (for example one wave), as in [kits_subj()].
-#' @param item The item parameters: a [kits_item()] result (or its `fit`), a [kits()], or a
+#' @param item The item parameters: a [kits_item()] result (or its `fit`), a [kits_omni()], or a
 #'   data.frame with `item_id`, `item_score`, `beta`.
 #' @param ... Not used: an argument the function does not have stops with an error (class
 #'   `kits_error_input`).
@@ -62,7 +62,7 @@
 #'
 #' Savalei, V. (2019). A comparison of several approaches for controlling measurement error in
 #' small samples. *Psychological Methods, 24*(3), 352-370. \doi{10.1037/met0000181}
-#' @seealso [kits_information()] (I(theta)), [kits_subj()] (the WLE and its SE).
+#' @seealso `predict(item, theta, type = "info")` (I(theta)), [kits_subj()] (the WLE and its SE).
 #' @examples
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-0.5, 0.5))
 #' X <- kits_sim(rnorm(500, 0.5, 0.8), betas, seed = 1)

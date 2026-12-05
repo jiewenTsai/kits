@@ -81,7 +81,7 @@ test_that("WLE 是 Warm 的加權概似最大值：梯度在估計值是 0", {
     info <- 0
     for (i in unique(parms$item_id)) {
       b <- parms$beta[parms$item_id == i]
-      p <- kits::algo_pcm(theta, b)$P
+      p <- kits:::algo_pcm(theta, b)$P
       k <- seq_along(p) - 1
       out <- out - log(sum(exp(k * theta - c(0, cumsum(b)))))
       info <- info + sum(k^2 * p) - sum(k * p)^2
@@ -153,9 +153,9 @@ test_that("kits_itemfit：雜訊題的 infit、outfit 比較大，rir 比較小�
 })
 
 test_that("kits：校準加計分；印出來簡短；kits 物件可以當 item", {
-  k <- kits(X03)
-  expect_s3_class(k, "kits")
-  expect_equal(k$subj, kits_subj(X03, k$item), ignore_attr = "info")   # info$call 是 kits(X03)
+  k <- kits_omni(X03)
+  expect_s3_class(k, "kits_omni")
+  expect_equal(k$subj, kits_subj(X03, k$item), ignore_attr = "info")   # info$call 是 kits_omni(X03)
   expect_output(print(k), "Abilities")
   expect_equal(kits_subj(X03, k)$theta, k$subj$theta)
   expect_equal(kits_linking(item36, k, n_boot = 0)$intercept,

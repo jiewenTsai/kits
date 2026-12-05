@@ -11,13 +11,13 @@
 #'   `kits_expected_score(item)(theta)`. `type = "info"`: the test information, as
 #'   `kits_information(item)(theta)`. `type = "prob"`: the category probabilities, a long table
 #'   (`item_id`, `theta`, `x`, `prob`), as `kits_pcm_prob(item, theta)$prob`.
-#' * `predict(norm, newdata)`: the same-age z (or percentile) of each score, as [kits_norm_z()].
+#' * `predict(norm, newdata)`: the same-age z (or percentile) of each score, as `predict(norm, newdata)`.
 #' * `update(link, cut = )`: the link again with other screening settings (`cut`, `spread`,
 #'   `unit`) or linking error (`n_boot`, `seed`), from its own points. The same numbers as
 #'   [kits_linking()] with those settings. A link keeps the SEs of its points only when it was
 #'   screened with `spread = "se"`; to switch to `"se"` from another spread, call [kits_linking()].
 #'
-#' @param object A [kits_item()] or [kits()] result; a [kits_norms()] result; a link
+#' @param object A [kits_item()] or [kits_omni()] result; a [kits_norms()] result; a link
 #'   ([kits_linking()]).
 #' @param theta Abilities on the calibration scale of the step parameters (logits).
 #' @param type For an item: `"score"` (expected raw score), `"info"` (test information) or `"prob"`
@@ -42,11 +42,13 @@
 #' predict(item, c(-2, 0, 2), type = "info")
 #' head(predict(item, 0, type = "prob"))
 #'
-#' norm <- data.frame(age_m = c(6, 12), mu = c(40, 60), sigma = 5, epsilon = 0, delta = 1)
-#' class(norm) <- c("kits_norms", "kits_table", "data.frame")
+#' set.seed(1)
+#' age <- runif(800, 3, 24)
+#' D <- 20 + 15 * log(age) + rnorm(800, 0, 3)
+#' norm <- kits_norms(D, age, ages = 3:24, degrees = c(3, 2, 1, 1))
 #' predict(norm, data.frame(D = c(40, 50, 66), age_m = c(6, 9, 12)))
 #'
-#' Y <- kits_sim(seq(-1, 5, length.out = 400), list(a3 = 0.5, a4 = -0.5, b1 = 1, b2 = 2), seed = 2)
+#' Y <- kits_sim(seq(-1, 5, length.out = 400), list(a2 = c(0, 1), a3 = 0.5, a4 = -0.5, b1 = 1, b2 = 2), seed = 2)
 #' link <- kits_linking(kits_item(Y, scale = "B"), item)
 #' update(link, cut = 3)
 #' @name kits_predict
@@ -72,7 +74,7 @@ predict.kits_item <- function(object, theta, type = c("score", "info", "prob"), 
 
 #' @rdname kits_predict
 #' @export
-predict.kits <- function(object, ...) predict(object$item, ...)
+predict.kits_omni <- function(object, ...) predict(object$item, ...)
 
 #' @rdname kits_predict
 #' @export
@@ -98,8 +100,8 @@ predict.kits_norms <- function(object, newdata, type = c("z", "pct"), score = "D
 update.kits_link <- function(object, cut, spread, unit, n_boot, seed, ...) {
   no_extra_args(..., fun = "update")
   s <- object$settings
-  abort_if(is.null(s$kind), "This link was made from your own points (not by kits_linking() or kits_link_points()), ",
-           "so update() cannot rebuild it; run kits_link_screen() on the points again.", class = "kits_error_input")
+  abort_if(is.null(s$kind), "This link was made from your own points (not by kits_linking()), ",
+           "so update() cannot rebuild it.", class = "kits_error_input")
   cut <- if (missing(cut)) s$cut else cut
   spread <- if (missing(spread)) s$spread else match_option(spread, c("sd", "mad", "se"), "spread")
   unit <- if (missing(unit)) s$unit else match_option(unit, c("step", "item"), "unit")

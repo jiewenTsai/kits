@@ -21,14 +21,14 @@ SPEC_FIELDS <- list(
   kits_link = c("intercept", "slope", "intercept_error", "slope_error", "n_failed", "n", "dropped", "points",
                 "settings", "from_scale", "to_scale", "diagnostics", "info"),
   kits_drift = c("fix", "items", "intercept", "slope", "points", "scale", "diagnostics", "info"),
-  kits = c("item", "subj", "scale", "diagnostics", "info"),
+  kits_omni = c("item", "subj", "scale", "diagnostics", "info"),
   kits_dif = c("items", "steps", "lrtest", "overall", "groups", "anchor", "left_out", "unobserved", "scale",
                "diagnostics", "info"),
   kits_norms = c("table", "coef", "degrees", "by", "fitted", "scale", "diagnostics", "info")
 )
 
 validate_kits <- function(x) {
-  cls <- intersect(class(x), c("kits", "kits_item", "kits_subj", "kits_resp", "kits_link", "kits_drift", "kits_norms",
+  cls <- intersect(class(x), c("kits_omni", "kits_item", "kits_subj", "kits_resp", "kits_link", "kits_drift", "kits_norms",
                                "kits_dif"))[1]
   spec_need(!is.na(cls), "not a kits result with a spec (class ", paste(class(x), collapse = "/"), ")")
   if (!is.null(SPEC_FIELDS[[cls]])) spec_has(names(x), SPEC_FIELDS[[cls]], cls, "field")
@@ -56,7 +56,7 @@ validate_kits <- function(x) {
       spec_table(x$items, "drift_items")
       spec_table(x$fix, "drift_fix")
     },
-    kits = {
+    kits_omni = {
       validate_kits(x$item)
       validate_kits(x$subj)
     },
@@ -79,7 +79,7 @@ spec_common <- function(x, cls) {
   s <- kits_scale(x)
   spec_need(is.character(s) && length(s) == 1, cls, ": kits_scale() is not one string")
   info <- tryCatch(kits_provenance(x), error = \(e) NULL)
-  spec_need(inherits(info, "kits_info"), cls, ": kits_provenance() gives no kits_info")
+  spec_need(inherits(info, "kits_info"), cls, ": its info is not a kits_info")
   spec_has(names(info), c("call", "version", "settings", "data"), paste(cls, "info"), "field")
   d <- diagnostics_of(x)
   spec_need(!is.null(d), cls, ": no diagnostics")

@@ -94,11 +94,11 @@ shift_cols <- function(g, k, width) {
 #' A teaching view of the partial credit model (Masters, 1982) at given abilities: for each item and
 #' theta, the category probabilities P(X_i = x | theta), the expected score E(X_i | theta) and the
 #' item information Var(X_i | theta), from the same core as the rest of kits; their sums over the
-#' items equal [kits_expected_score()] and [kits_information()].
+#' items equal `predict(item, theta)` and `predict(item, theta, type = "info")`.
 #'
 #' Details: the models tutorial (tutorial_models/kits_models.html), sections 1 and 9.1.
 #'
-#' @param item The item parameters: a [kits_item()] result (or its `fit`, a [kits()], or a
+#' @param item The item parameters: a [kits_item()] result (or its `fit`, a [kits_omni()], or a
 #'   data.frame with `item_id`, `item_score`, `beta`).
 #' @param theta The abilities (a numeric vector), on the calibration scale of `item` (logits).
 #' @param items Optional item ids (default: all items of `item`). For `plot()`: the items to draw
@@ -113,7 +113,7 @@ shift_cols <- function(g, k, width) {
 #' @references
 #' Masters, G. N. (1982). A Rasch model for partial credit scoring. *Psychometrika, 47*(2),
 #' 149-174. \doi{10.1007/BF02296272}
-#' @seealso [kits_esf()] (P(X_i = x | r)), [kits_information()], [kits_expected_score()],
+#' @seealso [kits_esf()] (P(X_i = x | r)), `predict(item, theta, type = "info")`, `predict(item, theta)`,
 #'   `jw.tutor::tutor()`.
 #' @examples
 #' library(dplyr)
@@ -131,12 +131,8 @@ shift_cols <- function(g, k, width) {
 #' pp <- kits_pcm_prob(item, seq(-6, 6, by = 0.1), items = c("lana01", "lana02"))
 #' p <- plot(pp, items = "lana02")
 #' if (interactive()) p
-#' @section Lifecycle:
-#' Since 0.35.0 `kits_pcm_prob()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `kits_pcm_prob()`: use `predict(item, theta, type = "prob")`.
-#' @export
+#' @noRd
 kits_pcm_prob <- function(item, theta, items = NULL) {
-  deprecated_export("kits_pcm_prob")
   pcm_prob_obj(item, theta, items, call_text(sys.call()))
 }
 
@@ -207,6 +203,7 @@ drop_table_class <- function(d) {
 #' @param x A `kits_pcm_prob` object.
 #' @param ... Not used.
 #' @export
+#' @noRd
 print.kits_pcm_prob <- function(x, ...) {
   items_header(sprintf("<kits_pcm_prob> PCM category probabilities: %d item(s), %d theta value(s); ",
                        length(x$items), nrow(x$test)), x$items, x$scale)
@@ -218,8 +215,8 @@ print.kits_pcm_prob <- function(x, ...) {
   print(tab, row.names = FALSE, right = TRUE)
   if (length(rows) < nrow(d)) cat(sprintf("(%d of %d theta values; all in x$test)\n", length(rows), nrow(d)))
   cat("P(X = x | theta) of the PCM; information = Var(X | theta), slope = I'(theta).\n",
-      "  expected and information are kits_expected_score(item)(theta) and\n",
-      "  kits_information(item)(theta), from the same core.\n", sep = "")
+      "  expected and information are predict(item, theta) and\n",
+      "  predict(item, theta, type = \"info\"), from the same core.\n", sep = "")
   cat("kits_esf() is the other way round: P(X = x | r), conditional on the raw score r,\n",
       "  with theta gone; here the probabilities are conditional on theta, not on r.\n", sep = "")
   cat("Next: plot(x) (category curves), plot(x, type = \"expected\"), ",
@@ -229,6 +226,7 @@ print.kits_pcm_prob <- function(x, ...) {
 
 #' @rdname kits_pcm_prob
 #' @export
+#' @noRd
 as.data.frame.kits_pcm_prob <- function(x, ...) {
   drop_table_class(x$test)
 }
@@ -239,6 +237,7 @@ as.data.frame.kits_pcm_prob <- function(x, ...) {
 #'   `"information"`: the test information (blue), its slope I'(theta) (orange, dashed) and the
 #'   item information (gray).
 #' @export
+#' @noRd
 plot.kits_pcm_prob <- function(x, type = c("category", "expected", "information"), items = NULL, ...) {
   type <- match.arg(type)
   shown <- pick_items(x$items, items)

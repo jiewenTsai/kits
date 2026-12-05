@@ -1,4 +1,4 @@
-# 0.34.0: names fixed before 1.0. kits_info() -> kits_provenance(); first arguments x / item;
+# 0.34.0: names fixed before 1.0 (kits_info() -> kits_provenance(), both gone in 1.0); first arguments x / item;
 # data_from, data_to; kits_dif_combine() takes two or more cohorts. Old names warn and still work.
 
 dep <- function(expr) expect_warning(expr, class = "kits_warning_deprecated")
@@ -7,10 +7,9 @@ betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
 item <- kits_item(X, scale = "demo")
 
-test_that("kits_provenance() is the new name; kits_info() warns and gives the same", {
-  expect_s3_class(kits_provenance(item), "kits_info")
-  dep(old <- kits_info(item))
-  expect_identical(old, kits_provenance(item))
+test_that("kits 1.0: kits_info() and kits_provenance() are gone; the record is x$info", {
+  expect_false(any(c("kits_info", "kits_provenance") %in% getNamespaceExports("kits")))
+  expect_s3_class(item$info, "kits_info")
 })
 
 test_that("old first-argument names still work, with a warning, and positional arguments stay in place", {

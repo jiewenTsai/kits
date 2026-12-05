@@ -97,7 +97,7 @@
 #' p <- plot(item_tab)
 #' p <- plot(item_tab, type = "ladder", ages = c(6, 12, 18))
 #' if (interactive()) p
-#' @export
+#' @noRd
 kits_item_table <- function(item, norms = NULL, data = NULL, dif = NULL, stems = NULL, rp = 0.5,
                             dif_cut = 0.3, step = 1, thr) {
   if (!missing(thr)) return(renamed_call(sys.call(), parent.frame(), "thr", "item"))
@@ -251,8 +251,16 @@ table_stems <- function(stems) {
   data.frame(item_id = as.character(stems$item_id), stem = as.character(stems$stem))
 }
 
-#' @rdname kits_item_table
-#' @param x A `kits_item_table`.
+#' Plot an item table: growth curves and the developmental ladder
+#'
+#' Draws the item table of `as.data.frame(item, what = "table", norms = )` (see
+#' [as.data.frame.kits]): the growth curves of the norm with the items at their D (`type =
+#' "growth"`, one panel per domain), or the developmental ladder (`type = "ladder"`). The table
+#' keeps the norm (P10, P50 and P90; summary numbers, no child's data); a table made without
+#' `norms` has no plot.
+#' Details: `vignette("kits-advanced", package = "kits")`, sections 7.3 to 7.5.
+#'
+#' @param x An item table (class `kits_item_table`).
 #' @param type `"growth"` (the default; growth curves with the items) or `"ladder"` (the
 #'   developmental ladder).
 #' @param items Which items to draw (item ids); by default all of them.
@@ -261,6 +269,22 @@ table_stems <- function(stems) {
 #' @param y_range For `type = "growth"`: the range of the D axis, the same in every panel; by
 #'   default from the data.
 #' @param ... Not used.
+#' @return A plotly plot.
+#' @examples
+#' library(dplyr)
+#' set.seed(1)
+#' age <- runif(800, 3, 24)
+#' D <- 20 + 15 * log(age) + rnorm(800, 0, 3)
+#' norm <- kits_norms(D, age, ages = 3:24, degrees = c(3, 2, 1, 1), by = tibble(domain = rep("lan", 800)))
+#' betas <- list(a1 = -1.5, a2 = 0, a3 = 0.5, a4 = 1.5)
+#' X <- kits_sim(rnorm(500), betas, seed = 1)
+#' item <- kits_item(X, scale = "demo")
+#' d_link <- kits_linking(item, tibble(item_id = names(betas), tau = c(40, 55, 60, 70)))
+#' item_d <- kits_convert(item, d_link)
+#' item_tab <- as.data.frame(item_d, what = "table", norms = norm)
+#' p <- plot(item_tab)
+#' p <- plot(item_tab, type = "ladder", ages = c(6, 12, 18))
+#' if (interactive()) p
 #' @export
 plot.kits_item_table <- function(x, type = c("growth", "ladder"), items = NULL,
                                  ages = c(3, 6, 9, 12, 18, 24, 36, 48, 60, 72, 84),
@@ -269,7 +293,7 @@ plot.kits_item_table <- function(x, type = c("growth", "ladder"), items = NULL,
   type <- match_option(type, c("growth", "ladder"), "type")
   norm <- attr(x, "norm")
   abort_if(is.null(norm), "This table has no norm, so it has no growth chart or ladder. ",
-           "Make it with a norm: kits_item_table(thr, norms, data = ).")
+           "Make it with a norm: as.data.frame(item, what = \"table\", norms = , data = ).")
   shown <- x[x$item_id %in% pick_items(x$item_id, items), , drop = FALSE]
   attr(shown, "rp") <- attr(x, "rp")
   domains <- unique(shown$domain)
