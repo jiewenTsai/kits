@@ -1,3 +1,7 @@
+# kits 1.0.0 (in development)
+
+The third generation. Breaking changes follow the gen-3 object spec. Work so far:
+
 # kits 0.35.0
 
 The last version of the second generation. It only adds: every result and number of 0.34.1 stays the same,
