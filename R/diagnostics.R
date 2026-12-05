@@ -182,7 +182,7 @@ diag_number <- function(v) ifelse(is.na(v), "", formatC(signif(v, 3), format = "
 #'   pattern sizes (note below 400 person-waves) and item fit (infit or outfit outside 0.6 to 1.4).
 #' * [kits_subj()]: shares of zero, perfect and misfit scores, and the reliability of each wave.
 #' * `as.data.frame(scores, what = "raw_table")`: person-waves who answered items outside the standard form of their wave.
-#' * [kits_itemfit()]: whether the item parameters were calibrated on these data.
+#' * `summary(item, data = )$fit`: whether the item parameters were calibrated on these data.
 #' * Links ([kits_linking()]): points kept and dropped, the correlation of the
 #'   kept points, the linking error, slope vs 1, the common-item share and the domain balance.
 #' * [kits_link_check()]: a check method that differs from the link by more than 2 errors
@@ -194,7 +194,7 @@ diag_number <- function(v) ifelse(is.na(v), "", formatC(signif(v, 3), format = "
 #' * [kits_dif()]: the LR test, the largest step difference, the overall DIF test, the largest |dif|,
 #'   items not compared, steps not observed in a group.
 #' * `summary(scores, by = c("cohort", "wave_m"))`: scale shrinkage, falling means, and cohorts that differ at a shared wave.
-#' * [kits_precision()]: the usable range of each form.
+#' * `summary(item, forms = )$precision`: the usable range of each form.
 #'
 #' Details: `vignette("kits-flow", package = "kits")`, section 6.
 #'
@@ -292,15 +292,44 @@ print.kits_check <- function(x, ...) {
 #' scores converted by [kits_convert()], the summary also shows the links applied, the line they
 #' make together and, when every link has draws, the linking error at the mean theta.
 #'
-#' Details: tutorial_algorithms/05_checks.html.
+#' A calibration does not keep the responses, so the statistics that need them come with `data =`:
+#' `summary(item, data = d)` gives the item fit, the item-restscore association and the marginal
+#' reliability on `d` (`type` picks which). `summary(item, forms = )` gives the precision of each
+#' form across the scale. Each part keeps its own class, so `plot(summary(item, data =
+#' d)$restscore)` draws it. Until kits 1.0 these came from `kits_itemfit()`,
+#' `kits_item_restscore()`, `kits_marginal_rel()` and `kits_precision()`; the numbers are the same.
+#' For scores, `summary(s)` also gives the empirical reliability of the scores, from `theta` and
+#' `se` alone.
 #'
-#' @param object A result of kits: [kits_item()], [kits_subj()], [kits_itemfit()],
-#'   [kits_omni()], a link ([kits_linking()]), [kits_drift()],
-#'   [kits_norm_screen()], [kits_norms()], [kits_dif()], [kits_precision()] or
-#'   [kits_link_check()].
+#' Details: tutorial_algorithms/05_checks.html and 06_scale.html; the models tutorial
+#' (tutorial_models/kits_models.html), sections 6 and 9.2.
+#'
+#' @param object A result of kits: [kits_item()], [kits_subj()], [kits_omni()], a link
+#'   ([kits_linking()]), [kits_drift()], [kits_norm_screen()], [kits_norms()], [kits_dif()],
+#'   [kits_link_check()], or a part of a summary (for example `summary(item, data = d)$fit`).
 #' @param digits Decimals to print.
-#' @param theta For a link: optional values on the scale the link starts from, for example the
+#' @param data For a calibration: responses (as in [kits_subj()]) to compute `type` on, for
+#'   example the calibration data or one wave. Default `NULL`: none.
+#' @param type With `data`: one or more of `"fit"` (item fit), `"restscore"` (item-restscore
+#'   association) and `"reliability"` (marginal reliability). Default: all three; then a
+#'   restscore that cannot be computed (no item pattern with `min_n` persons) is skipped with a
+#'   note in `skipped` instead of an error.
+#' @param forms For a calibration: the forms whose precision to give, as
+#'   `as.data.frame(scores, what = "raw_table")` (the standard form of each wave), a named list of
+#'   item patterns (character vectors of item ids), or one item pattern. Default `NULL`: none.
+#' @param fit_type With `type = "fit"`: `"conditional"` (the default; residuals given the raw
+#'   score within the item pattern, so no ability estimate is needed) or `"wle"` (at each
+#'   person's WLE; biased downward on short forms).
+#' @param min_n With `type = "restscore"`: the smallest number of persons in an item pattern for it
+#'   to be tested (skipped patterns get a note in the diagnostics).
+#' @param theta For a calibration with `forms`: the grid, on the calibration scale of `object`
+#'   (logits). For a link: optional values on the scale the link starts from, for example the
 #'   median theta of each wave.
+#' @param link With `forms`: optional, a link or a list of links (applied in order) to report the
+#'   precision on another scale, for example `list(co, d_link)` for D.
+#' @param criterion With `forms`: the largest RMSE of the usable range, on the scale of the
+#'   result. `NULL` (the default) means 1 logit of the calibration scale, that is the product of
+#'   the slopes of `link`.
 #' @param by For scores ([kits_subj()], stacked with `rbind()` when there are several cohorts):
 #'   `c("cohort", "wave_m")` or `"wave_m"` gives the statistics of a vertical scale per group, in
 #'   `vertical` (see below). Default `NULL`: none.
@@ -310,7 +339,36 @@ print.kits_check <- function(x, ...) {
 #' @param ... Not used.
 #' @return A `kits_summary` (printed): `object` and `diagnostics`; for a calibration, a link, a
 #'   drift check and a one-shot run also `overview`, a one-row data.frame to stack with
-#'   `dplyr::bind_rows()` (its columns: [as.data.frame.kits]); and
+#'   `dplyr::bind_rows()` (its columns: [as.data.frame.kits_results]); and
+#'   * for a calibration with `data`: `fit` (class `kits_itemfit`), one row per item:
+#'     `item_id`, `n` (responses used), `pvalue` (the mean score as a share of the maximum),
+#'     `rir` (the item-rest correlation, weighted mean over item patterns), `infit`, `outfit` (mean
+#'     squares, expected value 1) and `flag` against 0.6 to 1.4 (Wright & Linacre, 1994):
+#'     `"underfit"` (above 1.4), `"overfit"` (below 0.6), `"ok"`. Persons with a zero or a perfect
+#'     score are left out (Christensen, Kreiner & Mesbah, 2013). On the calibration data it is
+#'     `object$itemfit`. `plot()` draws it.
+#'   * `restscore` (class `kits_item_restscore`): Kreiner's (2011) test, one row per item and item
+#'     pattern with at least `min_n` persons: `item_id`, `pattern_id`, `n`, `gamma_obs` (the
+#'     Goodman-Kruskal gamma of item score x rest score), `gamma_exp` (the gamma the PCM implies),
+#'     `se` (asymptotic; Goodman & Kruskal, 1972), `z`, `p` and `p_adj` (Benjamini & Hochberg,
+#'     1995). `gamma_obs` below `gamma_exp`: the item separates less than the model implies; above:
+#'     more (for example local dependence). With large N, look at the size of the difference.
+#'     Skipped patterns: `attr(, "skipped")`. `plot()` draws it.
+#'   * `reliability` (class `kits_marginal_rel`), one row: `n`, `n_items`, `n_patterns`, `mean`,
+#'     `sd` (the ability distribution by marginal maximum likelihood with the item parameters
+#'     fixed), `marginal` (the marginal reliability: sigma^2 I(theta) / (sigma^2 I(theta) + 1)
+#'     averaged over N(mean, sd^2); Green et al., 1984, with sigma^2 in its place), `bechger` (the
+#'     reliability of the WLE itself, rho_B; Bechger et al., 2003), `var_wle`, `error_var` ((1 -
+#'     rho_B) `var_wle`, the error variance for a single-indicator correction in SEM), `zero`,
+#'     `perfect` (shares) and `converged`. Several item patterns are weighted by their persons.
+#'   * for a calibration with `forms`: `precision` (class `kits_precision`), one row per form and
+#'     theta: `form`, `theta`, `expected` (E\[theta-hat | theta\] of the WLE, from the raw-score
+#'     distribution of the Lord-Wingersky recursion; Thissen et al., 1995), `bias`, `sd`, `rmse`;
+#'     `attr(, "ranges")`: per form the usable range where RMSE < `criterion` (`from`, `to`, `min_rmse`,
+#'     `at`). `plot()` draws the RMSE curves.
+#'   * for scores ([kits_subj()]): `reliability`, one row: `n`, `var_theta`, `mean_se2` and
+#'     `empirical` = (Var(theta) - mean(se^2)) / Var(theta), over the rows with finite `theta` and
+#'     `se` (the empirical reliability of the WLE; no responses needed).
 #'   * for a link with `theta`: `screening`, a table with `theta`, `before` (intercept0 + slope0
 #'     theta), `after` (intercept + slope theta), `shift`, and with draws `se_link` and
 #'     `z` = shift / se_link, on the scale where the link ends (`attr(, "scale")`);
@@ -332,8 +390,37 @@ print.kits_check <- function(x, ...) {
 #'     independent. `plot()` draws it (see [plot.kits_vertical()]). Until kits 1.0 this table
 #'     came from `kits_vertical()`.
 #' @references
+#' Bechger, T. M., Maris, G., Verstralen, H. H. F. M., & Béguin, A. A. (2003). Using classical
+#' test theory in combination with item response theory. *Applied Psychological Measurement,
+#' 27*(5), 319-334. \doi{10.1177/0146621603257518}
+#'
+#' Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: a practical and
+#' powerful approach to multiple testing. *Journal of the Royal Statistical Society B, 57*,
+#' 289-300.
+#'
+#' Christensen, K. B., Kreiner, S., & Mesbah, M. (Eds.). (2013). *Rasch models in health*.
+#' ISTE and Wiley.
+#'
+#' Goodman, L. A., & Kruskal, W. H. (1972). Measures of association for cross classifications,
+#' IV: Simplification of asymptotic variances. *Journal of the American Statistical Association,
+#' 67*, 415-421.
+#'
+#' Green, B. F., Bock, R. D., Humphreys, L. G., Linn, R. L., & Reckase, M. D. (1984). Technical
+#' guidelines for assessing computerized adaptive tests. *Journal of Educational Measurement,
+#' 21*(4), 347-360. \doi{10.1111/j.1745-3984.1984.tb01039.x}
+#'
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}
+#'
+#' Kreiner, S. (2011). A note on item-restscore association in Rasch models.
+#' *Applied Psychological Measurement, 35*, 557-561.
+#'
+#' Thissen, D., Pommerich, M., Billeaud, K., & Williams, V. S. L. (1995). Item response theory for
+#' scores on tests including polytomous items with ordered responses. *Applied Psychological
+#' Measurement, 19*(1), 39-49. \doi{10.1177/014662169501900105}
+#'
+#' Wright, B. D., & Linacre, J. M. (1994). Reasonable mean-square fit values.
+#' *Rasch Measurement Transactions, 8*(3), 370.
 #'
 #' Yen, W. M. (1986). The choice of scale for educational measurement: An IRT perspective.
 #' *Journal of Educational Measurement, 23*(4), 299-325. \doi{10.1111/j.1745-3984.1986.tb00252.x}
@@ -345,6 +432,18 @@ print.kits_check <- function(x, ...) {
 #' summary(item)
 #' kits_subj(X, item) |>
 #'   summary()
+#'
+#' # Statistics that need the responses: item fit, item-restscore, marginal reliability
+#' item_sum <- summary(item, data = X, min_n = 50)
+#' item_sum$fit
+#' item_sum$restscore
+#' item_sum$reliability
+#' p <- plot(item_sum$restscore)
+#' if (interactive()) p
+#'
+#' # The precision of two forms across the scale
+#' forms <- list(short = c("a1", "a2"), all = c("a1", "a2", "a3", "a4"))
+#' summary(item, forms = forms)$precision
 #'
 #' # Converted scores: the links applied, as one line, and the linking error at the mean
 #' item <- kits_item(X, scale = "x")
@@ -378,18 +477,84 @@ kits_summary <- function(object, digits = 2, ...) {
 
 #' @rdname summary.kits
 #' @export
-summary.kits_item <- function(object, digits = 2, ...) {
+summary.kits_item <- function(object, digits = 2, data = NULL, type = c("fit", "restscore", "reliability"),
+                              forms = NULL, fit_type = c("conditional", "wle"), min_n = 100,
+                              theta = seq(-6, 6, by = 0.1), link = NULL, criterion = NULL, ...) {
+  call <- call_text(sys.call(), "summary")
   out <- kits_summary(object, digits)
   out$overview <- item_overview(object)   # 一列的摘要（0.34 的 as.data.frame(item)）
+  all_types <- c("fit", "restscore", "reliability")
+  type_given <- !missing(type)
+  abort_if(!is.character(type) || length(type) == 0 || anyNA(type) || !all(type %in% all_types),
+           "`type` must be one or more of \"fit\", \"restscore\", \"reliability\".", class = "kits_error_input")
+  if (!is.null(data)) {
+    # 1.0：原本的 kits_itemfit()、kits_item_restscore()、kits_marginal_rel()（spec §7.2、§10 第 1、2 點）。
+    # 數字和原本的函數相同；info 的呼叫換成這次的 summary()
+    if ("fit" %in% type) {
+      fit_type <- match_option(fit_type, c("conditional", "wle"), "fit_type")
+      out$fit <- with_call(kits_itemfit(data, object, type = fit_type), call)
+    }
+    if ("restscore" %in% type) {
+      need_min_n(min_n)
+      rs <- tryCatch(kits_item_restscore(data, object, min_n = min_n),
+                     kits_error_data = function(e) if (type_given) stop(e) else e)
+      if (inherits(rs, "error")) {
+        # 預設的 type（全部）時，人數不夠的 restscore 不讓整個 summary 停下來：記在 skipped
+        out$skipped <- c(restscore = conditionMessage(rs))
+      } else {
+        out$restscore <- with_call(rs, call)
+      }
+    }
+    if ("reliability" %in% type) out$reliability <- with_call(kits_marginal_rel(data, object), call)
+  } else if (type_given) {
+    kits_abort("`type` needs `data`: summary(item, data = d, type = ...).", class = "kits_error_input")
+  }
+  if (!is.null(forms)) {
+    # 1.0：原本的 kits_precision()
+    out$precision <- with_call(kits_precision(object, forms, theta = theta, link = link, criterion = criterion), call)
+  }
   out
+}
+
+# 結果的 info 換成另一個呼叫（summary() 裡算的部分：記下使用者打的 summary(...)）
+with_call <- function(x, call) {
+  if (is.data.frame(x)) {
+    info <- attr(x, "info")
+    if (!is.null(info)) {
+      info$call <- call
+      attr(x, "info") <- info
+    }
+  } else if (!is.null(x$info)) {
+    x$info$call <- call
+  }
+  x
 }
 #' @rdname summary.kits
 #' @export
 summary.kits_table <- function(object, digits = 2, by = NULL, extremes = TRUE, ...) {
   out <- kits_summary(object, digits)
   out$conversion <- conversion_summary(object)   # 換算過的分數：一串連結合成的線（R/line.R）
+  if (inherits(object, "kits_subj")) out$reliability <- empirical_rel(object)
   if (!is.null(by)) out$vertical <- summary_by(object, by, extremes, call_text(sys.call(), "summary"))
   out
+}
+
+# 分數的實徵信度（summary(subj)$reliability，spec §10 第 1 點；不需要作答）：
+#   (Var(theta) - mean(se^2)) / Var(theta)，只用 theta 和 se 都是有限值的列。
+# 這是 WLE 的實徵信度（例如 TAM 的 WLE reliability）；要邊際信度（rho_m、Bechger 的 rho_B）用
+# summary(item, data = d, type = "reliability")。沒有 theta 或 se 欄，或少於 3 列時 NULL
+empirical_rel <- function(x) {
+  if (!all(c("theta", "se") %in% names(x))) {
+    return(NULL)
+  }
+  ok <- is.finite(x$theta) & is.finite(x$se)
+  if (sum(ok) < 3) {
+    return(NULL)
+  }
+  var_theta <- stats::var(x$theta[ok])
+  mean_se2 <- mean(x$se[ok]^2)
+  data.frame(n = sum(ok), var_theta = var_theta, mean_se2 = mean_se2,
+             empirical = (var_theta - mean_se2) / var_theta)
 }
 
 # summary(scores, by = c("cohort", "wave_m"))（1.0，原 kits_vertical()）：每個世代 x 波次的垂直量尺統計。
@@ -442,6 +607,19 @@ print.kits_summary <- function(x, ...) {
     print(format_table(x$screening, x$digits), row.names = FALSE, right = TRUE)
   }
   if (!is.null(x$conversion)) print_conversion(x$conversion, x$digits)
+  if (!is.null(x$reliability) && !inherits(x$reliability, "kits_marginal_rel")) {
+    cat(sprintf("Empirical reliability (Var(theta) - mean(se^2)) / Var(theta): %s (n = %d) ($reliability)\n",
+                format(round(x$reliability$empirical, x$digits + 1)), x$reliability$n))
+  }
+  for (part in c("fit", "restscore", "reliability", "precision")) {
+    if (!is.null(x[[part]]) && !(part == "reliability" && !inherits(x[[part]], "kits_marginal_rel"))) {
+      cat(sprintf("\n$%s:\n", part))
+      print(x[[part]], digits = if (part == "restscore") max(x$digits, 3) else x$digits)
+    }
+  }
+  if (!is.null(x$skipped)) {
+    cat(sprintf("Skipped %s: %s\n", names(x$skipped), x$skipped), sep = "")
+  }
   if (!is.null(x$vertical)) {
     cat("By ", paste(setdiff(c("cohort", "wave_m"), if (!"cohort" %in% names(x$vertical)) "cohort"), collapse = " x "),
         " ($vertical):\n", sep = "")

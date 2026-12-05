@@ -58,7 +58,7 @@ mean_squares <- function(r, by) {
 #'
 #' # At each person's WLE: lower on short forms
 #' kits_itemfit(X, item, type = "wle")
-#' @export
+#' @noRd
 kits_itemfit <- function(data, item, type = c("conditional", "wle"), ...) {
   no_extra_args(..., fun = "kits_itemfit")
   type <- match_option(type, c("conditional", "wle"), "type")

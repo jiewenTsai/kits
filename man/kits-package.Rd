@@ -29,12 +29,12 @@ responses with the columns of the child, \code{\link[=kits_resp]{kits_resp()}}; 
 (one key): \code{kits_linking(item03, anchors)}.
 \item Step 4, score and convert: \code{\link[=kits_subj]{kits_subj()}} (the WLE, Warm, 1989), then
 \code{s36 |> kits_convert(co) |> kits_convert(d_link)}; raw-score tables: \code{as.data.frame(s36, what = "raw_table")}.
-\item Step 5, norms: \code{\link[=kits_norm_screen]{kits_norm_screen()}}, \code{\link[=kits_norm_ages]{kits_norm_ages()}}, \code{\link[=kits_norms]{kits_norms()}} (shash, Jones &
+\item Step 5, norms: \code{\link[=kits_norm_screen]{kits_norm_screen()}}, \code{\link[=kits_norms]{kits_norms()}} (its \code{ages} rule; shash, Jones &
 Pewsey, 2009, with the model of Lenhard & Lenhard, 2021)
 and the same-age z \code{predict(norm, newdata)}.
-\item Step 6, checks: \code{summary()} and \code{\link[=kits_check]{kits_check()}}; \code{\link[=kits_itemfit]{kits_itemfit()}}, \code{\link[=kits_item_restscore]{kits_item_restscore()}},
-the LR test of \code{\link[=kits_dif]{kits_dif()}}, \code{\link[=kits_esf]{kits_esf()}}, the provenance \link{kits_info}; R's generics \link{kits_methods}; tables and
-plot data \link{as.data.frame.kits}; one-row summaries \code{summary(x)$overview}.
+\item Step 6, checks: \code{summary()} and \code{\link[=kits_check]{kits_check()}}; \code{summary(item, data = )} (item fit,
+item-restscore, marginal reliability), the LR test of \code{\link[=kits_dif]{kits_dif()}}, the provenance \link{kits_info}; R's generics \link{kits_methods}; tables and
+plot data \link{as.data.frame.kits_results}; one-row summaries \code{summary(x)$overview}.
 \item Step 7, items and report plots: DIF \code{\link[=kits_dif]{kits_dif()}} (Bechger & Maris,
 2015) and \code{\link[=kits_dif_combine]{kits_dif_combine()}}, \code{as.data.frame(item, what = "table")}; \code{plot()} of most results (plotly;
 save one with \code{htmlwidgets::saveWidget()}).
@@ -42,7 +42,7 @@ save one with \code{htmlwidgets::saveWidget()}).
 \item Step 9, the algorithms: \code{jw.tutor::tutor()}; \code{predict(item, theta, type = "info")},
 \code{predict(item, theta)}, \code{predict(item, theta, type = "prob")}.
 \item Step 10, properties of the scale (Kolen & Brennan, 2014): \code{se_link} of \code{\link[=kits_convert]{kits_convert()}},
-\code{summary(scores, by = c("cohort", "wave_m"))}, \code{\link[=kits_precision]{kits_precision()}}, \code{\link[=kits_link_check]{kits_link_check()}}; raw-score correspondence
+\code{summary(scores, by = c("cohort", "wave_m"))}, \code{summary(item, forms = )}, \code{\link[=kits_link_check]{kits_link_check()}}; raw-score correspondence
 with \code{as.data.frame(item, what = "raw_table")} and \code{predict(item, theta)}.
 }
 

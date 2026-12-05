@@ -133,7 +133,7 @@ print.kits_norm_screen <- function(x, digits = 2, ...) {
 #' s <- kits_subj(X, item, persons = persons)
 #' kits_norm_ages(s) |>
 #'   range()
-#' @export
+#' @noRd
 kits_norm_ages <- function(age_m, wave_m, probs = c(0.01, 0.99), by = 0.5) {
   if (inherits(age_m, "kits_subj")) {
     if (!missing(wave_m)) {

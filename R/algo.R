@@ -48,7 +48,7 @@ algo_pcm <- function(theta, beta, third = FALSE) {
 #'
 #' For one set of items, the elementary symmetric functions gamma_r of CML and, for each item, the
 #' distribution of its score given the raw score r, with its mean and variance. It does not track
-#' scales or check its input; [kits_esf()] does.
+#' scales or check its input; `jw.tutor::tutor_esf()` does.
 #'
 #' @param betas The step parameters: a named list, one numeric vector per item (in step order).
 #' @return A list: `items`, `m` (steps per item), `max_score`, `centre`, `log_gamma` (r = 0..R),
@@ -501,7 +501,7 @@ algo_shash_z <- function(fit, x, y) {
 #'
 #' P(r | theta) for a set of PCM items by the Lord-Wingersky recursion: adding item j,
 #' f_j(x) = sum_k f_(j-1)(x - k) P_jk. It does not track scales or check its input;
-#' [kits_precision()] does.
+#' `summary(item, forms = )` does.
 #'
 #' @param theta Abilities (a numeric vector).
 #' @param betas The step parameters: a list, one numeric vector per item.

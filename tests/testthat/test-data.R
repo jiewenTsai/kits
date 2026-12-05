@@ -141,7 +141,7 @@ test_that("kits_subj_table(scores)：矩陣、寬的、長的資料相同；沒�
 })
 
 test_that("kits_itemfit、kits_drift、kits_omni() 收三種形式", {
-  expect_equal(as.data.frame(kits_itemfit(wide_id, item)), as.data.frame(kits_itemfit(X, item)), ignore_attr = "info")
+  expect_equal(as.data.frame(fit_of(wide_id, item)), as.data.frame(fit_of(X, item)), ignore_attr = "info")
   expect_equal(kits_drift(long_full, item)$items, kits_drift(X, item)$items)
   expect_equal(coef(kits_omni(wide_rn)$item)$thr, coef(item)$thr)
 })

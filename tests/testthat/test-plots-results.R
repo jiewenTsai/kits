@@ -82,7 +82,7 @@ test_that("plot(kits_dif)：每題的 dif 和 95% 信賴區間；超過 cut 的�
 })
 
 test_that("plot(kits_itemfit)：infit 和 outfit 每題一點，可以接受的範圍畫成灰色的帶", {
-  fit <- kits_itemfit(X, item)
+  fit <- fit_of(X, item)
   b <- built_of(plot(fit))
   stat_of <- function(d) sub(":.*", "", d$name)   # 每條是一種統計量、一種 flag，例如 infit: ok
   stats <- vapply(b$data, stat_of, character(1))

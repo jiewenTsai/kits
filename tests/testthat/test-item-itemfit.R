@@ -1,4 +1,4 @@
-# kits 0.23.0：kits_item() 算題目適配（item$itemfit），和 kits_itemfit(data, item) 同一個表；
+# kits 0.23.0：kits_item() 算題目適配（item$itemfit），和 fit_of(data, item) 同一個表；
 # 印出一行、診斷一列（note，不是 warn）、plot(item, type = "fit")、算不出來時 NULL、可以分享、kits_omni() 也有
 
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-2, -1, 1), a6 = -1.5, a7 = 1.5,
@@ -21,7 +21,7 @@ without_call <- function(fit) {
 }
 
 expect_same_itemfit <- function(item, data) {
-  fit <- kits_itemfit(data, item)
+  fit <- fit_of(data, item)
   expect_identical(without_call(item$itemfit), without_call(fit))
   expect_identical(class(item$itemfit), class(fit))
   expect_identical(names(item$itemfit),
@@ -45,7 +45,7 @@ fit_text <- function(out, until = "^Next:") {
   gsub(" +", " ", paste(lines, collapse = " "))
 }
 
-test_that("item$itemfit 和 kits_itemfit(data, item) 相同：矩陣、寬的、長的 data.frame、kits_resp", {
+test_that("item$itemfit 和 fit_of(data, item) 相同：矩陣、寬的、長的 data.frame、kits_resp", {
   expect_same_itemfit(item, X)
   wide <- data.frame(visit_id = rownames(X), X)
   item_wide <- kits_item(wide, scale = "wide")
@@ -132,12 +132,12 @@ test_that("plot(item, type = \"fit\") 和 plot(kits_itemfit()) 同一張圖；it
   data_of <- function(p) plotly::plotly_build(p)$x$data
   layout_of <- function(p) plotly::plotly_build(p)$x$layout[c("title", "shapes", "xaxis", "yaxis")]
   p_item <- plot(noisy, type = "fit")
-  p_fit <- plot(kits_itemfit(noisy_X, noisy))
+  p_fit <- plot(fit_of(noisy_X, noisy))
   expect_s3_class(p_item, "plotly")
   expect_equal(data_of(p_item), data_of(p_fit))
   expect_equal(layout_of(p_item), layout_of(p_fit))
   p_two <- plot(noisy, type = "fit", items = c("a1", "a3"))
-  expect_equal(data_of(p_two), data_of(plot(kits_itemfit(noisy_X, noisy), items = c("a1", "a3"))))
+  expect_equal(data_of(p_two), data_of(plot(fit_of(noisy_X, noisy), items = c("a1", "a3"))))
   expect_identical(sort(unlist(lapply(data_of(p_two), \(d) as.character(d$x)))),
                    c("a1", "a1", "a3", "a3"))
   expect_error(plot(noisy, type = "fit", items = "zz"), class = "kits_error_input")
@@ -156,7 +156,7 @@ test_that("算不出來時 item$itemfit 是 NULL、診斷有 note，校準照常
   expect_match(row$message, "not computed .*zero or a perfect score")
   expect_true("Item fit: not computed; see summary(x)." %in% printed(it))
   expect_error(plot(it, type = "fit"), "no item fit", class = "kits_error_input")
-  expect_error(kits_itemfit(Y, it), class = "kits_error_fit")   # kits_itemfit() 照舊停下來
+  expect_error(fit_of(Y, it), class = "kits_error_fit")   # kits_itemfit() 照舊停下來
   # 舊的物件（沒有 itemfit 這個元素）：不印那一行
   old <- item
   old$itemfit <- NULL
@@ -180,7 +180,7 @@ test_that("可以分享：item$itemfit 只有一題一列的彙總，沒有一�
 
 test_that("kits_omni()：x$item$itemfit、印出（指向 x$item）、診斷", {
   k <- kits_omni(noisy_X, scale = "noisy")
-  expect_identical(without_call(k$item$itemfit), without_call(kits_itemfit(noisy_X, k$item)))
+  expect_identical(without_call(k$item$itemfit), without_call(fit_of(noisy_X, k$item)))
   expect_identical(columns(k$item$itemfit), columns(noisy$itemfit))
   out <- utils::capture.output(print(k))
   expect_identical(fit_text(out, "^Abilities"),
@@ -219,7 +219,7 @@ test_that("flag：underfit 優先、不然 overfit、其他 ok；剛好在 0.6�
   expect_identical(fit$flag[fit$item_id == "a3"], "underfit")
   expect_identical(unique(item$itemfit$flag), "ok")
   # kits_itemfit()、item$itemfit、kits_omni() 都有，而且相同（除了呼叫）
-  expect_identical(without_call(noisy$itemfit), without_call(kits_itemfit(noisy_X, noisy)))
+  expect_identical(without_call(noisy$itemfit), without_call(fit_of(noisy_X, noisy)))
   k <- kits_omni(noisy_X, scale = "noisy")
   expect_identical(k$item$itemfit$flag, fit$flag)
   expect_match(utils::capture.output(kits:::print.kits_table(fit))[1], "infit +outfit +flag$")
@@ -274,8 +274,8 @@ test_that("plot()：點的顏色是 flag（underfit 橘、overfit 藍、ok 灰�
 })
 
 test_that("type：conditional（預設，item$itemfit 也是）和 wle；記在 attr 和 info；印出第一行、圖的標題", {
-  wle <- kits_itemfit(X, item, type = "wle")
-  cond <- kits_itemfit(X, item)
+  wle <- fit_of(X, item, type = "wle")
+  cond <- fit_of(X, item)
   expect_identical(attr(cond, "type"), "conditional")
   expect_identical(attr(wle, "type"), "wle")
   expect_identical(attr(item$itemfit, "type"), "conditional")
@@ -283,7 +283,7 @@ test_that("type：conditional（預設，item$itemfit 也是）和 wle；記在 
   expect_identical(names(wle), names(cond))
   expect_identical(columns(cond)[c("item_id", "pvalue", "rir")], columns(wle)[c("item_id", "pvalue", "rir")])
   expect_false(isTRUE(all.equal(cond$infit, wle$infit)))
-  expect_error(kits_itemfit(X, item, type = "eap"), "type", class = "kits_error_input")
+  expect_error(fit_of(X, item, type = "eap"), "type", class = "kits_error_input")
   out <- utils::capture.output(kits:::print.kits_itemfit(cond))
   expect_identical(out[1], paste0("Item fit (conditional): infit and outfit given the raw score ",
                                   "within each item pattern"))
@@ -314,7 +314,7 @@ test_that("conditional：短題本時沒有 WLE 的向下偏誤（PCM 成立時�
   b <- stats::setNames(as.list(seq(-1.5, 1.5, length.out = 4)), paste0("s", 1:4))
   S <- kits_sim(stats::rnorm(3000, 0, 1.5), b, seed = 5)
   short <- kits_item(S)
-  wle <- kits_itemfit(S, short, type = "wle")
+  wle <- fit_of(S, short, type = "wle")
   expect_lt(abs(mean(short$itemfit$infit) - 1), 0.03)
   expect_lt(mean(wle$infit), 0.9)
 })

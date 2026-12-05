@@ -9,7 +9,7 @@ Every main result of kits records how it was made, in \code{x$info} (a list resu
 \verb{<data>}), the kits version, the settings, and a fingerprint of the data (counts, item ids, md5
 hashes of the sorted ids and responses). The record holds no data and no time stamp, so a result
 can be shared and the same input gives an identical object. \code{as.data.frame()} gives it as one
-row (see \link{as.data.frame.kits}). Until kits 1.0 it also came from \code{kits_provenance(x)}.
+row (see \link{as.data.frame.kits_results}). Until kits 1.0 it also came from \code{kits_provenance(x)}.
 }
 \details{
 The record is a \code{kits_info} list (printed briefly): \code{call}, \code{version}, \code{settings}, \code{data}, and,

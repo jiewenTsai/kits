@@ -33,7 +33,7 @@ The checks:
 pattern sizes (note below 400 person-waves) and item fit (infit or outfit outside 0.6 to 1.4).
 \item \code{\link[=kits_subj]{kits_subj()}}: shares of zero, perfect and misfit scores, and the reliability of each wave.
 \item \code{as.data.frame(scores, what = "raw_table")}: person-waves who answered items outside the standard form of their wave.
-\item \code{\link[=kits_itemfit]{kits_itemfit()}}: whether the item parameters were calibrated on these data.
+\item \code{summary(item, data = )$fit}: whether the item parameters were calibrated on these data.
 \item Links (\code{\link[=kits_linking]{kits_linking()}}): points kept and dropped, the correlation of the
 kept points, the linking error, slope vs 1, the common-item share and the domain balance.
 \item \code{\link[=kits_link_check]{kits_link_check()}}: a check method that differs from the link by more than 2 errors
@@ -45,7 +45,7 @@ the same-age z by age decile.
 \item \code{\link[=kits_dif]{kits_dif()}}: the LR test, the largest step difference, the overall DIF test, the largest |dif|,
 items not compared, steps not observed in a group.
 \item \code{summary(scores, by = c("cohort", "wave_m"))}: scale shrinkage, falling means, and cohorts that differ at a shared wave.
-\item \code{\link[=kits_precision]{kits_precision()}}: the usable range of each form.
+\item \code{summary(item, forms = )$precision}: the usable range of each form.
 }
 
 Details: \code{vignette("kits-flow", package = "kits")}, section 6.

@@ -109,9 +109,9 @@ test_that("scores |> kits_subj_table()：換尺、篩選、疊兩個世代", {
 test_that("kits_norm_z(scores, norm) 回傳分數表（z、pct）；s$z <- kits_norm_z(s, norm) 這一版還能用，有警告", {
   s <- kits_subj(resp, item)
   norm <- suppressWarnings(kits_norms(s, degrees = c(2, 1, 1, 1)))
-  expect_identical(kits_provenance(norm)$settings$ages_from, "kits_norm_ages()")
+  expect_identical(kits_provenance(norm)$settings$ages_from, "ages = list(probs = c(0.01, 0.99), by = 0.5)")
   expect_equal(range(norm$table$age_m), range(kits_norm_ages(s)))
-  expect_output(print(norm), "set by kits_norm_ages\\(\\)")
+  expect_output(print(norm), "set by ages = list(probs = c(0.01, 0.99), by = 0.5)", fixed = TRUE)
   z <- s |>
     kits_norm_z(norm)
   expect_s3_class(z, "kits_subj")
@@ -295,7 +295,7 @@ test_that("常模印出配的月齡範圍", {
   norm <- suppressMessages(suppressWarnings(kits_norms(s, degrees = c(2, 1, 1, 1))))
   ages <- range(norm$table$age_m)
   expect_identical(unlist(norm$fitted[c("from", "to")]), c(from = ages[1], to = ages[2]))
-  head_line <- sprintf("norm fitted on %s to %s months (set by kits_norm_ages())", format(ages[1]), format(ages[2]))
+  head_line <- sprintf("norm fitted on %s to %s months (set by ages = list(probs = c(0.01, 0.99), by = 0.5))", format(ages[1]), format(ages[2]))
   expect_output(print(norm), head_line, fixed = TRUE)
 })
 

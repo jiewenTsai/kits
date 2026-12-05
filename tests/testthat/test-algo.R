@@ -96,7 +96,7 @@ test_that("algo_shash() 就是 kits_norm_fit() 的模型；algo_shash_z() 是常
 
 test_that("algo_lw() 就是 kits_precision() 的原始分分布", {
   th <- seq(-3, 3, by = 0.5)
-  pr <- kits_precision(item, c("a1", "a2", "a3"), theta = th)
+  pr <- precision_of(item, c("a1", "a2", "a3"), theta = th)
   P <- algo_lw(th, cml$betas[c("a1", "a2", "a3")])
   wle <- algo_jme(cml$betas[c("a1", "a2", "a3")])
   expect_identical(pr$expected, drop(P %*% wle$theta))

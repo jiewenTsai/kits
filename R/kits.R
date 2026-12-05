@@ -45,7 +45,7 @@
 #'   no score above their fixed steps).
 #'   * `design`: the item patterns (`pattern_id`, `item_id`), including left-out items.
 #'   * `scale`: the scale label (also `attr(coef(x), "scale")`).
-#'   * `itemfit`: the conditional item fit on the calibration data, as [kits_itemfit()] (NULL when
+#'   * `itemfit`: the conditional item fit on the calibration data, as `summary(item, data = )$fit` (NULL when
 #'   it cannot be computed).
 #'   * `diagnostics`: the checks of the calibration (see [kits_check()]).
 #'   * `info`: the call, settings and data fingerprint (see [kits_info]).

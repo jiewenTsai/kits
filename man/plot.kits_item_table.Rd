@@ -36,7 +36,7 @@ A plotly plot.
 }
 \description{
 Draws the item table of \code{as.data.frame(item, what = "table", norms = )} (see
-\link{as.data.frame.kits}): the growth curves of the norm with the items at their D (\code{type = "growth"}, one panel per domain), or the developmental ladder (\code{type = "ladder"}). The table
+\link{as.data.frame.kits_results}): the growth curves of the norm with the items at their D (\code{type = "growth"}, one panel per domain), or the developmental ladder (\code{type = "ladder"}). The table
 keeps the norm (P10, P50 and P90; summary numbers, no child's data); a table made without
 \code{norms} has no plot.
 Details: \code{vignette("kits-advanced", package = "kits")}, sections 7.3 to 7.5.

@@ -127,14 +127,18 @@ test_that("0.22.0 停用的函數拿掉了；平常的用法沒有 kits_warning_
             "kits_norm_data", "kits_norm_fit", "kits_link_points", "kits_link_screen", "kits_link_line",
             "kits_link_error", "kits_link_has_error", "kits_screen_rule", "kits_stats", "kits_cml",
             "kits_thresholds", "kits_save_plot", "kits_provenance", "kits_info", "kits_item_table",
-            "kits_subj_table", "kits_vertical", "kits_anchors", "AGE_TICKS", "NORM_PCT", "kits")
+            "kits_subj_table", "kits_vertical", "kits_anchors", "AGE_TICKS", "NORM_PCT", "kits",
+            # 1.0（spec §7.2、§7.3）：改走 summary(item, data = , forms = )、kits_norms(ages = )；kits_esf 只留內部
+            "kits_itemfit", "kits_item_restscore", "kits_marginal_rel", "kits_precision", "kits_norm_ages",
+            "kits_esf")
   expect_false(any(gone %in% getNamespaceExports("kits")))
   # 0.23.0：加 kits_esf、kits_item_restscore、kits_lrtest、kits_pcm_prob；0.23.1：拿掉 kits_inter；
   # 0.25.0：kits_algorithm() 取代 kits_code()、kits_equations()、kits_rtmb_code()；拿掉 kits_raw_equate()
   # 0.27.0：加 kits_marginal_rel()
   # 0.34.0：加 kits_provenance()（kits_info() 留到 1.0）
-  # 1.0：拿掉 25 個（上面），kits() 改名 kits_omni()；algo_ 留在內部
-  expect_length(grep("^algo_", getNamespaceExports("kits"), invert = TRUE, value = TRUE), 21)
+  # 1.0：拿掉 25 個（上面），kits() 改名 kits_omni()；algo_ 留在內部；再拿掉 6 個，剩 spec §7.1 的 15 個
+  # （容器 kits() 之後由合併的人加，到時是 16）
+  expect_length(grep("^algo_", getNamespaceExports("kits"), invert = TRUE, value = TRUE), 15)
   expect_length(grep("^algo_", getNamespaceExports("kits"), value = TRUE), 0)
   no_old <- function(expr) {
     stop_old <- function(w) stop("deprecated warning: ", conditionMessage(w))
@@ -143,7 +147,7 @@ test_that("0.22.0 停用的函數拿掉了；平常的用法沒有 kits_warning_
   wave <- rep(c(12, 24), each = 250)
   scores <- kits_subj(X03, item03, persons = data.frame(visit_id = rownames(X03), wave_m = wave))
   expect_no_error(no_old(kits_subj_table(scores)))
-  expect_no_error(no_old(kits_precision(item03, kits_subj_table(scores))))
+  expect_no_error(no_old(precision_of(item03, kits_subj_table(scores))))
   expect_no_error(no_old(suppressMessages(kits_drift(X03, item03))))
   expect_no_error(no_old(summary(co, theta = 0)))
   expect_no_error(no_old(plot(v_lan, type = "median")))

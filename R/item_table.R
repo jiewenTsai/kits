@@ -254,7 +254,7 @@ table_stems <- function(stems) {
 #' Plot an item table: growth curves and the developmental ladder
 #'
 #' Draws the item table of `as.data.frame(item, what = "table", norms = )` (see
-#' [as.data.frame.kits]): the growth curves of the norm with the items at their D (`type =
+#' [as.data.frame.kits_results]): the growth curves of the norm with the items at their D (`type =
 #' "growth"`, one panel per domain), or the developmental ladder (`type = "ladder"`). The table
 #' keeps the norm (P10, P50 and P90; summary numbers, no child's data); a table made without
 #' `norms` has no plot.

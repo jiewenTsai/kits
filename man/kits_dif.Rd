@@ -194,5 +194,5 @@ Scale alignment based on an inequality criterion. \emph{Applied Psychological Me
 214-230. \doi{10.1177/0146621621990743}
 }
 \seealso{
-\code{\link[=kits_dif_combine]{kits_dif_combine()}} to combine two cohorts, \code{\link[=kits_drift]{kits_drift()}}, \code{\link[=kits_itemfit]{kits_itemfit()}}.
+\code{\link[=kits_dif_combine]{kits_dif_combine()}} to combine two cohorts, \code{\link[=kits_drift]{kits_drift()}}, \code{summary(item, data = )} (item fit).
 }

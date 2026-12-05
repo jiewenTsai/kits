@@ -93,7 +93,7 @@ test_that("和 CML 的概似用的 gamma 完全相同（kitm03 12 個月的語�
   # print、plot、as.data.frame
   out <- capture.output(print(esf))
   expect_true(any(grepl("theta cancels, so CML needs no ability distribution", out)))
-  expect_true(any(grepl("kits_item_restscore()", out, fixed = TRUE)))
+  expect_true(any(grepl("summary(item, data = d)", out, fixed = TRUE)))
   expect_true(any(grepl("^Next:", out)))
   expect_true(any(grepl("...", out, fixed = TRUE)))   # 長的表只印頭尾
   expect_identical(as.data.frame(esf), structure(esf$gamma, class = "data.frame"))

@@ -15,7 +15,7 @@ betas <- list(a1 = c(-1, 0.2), a2 = c(-0.5, 0, 1), a3 = 0.5, a4 = c(-0.3, 0.6),
 set.seed(3)
 X <- kits_sim(rnorm(800, 0, 1.3), betas, seed = 11)
 item <- kits_item(X)
-rs <- kits_item_restscore(X, item)
+rs <- restscore_of(X, item)
 
 test_that("the table has one row per item on complete data", {
   expect_s3_class(rs, c("kits_item_restscore", "kits_table", "data.frame"))
@@ -51,7 +51,7 @@ test_that("dichotomous items: the same numbers as iarm on eRm::RM()", {
   set.seed(4)
   X2 <- kits_sim(rnorm(600), b2, seed = 5)
   item2 <- kits_item(X2)
-  rs2 <- kits_item_restscore(X2, item2)
+  rs2 <- restscore_of(X2, item2)
   expect_identical(nrow(rs2), 6L)
   expect_true(all(abs(rs2$gamma_obs) <= 1 & abs(rs2$gamma_exp) <= 1))
   ref <- fit_ref("restscore_rm")
@@ -101,7 +101,7 @@ test_that("incomplete designs: one row per item and item pattern; small patterns
   X3[601:1180, "a1"] <- NA      # pattern a2..a6
   X3[1181:1240, "a3"] <- NA     # 60 persons: skipped
   item3 <- kits_item(X3)
-  rs3 <- kits_item_restscore(X3, item3)
+  rs3 <- restscore_of(X3, item3)
   expect_identical(nrow(rs3), 10L)
   expect_setequal(rs3$n, c(600L, 580L))
   expect_identical(as.vector(table(rs3$item_id)), c(1L, 2L, 2L, 2L, 2L, 1L))
@@ -114,10 +114,10 @@ test_that("incomplete designs: one row per item and item pattern; small patterns
   ids <- unique(subj$pattern_id[subj$visit_id %in% rownames(X3)[1:600]])
   expect_true(all(rs3$pattern_id[rs3$n == 600] == ids))
   # with min_n = 0 every pattern with 2 or more items is tested
-  expect_identical(nrow(kits_item_restscore(X3, item3, min_n = 0)), 10L + 5L + 6L)
+  expect_identical(nrow(restscore_of(X3, item3, min_n = 0)), 10L + 5L + 6L)
   # each pattern is the complete-data test on its own items, with the same item parameters
   sub <- X3[1:600, paste0("a", 1:5)]
-  ref <- kits_item_restscore(sub, item3)
+  ref <- restscore_of(sub, item3)
   got <- rs3[rs3$n == 600, ]
   expect_equal(got$gamma_obs, ref$gamma_obs, tolerance = 1e-12)
   expect_equal(got$gamma_exp, ref$gamma_exp, tolerance = 1e-12)
@@ -129,21 +129,21 @@ test_that("a misfitting item is found", {
   set.seed(1)
   Xn <- kits_sim(seq(-3, 3, length.out = 500), betas, seed = 1)
   Xn[, "a3"] <- sample(0:1, 500, replace = TRUE)
-  rsn <- kits_item_restscore(Xn, kits_item(Xn))
+  rsn <- restscore_of(Xn, kits_item(Xn))
   expect_lt(rsn$p_adj[rsn$item_id == "a3"], 1e-6)
   expect_lt(rsn$gamma_obs[rsn$item_id == "a3"], rsn$gamma_exp[rsn$item_id == "a3"])
 })
 
 test_that("bad inputs stop with kits_error_input", {
   expect_error(kits_item_restscore(X, "not an item"), class = "kits_error_input")
-  expect_error(kits_item_restscore(X, item, min_n = -1), class = "kits_error_input")
-  expect_error(kits_item_restscore(X, item, min_n = "a"), class = "kits_error_input")
-  expect_error(kits_item_restscore(X, item, min_n = c(10, 20)), class = "kits_error_input")
+  expect_error(restscore_of(X, item, min_n = -1), class = "kits_error_input")
+  expect_error(restscore_of(X, item, min_n = "a"), class = "kits_error_input")
+  expect_error(restscore_of(X, item, min_n = c(10, 20)), class = "kits_error_input")
   expect_error(kits_item_restscore(X, item, alpha = 0.01), class = "kits_error_input")
-  expect_error(kits_item_restscore(X[, 1], item), class = "kits_error_input")
-  expect_error(kits_item_restscore(X, item, min_n = 1000), class = "kits_error_data")
+  expect_error(restscore_of(X[, 1], item), class = "kits_error_input")
+  expect_error(restscore_of(X, item, min_n = 1000), class = "kits_error_data")
   extra <- cbind(X, z1 = 0L)
-  expect_error(kits_item_restscore(extra, item), class = "kits_error_items")
+  expect_error(restscore_of(extra, item), class = "kits_error_items")
 })
 
 test_that("print shows the counts, the significant and the largest rows, and Next", {

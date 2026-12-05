@@ -26,7 +26,7 @@ CATEGORY_COLS <- c(PAL$gray, PAL$blue, PAL$orange, "#009E73", "#CC79A7", "#E69F0
 #'   `"observed"` (needs `data`: the share of children who pass each item against their theta, one
 #'   line per group, in bins of 0.5 logits with at least 10 children; the ticks at the top are the
 #'   thetas of those who pass, at the bottom of those who fail; grey: the model; bottom right:
-#'   infit and outfit of [kits_itemfit()] on `data`).
+#'   infit and outfit of `summary(x, data = )$fit` on `data`).
 #' @param scores For `type = "wright"`: the scores of the children ([kits_subj()], or a data.frame
 #'   with `theta`). For `type = "observed"`: optional, a data.frame with `visit_id` and `theta` on
 #'   the scale of the betas; by default `kits_subj(data, x)`.
@@ -173,7 +173,7 @@ item_wright_plot <- function(x, items, scores) {
 # 題目適配的圖：x$itemfit 畫成 plot(kits_itemfit()) 的圖；算不出來（NULL）或舊的物件時停下來
 item_fit_plot <- function(x, items) {
   abort_if(is.null(x$itemfit), "This calibration has no item fit (x$itemfit is NULL; see summary(x)). ",
-           "Compute it on data with kits_itemfit(data, x), then plot() it.")
+           "Compute it on data with summary(x, data = d, type = \"fit\")$fit, then plot() it.")
   plot.kits_itemfit(x$itemfit, items = items)
 }
 
@@ -494,7 +494,7 @@ cut_lines <- function(at, axis) {
 }
 
 
-#' @rdname kits_itemfit
+#' @noRd
 #' @param x A `kits_itemfit`.
 #' @param type What `plot()` draws: `"both"` (the default; infit and outfit), `"infit"` or
 #'   `"outfit"`.

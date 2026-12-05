@@ -85,9 +85,9 @@ test_that("B5 kits_norms(s, ages) 和 kits_norm_z(s, norm)：S3 派送；s 給�
   expect_equal(n1$scale, "old")
   expect_error(kits_norms(s_old, age_m = 30:40), "age_m", class = "kits_error_input")
   expect_error(kits_norms(s_old, ages = 30:40, age_m = s_old$age_m), "age_m", class = "kits_error_input")
-  # ages：kits_norm_ages()
+  # ages：不給時是 list(probs = c(0.01, 0.99), by = 0.5)（1.0 前是 kits_norm_ages()）
   auto <- suppressMessages(suppressWarnings(kits_norms(s_old, degrees = c(1, 1, 1, 1))))
-  expect_identical(kits_provenance(auto)$settings$ages_from, "kits_norm_ages()")
+  expect_identical(kits_provenance(auto)$settings$ages_from, "ages = list(probs = c(0.01, 0.99), by = 0.5)")
   z1 <- kits_norm_z(s_old, n1)
   expect_identical(z1$z, kits_norm_z(s_old$theta, s_old$age_m, n1))
   expect_identical(z1$pct, 100 * pnorm(z1$z))

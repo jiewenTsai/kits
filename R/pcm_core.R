@@ -113,7 +113,7 @@ shift_cols <- function(g, k, width) {
 #' @references
 #' Masters, G. N. (1982). A Rasch model for partial credit scoring. *Psychometrika, 47*(2),
 #' 149-174. \doi{10.1007/BF02296272}
-#' @seealso [kits_esf()] (P(X_i = x | r)), `predict(item, theta, type = "info")`, `predict(item, theta)`,
+#' @seealso `jw.tutor::tutor_esf()` (P(X_i = x | r)), `predict(item, theta, type = "info")`, `predict(item, theta)`,
 #'   `jw.tutor::tutor()`.
 #' @examples
 #' library(dplyr)
@@ -217,10 +217,10 @@ print.kits_pcm_prob <- function(x, ...) {
   cat("P(X = x | theta) of the PCM; information = Var(X | theta), slope = I'(theta).\n",
       "  expected and information are predict(item, theta) and\n",
       "  predict(item, theta, type = \"info\"), from the same core.\n", sep = "")
-  cat("kits_esf() is the other way round: P(X = x | r), conditional on the raw score r,\n",
+  cat("CML is the other way round: P(X = x | r), conditional on the raw score r,\n",
       "  with theta gone; here the probabilities are conditional on theta, not on r.\n", sep = "")
   cat("Next: plot(x) (category curves), plot(x, type = \"expected\"), ",
-      "plot(x, type = \"information\"),\n  x$prob, x$moments, kits_esf(item).\n", sep = "")
+      "plot(x, type = \"information\"),\n  x$prob, x$moments; jw.tutor::tutor_esf() for P(X = x | r).\n", sep = "")
   invisible(x)
 }
 

@@ -146,7 +146,7 @@
 #' anchors <- data.frame(item_id = c("a1", "a2", "a3", "a4", "a5"), tau = c(40, 50, 55, 60, 68))
 #' d_link <- kits_linking(item_young, anchors)
 #' as.data.frame(kits_convert(item_young, d_link), what = "table")
-#' @name as.data.frame.kits
+#' @name as.data.frame.kits_results
 NULL
 
 # 診斷裡最嚴重的狀態；沒有診斷時 NA
@@ -163,7 +163,7 @@ value_or_na <- function(x, na = NA) {
   if (is.null(x) || length(x) == 0) na else x
 }
 
-#' @rdname as.data.frame.kits
+#' @rdname as.data.frame.kits_results
 #' @export
 as.data.frame.kits_link <- function(x, row.names = NULL, optional = FALSE, what = "points", ...) {
   match_option(what, "points", "what")
@@ -197,7 +197,7 @@ link_overview <- function(x) {
              checks = worst_status(x$diagnostics))
 }
 
-#' @rdname as.data.frame.kits
+#' @rdname as.data.frame.kits_results
 #' @export
 as.data.frame.kits_drift <- function(x, row.names = NULL, optional = FALSE, what = c("items", "scatter", "difference"),
                                      ...) {
@@ -240,7 +240,7 @@ drift_overview <- function(x) {
              checks = worst_status(x$diagnostics))
 }
 
-#' @rdname as.data.frame.kits
+#' @rdname as.data.frame.kits_results
 #' @export
 as.data.frame.kits_link_check <- function(x, row.names = NULL, optional = FALSE, ...) {
   at <- as.data.frame(x$at)
@@ -256,7 +256,7 @@ as.data.frame.kits_link_check <- function(x, row.names = NULL, optional = FALSE,
     mutate(checks = worst_status(x$diagnostics))
 }
 
-#' @rdname as.data.frame.kits
+#' @rdname as.data.frame.kits_results
 #' @export
 as.data.frame.kits_info <- function(x, row.names = NULL, optional = FALSE, ...) {
   data <- x$data
@@ -278,7 +278,7 @@ settings_text <- function(settings) {
   paste(names(settings), "=", values, collapse = "; ")
 }
 
-#' @rdname as.data.frame.kits
+#' @rdname as.data.frame.kits_results
 #' @export
 as.data.frame.kits_item <- function(x, row.names = NULL, optional = FALSE,
                                     what = c("thresholds", ITEM_PLOT_TYPES, "table", "raw_table"), ...) {
@@ -296,7 +296,7 @@ as.data.frame.kits_item <- function(x, row.names = NULL, optional = FALSE,
   item_plot_data(x, what, ...)
 }
 
-#' @rdname as.data.frame.kits
+#' @rdname as.data.frame.kits_results
 #' @export
 as.data.frame.kits_subj <- function(x, row.names = NULL, optional = FALSE, what = c("scores", "raw_table"), ...) {
   what <- match_option(what, c("scores", "raw_table"), "what")
@@ -323,7 +323,7 @@ item_overview <- function(x) {
              checks = worst_status(x$diagnostics))
 }
 
-#' @rdname as.data.frame.kits
+#' @rdname as.data.frame.kits_results
 #' @export
 as.data.frame.kits_omni <- function(x, row.names = NULL, optional = FALSE, ...) {
   drop_table_class(as.data.frame(x$subj))
@@ -341,7 +341,7 @@ omni_overview <- function(x) {
            checks = worst_status(x$diagnostics))
 }
 
-#' @rdname as.data.frame.kits
+#' @rdname as.data.frame.kits_results
 #' @export
 as.data.frame.kits_norm_screen <- function(x, row.names = NULL, optional = FALSE, ...) {
   drop_table_class(x$waves)
@@ -360,7 +360,7 @@ as.data.frame.kits_norm_fit <- function(x, row.names = NULL, optional = FALSE, .
              n_at_bound = length(m$at_bound))
 }
 
-#' @rdname as.data.frame.kits
+#' @rdname as.data.frame.kits_results
 #' @export
 as.data.frame.kits_stats <- function(x, row.names = NULL, optional = FALSE, ...) {
   x$patterns |>

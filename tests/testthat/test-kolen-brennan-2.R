@@ -193,7 +193,8 @@ test_that("RP：coef(item, rp = .5) 不變；其他 RP 的門檻是 P(X >= k) = 
   d80 <- kits_convert(t80, dl)
   expect_equal(d80$thr, dl$intercept + dl$slope * t80$thr)
   expect_equal(attr(d80, "rp"), 0.8)
-  expect_error(coef(kits_convert(item03, dl), rp = 0.8), class = "kits_error_scale")
+  # cc32c2f 起：換算過的 item 也能 coef(rp = )（在校準的量尺算，再用 info$links 換過去；見 test-rp-converted.R）
+  expect_equal(coef(kits_convert(item03, dl), rp = 0.8)$thr, d80$thr)
   expect_error(coef(item03, rp = 1), "rp", class = "kits_error_input")
 })
 

@@ -61,7 +61,7 @@ against theta, one panel per item), \code{"expected"} (the expected score of eac
 \code{"observed"} (needs \code{data}: the share of children who pass each item against their theta, one
 line per group, in bins of 0.5 logits with at least 10 children; the ticks at the top are the
 thetas of those who pass, at the bottom of those who fail; grey: the model; bottom right:
-infit and outfit of \code{\link[=kits_itemfit]{kits_itemfit()}} on \code{data}).}
+infit and outfit of \code{summary(x, data = )$fit} on \code{data}).}
 
 \item{items}{Which items to draw (item ids); by default all of them, or the first 9 when there
 are more (with a message).}
@@ -97,7 +97,7 @@ patterns of the calibration itself (without left-out items), numbered on their o
 no score above their fixed steps).
 \item \code{design}: the item patterns (\code{pattern_id}, \code{item_id}), including left-out items.
 \item \code{scale}: the scale label (also \code{attr(coef(x), "scale")}).
-\item \code{itemfit}: the conditional item fit on the calibration data, as \code{\link[=kits_itemfit]{kits_itemfit()}} (NULL when
+\item \code{itemfit}: the conditional item fit on the calibration data, as \code{summary(item, data = )$fit} (NULL when
 it cannot be computed).
 \item \code{diagnostics}: the checks of the calibration (see \code{\link[=kits_check]{kits_check()}}).
 \item \code{info}: the call, settings and data fingerprint (see \link{kits_info}).

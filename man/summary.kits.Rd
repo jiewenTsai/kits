@@ -12,7 +12,19 @@
 \alias{summary.kits_link_check}
 \title{Summary of a kits result: a short print and the diagnostics}
 \usage{
-\method{summary}{kits_item}(object, digits = 2, ...)
+\method{summary}{kits_item}(
+  object,
+  digits = 2,
+  data = NULL,
+  type = c("fit", "restscore", "reliability"),
+  forms = NULL,
+  fit_type = c("conditional", "wle"),
+  min_n = 100,
+  theta = seq(-6, 6, by = 0.1),
+  link = NULL,
+  criterion = NULL,
+  ...
+)
 
 \method{summary}{kits_table}(object, digits = 2, by = NULL, extremes = TRUE, ...)
 
@@ -29,12 +41,41 @@
 \method{summary}{kits_link_check}(object, digits = 2, ...)
 }
 \arguments{
-\item{object}{A result of kits: \code{\link[=kits_item]{kits_item()}}, \code{\link[=kits_subj]{kits_subj()}}, \code{\link[=kits_itemfit]{kits_itemfit()}},
-\code{\link[=kits_omni]{kits_omni()}}, a link (\code{\link[=kits_linking]{kits_linking()}}), \code{\link[=kits_drift]{kits_drift()}},
-\code{\link[=kits_norm_screen]{kits_norm_screen()}}, \code{\link[=kits_norms]{kits_norms()}}, \code{\link[=kits_dif]{kits_dif()}}, \code{\link[=kits_precision]{kits_precision()}} or
-\code{\link[=kits_link_check]{kits_link_check()}}.}
+\item{object}{A result of kits: \code{\link[=kits_item]{kits_item()}}, \code{\link[=kits_subj]{kits_subj()}}, \code{\link[=kits_omni]{kits_omni()}}, a link
+(\code{\link[=kits_linking]{kits_linking()}}), \code{\link[=kits_drift]{kits_drift()}}, \code{\link[=kits_norm_screen]{kits_norm_screen()}}, \code{\link[=kits_norms]{kits_norms()}}, \code{\link[=kits_dif]{kits_dif()}},
+\code{\link[=kits_link_check]{kits_link_check()}}, or a part of a summary (for example \code{summary(item, data = d)$fit}).}
 
 \item{digits}{Decimals to print.}
+
+\item{data}{For a calibration: responses (as in \code{\link[=kits_subj]{kits_subj()}}) to compute \code{type} on, for
+example the calibration data or one wave. Default \code{NULL}: none.}
+
+\item{type}{With \code{data}: one or more of \code{"fit"} (item fit), \code{"restscore"} (item-restscore
+association) and \code{"reliability"} (marginal reliability). Default: all three; then a
+restscore that cannot be computed (no item pattern with \code{min_n} persons) is skipped with a
+note in \code{skipped} instead of an error.}
+
+\item{forms}{For a calibration: the forms whose precision to give, as
+\code{as.data.frame(scores, what = "raw_table")} (the standard form of each wave), a named list of
+item patterns (character vectors of item ids), or one item pattern. Default \code{NULL}: none.}
+
+\item{fit_type}{With \code{type = "fit"}: \code{"conditional"} (the default; residuals given the raw
+score within the item pattern, so no ability estimate is needed) or \code{"wle"} (at each
+person's WLE; biased downward on short forms).}
+
+\item{min_n}{With \code{type = "restscore"}: the smallest number of persons in an item pattern for it
+to be tested (skipped patterns get a note in the diagnostics).}
+
+\item{theta}{For a calibration with \code{forms}: the grid, on the calibration scale of \code{object}
+(logits). For a link: optional values on the scale the link starts from, for example the
+median theta of each wave.}
+
+\item{link}{With \code{forms}: optional, a link or a list of links (applied in order) to report the
+precision on another scale, for example \code{list(co, d_link)} for D.}
+
+\item{criterion}{With \code{forms}: the largest RMSE of the usable range, on the scale of the
+result. \code{NULL} (the default) means 1 logit of the calibration scale, that is the product of
+the slopes of \code{link}.}
 
 \item{...}{Not used.}
 
@@ -46,16 +87,42 @@
 \code{sd_true}? \code{TRUE} (the default) uses every child; \code{FALSE} leaves them out of both the SD and
 the mean error variance.}
 
-\item{theta}{For a link: optional values on the scale the link starts from, for example the
-median theta of each wave.}
-
 \item{x}{A \code{kits_summary}.}
 }
 \value{
 A \code{kits_summary} (printed): \code{object} and \code{diagnostics}; for a calibration, a link, a
 drift check and a one-shot run also \code{overview}, a one-row data.frame to stack with
-\code{dplyr::bind_rows()} (its columns: \link{as.data.frame.kits}); and
+\code{dplyr::bind_rows()} (its columns: \link{as.data.frame.kits_results}); and
 \itemize{
+\item for a calibration with \code{data}: \code{fit} (class \code{kits_itemfit}), one row per item:
+\code{item_id}, \code{n} (responses used), \code{pvalue} (the mean score as a share of the maximum),
+\code{rir} (the item-rest correlation, weighted mean over item patterns), \code{infit}, \code{outfit} (mean
+squares, expected value 1) and \code{flag} against 0.6 to 1.4 (Wright & Linacre, 1994):
+\code{"underfit"} (above 1.4), \code{"overfit"} (below 0.6), \code{"ok"}. Persons with a zero or a perfect
+score are left out (Christensen, Kreiner & Mesbah, 2013). On the calibration data it is
+\code{object$itemfit}. \code{plot()} draws it.
+\item \code{restscore} (class \code{kits_item_restscore}): Kreiner's (2011) test, one row per item and item
+pattern with at least \code{min_n} persons: \code{item_id}, \code{pattern_id}, \code{n}, \code{gamma_obs} (the
+Goodman-Kruskal gamma of item score x rest score), \code{gamma_exp} (the gamma the PCM implies),
+\code{se} (asymptotic; Goodman & Kruskal, 1972), \code{z}, \code{p} and \code{p_adj} (Benjamini & Hochberg,
+1995). \code{gamma_obs} below \code{gamma_exp}: the item separates less than the model implies; above:
+more (for example local dependence). With large N, look at the size of the difference.
+Skipped patterns: \code{attr(, "skipped")}. \code{plot()} draws it.
+\item \code{reliability} (class \code{kits_marginal_rel}), one row: \code{n}, \code{n_items}, \code{n_patterns}, \code{mean},
+\code{sd} (the ability distribution by marginal maximum likelihood with the item parameters
+fixed), \code{marginal} (the marginal reliability: sigma^2 I(theta) / (sigma^2 I(theta) + 1)
+averaged over N(mean, sd^2); Green et al., 1984, with sigma^2 in its place), \code{bechger} (the
+reliability of the WLE itself, rho_B; Bechger et al., 2003), \code{var_wle}, \code{error_var} ((1 -
+rho_B) \code{var_wle}, the error variance for a single-indicator correction in SEM), \code{zero},
+\code{perfect} (shares) and \code{converged}. Several item patterns are weighted by their persons.
+\item for a calibration with \code{forms}: \code{precision} (class \code{kits_precision}), one row per form and
+theta: \code{form}, \code{theta}, \code{expected} (E[theta-hat | theta] of the WLE, from the raw-score
+distribution of the Lord-Wingersky recursion; Thissen et al., 1995), \code{bias}, \code{sd}, \code{rmse};
+\code{attr(, "ranges")}: per form the usable range where RMSE < \code{criterion} (\code{from}, \code{to}, \code{min_rmse},
+\code{at}). \code{plot()} draws the RMSE curves.
+\item for scores (\code{\link[=kits_subj]{kits_subj()}}): \code{reliability}, one row: \code{n}, \code{var_theta}, \code{mean_se2} and
+\code{empirical} = (Var(theta) - mean(se^2)) / Var(theta), over the rows with finite \code{theta} and
+\code{se} (the empirical reliability of the WLE; no responses needed).
 \item for a link with \code{theta}: \code{screening}, a table with \code{theta}, \code{before} (intercept0 + slope0
 theta), \code{after} (intercept + slope theta), \code{shift}, and with draws \code{se_link} and
 \code{z} = shift / se_link, on the scale where the link ends (\code{attr(, "scale")});
@@ -85,7 +152,16 @@ scores converted by \code{\link[=kits_convert]{kits_convert()}}, the summary als
 make together and, when every link has draws, the linking error at the mean theta.
 }
 \details{
-Details: tutorial_algorithms/05_checks.html.
+A calibration does not keep the responses, so the statistics that need them come with \verb{data =}:
+\code{summary(item, data = d)} gives the item fit, the item-restscore association and the marginal
+reliability on \code{d} (\code{type} picks which). \code{summary(item, forms = )} gives the precision of each
+form across the scale. Each part keeps its own class, so \code{plot(summary(item, data = d)$restscore)} draws it. Until kits 1.0 these came from \code{kits_itemfit()},
+\code{kits_item_restscore()}, \code{kits_marginal_rel()} and \code{kits_precision()}; the numbers are the same.
+For scores, \code{summary(s)} also gives the empirical reliability of the scores, from \code{theta} and
+\code{se} alone.
+
+Details: tutorial_algorithms/05_checks.html and 06_scale.html; the models tutorial
+(tutorial_models/kits_models.html), sections 6 and 9.2.
 }
 \examples{
 library(dplyr)
@@ -95,6 +171,18 @@ item <- kits_item(X)
 summary(item)
 kits_subj(X, item) |>
   summary()
+
+# Statistics that need the responses: item fit, item-restscore, marginal reliability
+item_sum <- summary(item, data = X, min_n = 50)
+item_sum$fit
+item_sum$restscore
+item_sum$reliability
+p <- plot(item_sum$restscore)
+if (interactive()) p
+
+# The precision of two forms across the scale
+forms <- list(short = c("a1", "a2"), all = c("a1", "a2", "a3", "a4"))
+summary(item, forms = forms)$precision
 
 # Converted scores: the links applied, as one line, and the linking error at the mean
 item <- kits_item(X, scale = "x")
@@ -120,8 +208,37 @@ p <- plot(v, type = "median")
 if (interactive()) p
 }
 \references{
+Bechger, T. M., Maris, G., Verstralen, H. H. F. M., & Béguin, A. A. (2003). Using classical
+test theory in combination with item response theory. \emph{Applied Psychological Measurement,
+27}(5), 319-334. \doi{10.1177/0146621603257518}
+
+Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: a practical and
+powerful approach to multiple testing. \emph{Journal of the Royal Statistical Society B, 57},
+289-300.
+
+Christensen, K. B., Kreiner, S., & Mesbah, M. (Eds.). (2013). \emph{Rasch models in health}.
+ISTE and Wiley.
+
+Goodman, L. A., & Kruskal, W. H. (1972). Measures of association for cross classifications,
+IV: Simplification of asymptotic variances. \emph{Journal of the American Statistical Association,
+67}, 415-421.
+
+Green, B. F., Bock, R. D., Humphreys, L. G., Linn, R. L., & Reckase, M. D. (1984). Technical
+guidelines for assessing computerized adaptive tests. \emph{Journal of Educational Measurement,
+21}(4), 347-360. \doi{10.1111/j.1745-3984.1984.tb01039.x}
+
 Kolen, M. J., & Brennan, R. L. (2014). \emph{Test equating, scaling, and linking} (3rd ed.). Springer.
 \doi{10.1007/978-1-4939-0317-7}
+
+Kreiner, S. (2011). A note on item-restscore association in Rasch models.
+\emph{Applied Psychological Measurement, 35}, 557-561.
+
+Thissen, D., Pommerich, M., Billeaud, K., & Williams, V. S. L. (1995). Item response theory for
+scores on tests including polytomous items with ordered responses. \emph{Applied Psychological
+Measurement, 19}(1), 39-49. \doi{10.1177/014662169501900105}
+
+Wright, B. D., & Linacre, J. M. (1994). Reasonable mean-square fit values.
+\emph{Rasch Measurement Transactions, 8}(3), 370.
 
 Yen, W. M. (1986). The choice of scale for educational measurement: An IRT perspective.
 \emph{Journal of Educational Measurement, 23}(4), 299-325. \doi{10.1111/j.1745-3984.1986.tb00252.x}

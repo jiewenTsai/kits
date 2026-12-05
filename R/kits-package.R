@@ -21,12 +21,12 @@
 #'   (one key): `kits_linking(item03, anchors)`.
 #' * Step 4, score and convert: [kits_subj()] (the WLE, Warm, 1989), then
 #'   `s36 |> kits_convert(co) |> kits_convert(d_link)`; raw-score tables: `as.data.frame(s36, what = "raw_table")`.
-#' * Step 5, norms: [kits_norm_screen()], [kits_norm_ages()], [kits_norms()] (shash, Jones &
+#' * Step 5, norms: [kits_norm_screen()], [kits_norms()] (its `ages` rule; shash, Jones &
 #'   Pewsey, 2009, with the model of Lenhard & Lenhard, 2021)
 #'   and the same-age z `predict(norm, newdata)`.
-#' * Step 6, checks: `summary()` and [kits_check()]; [kits_itemfit()], [kits_item_restscore()],
-#'   the LR test of [kits_dif()], [kits_esf()], the provenance [kits_info]; R's generics [kits_methods]; tables and
-#'   plot data [as.data.frame.kits]; one-row summaries `summary(x)$overview`.
+#' * Step 6, checks: `summary()` and [kits_check()]; `summary(item, data = )` (item fit,
+#'   item-restscore, marginal reliability), the LR test of [kits_dif()], the provenance [kits_info]; R's generics [kits_methods]; tables and
+#'   plot data [as.data.frame.kits_results]; one-row summaries `summary(x)$overview`.
 #' * Step 7, items and report plots: DIF [kits_dif()] (Bechger & Maris,
 #'   2015) and [kits_dif_combine()], `as.data.frame(item, what = "table")`; `plot()` of most results (plotly;
 #'   save one with `htmlwidgets::saveWidget()`).
@@ -34,7 +34,7 @@
 #' * Step 9, the algorithms: `jw.tutor::tutor()`; `predict(item, theta, type = "info")`,
 #'   `predict(item, theta)`, `predict(item, theta, type = "prob")`.
 #' * Step 10, properties of the scale (Kolen & Brennan, 2014): `se_link` of [kits_convert()],
-#'   `summary(scores, by = c("cohort", "wave_m"))`, [kits_precision()], [kits_link_check()]; raw-score correspondence
+#'   `summary(scores, by = c("cohort", "wave_m"))`, `summary(item, forms = )`, [kits_link_check()]; raw-score correspondence
 #'   with `as.data.frame(item, what = "raw_table")` and `predict(item, theta)`.
 #'
 #' ```
