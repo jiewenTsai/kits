@@ -7,26 +7,45 @@
 \alias{as.data.frame.kits_link_check}
 \alias{as.data.frame.kits_info}
 \alias{as.data.frame.kits_item}
+\alias{as.data.frame.kits_subj}
+\alias{as.data.frame.kits_omni}
 \alias{as.data.frame.kits_norm_screen}
-\alias{as.data.frame.kits_norm_fit}
 \alias{as.data.frame.kits_stats}
-\title{One-row summaries of kits results, ready to stack}
+\title{The tables of kits results}
 \usage{
-\method{as.data.frame}{kits_link}(x, row.names = NULL, optional = FALSE, ...)
+\method{as.data.frame}{kits_link}(x, row.names = NULL, optional = FALSE, what = "points", ...)
 
-\method{as.data.frame}{kits_drift}(x, row.names = NULL, optional = FALSE, ...)
+\method{as.data.frame}{kits_drift}(
+  x,
+  row.names = NULL,
+  optional = FALSE,
+  what = c("items", "scatter", "difference"),
+  ...
+)
 
 \method{as.data.frame}{kits_link_check}(x, row.names = NULL, optional = FALSE, ...)
 
 \method{as.data.frame}{kits_info}(x, row.names = NULL, optional = FALSE, ...)
 
-\method{as.data.frame}{kits_item}(x, row.names = NULL, optional = FALSE, ...)
+\method{as.data.frame}{kits_item}(
+  x,
+  row.names = NULL,
+  optional = FALSE,
+  what = c("thresholds", ITEM_PLOT_TYPES, "table", "raw_table"),
+  ...
+)
 
-\method{as.data.frame}{kits}(x, row.names = NULL, optional = FALSE, ...)
+\method{as.data.frame}{kits_subj}(
+  x,
+  row.names = NULL,
+  optional = FALSE,
+  what = c("scores", "raw_table"),
+  ...
+)
+
+\method{as.data.frame}{kits_omni}(x, row.names = NULL, optional = FALSE, ...)
 
 \method{as.data.frame}{kits_norm_screen}(x, row.names = NULL, optional = FALSE, ...)
-
-\method{as.data.frame}{kits_norm_fit}(x, row.names = NULL, optional = FALSE, ...)
 
 \method{as.data.frame}{kits_stats}(x, row.names = NULL, optional = FALSE, ...)
 }
@@ -35,48 +54,127 @@
 
 \item{row.names, optional}{Not used (as in \code{\link[base:as.data.frame]{base::as.data.frame()}}).}
 
-\item{...}{Not used.}
+\item{what}{The main table (the default), the data of a plot (the \code{type} of \code{plot(x)}), or
+for \code{\link[=kits_item]{kits_item()}} and \code{\link[=kits_subj]{kits_subj()}} the item table (\code{"table"}) and the raw-score table
+(\code{"raw_table"}).}
+
+\item{...}{For \code{\link[=kits_item]{kits_item()}} the options of the plot data (\code{items}, \code{theta}, \code{scores}, \code{data},
+\code{group}, \code{step}, \code{persons}, as in \code{plot(x, type = )}), of the item table (\code{norms}, \code{data},
+\code{dif}, \code{stems}, \code{rp}, \code{dif_cut}, \code{step}) or of the raw-score table (\code{design}); otherwise not
+used.}
 }
 \value{
 A data.frame.
 }
 \description{
-\code{as.data.frame()} turns a result that is a list into a plain data.frame with one row
-(or one row per wave, per method, per item pattern), so that several results can be stacked with
-\code{dplyr::bind_rows()} and compared, for example the links of every domain.
-The numbers are those of the object (the same as \code{print()} and \code{summary()}).
-\code{checks} is the most serious status of the diagnostics (\code{"warn"}, \code{"note"} or \code{"ok"}; see \code{\link[=kits_check]{kits_check()}}).
+\code{as.data.frame(x)} gives the main table of a result, as a plain data.frame. With \code{what}, it gives
+the data of a plot instead: \code{what} takes the names of \code{plot(x, type = )}, so that a program can
+draw the plot itself (the plots are not part of the object spec). The one-row summaries of
+kits 0.34 (of a calibration, a link, a drift check, a one-shot run) are \code{summary(x)$overview}:
+stack them with \code{dplyr::bind_rows()} to compare, for example, the links of every domain.
 }
 \details{
-The columns:
+The main tables:
 \itemize{
-\item A link (\code{\link[=kits_linking]{kits_linking()}}, \code{\link[=kits_link_line]{kits_link_line()}}), one row:
-\code{from}, \code{to} (the scale labels; several \code{from} scales are joined with ", "), \code{kind}
+\item \code{\link[=kits_item]{kits_item()}}: the thresholds (\code{x$thresholds}, the same as \code{coef(x)}).
+\item A link (\code{\link[=kits_linking]{kits_linking()}}): the points (\code{x$points}).
+\item \code{\link[=kits_dif]{kits_dif()}}: the items (\code{x$items}). \code{\link[=kits_drift]{kits_drift()}}: the items (\code{x$items}). \code{\link[=kits_norms]{kits_norms()}}: the
+table (\code{x$table}).
+\item \code{\link[=kits_omni]{kits_omni()}}: the person scores (\code{x$subj}). \code{\link[=kits_subj]{kits_subj()}}: the scores themselves
+(\code{what = "scores"}).
+\item \code{\link[=kits_link_check]{kits_link_check()}}, one row per method: \code{from}, \code{to}, \code{method}, \code{intercept}, \code{slope}, \code{basis},
+\code{max_abs_diff} (the largest |diff| over \code{theta}), \code{max_abs_z}, \code{max_abs_z_both} (NA without
+bootstrap draws), \code{checks}.
+\item A \code{kits_info} (\code{attr(x, "info")} or \code{x$info}), one row: \code{call}, \code{version}, \code{settings} (as text,
+\code{"name = value; ..."}), \code{n_rows}, \code{data_md5} (of the responses, or of the values), \code{persons_md5}, \code{input}
+(the name of the data object, when it was a data.frame or a kits_subj).
+\item \code{\link[=kits_norm_screen]{kits_norm_screen()}}, one row per (cohort x) wave: its \code{waves} table.
+\item \code{item$stats} of a \code{\link[=kits_item]{kits_item()}} (class \code{kits_stats}), one row per item pattern: \code{pattern_id}, \code{n_items}, \code{items} (as text), \code{n},
+\code{max_raw}.
+}
+
+The plot data (\code{what}):
+\itemize{
+\item \code{\link[=kits_item]{kits_item()}}: \code{"category"}: \code{item_id}, \code{theta}, \code{item_score}, \code{p} (the probability of each
+score); \code{"expected"}: \code{item_id}, \code{theta}, \code{expected}; \code{"wright"} (needs \code{scores}): \code{kind}
+(\code{"threshold"} or \code{"person"}), \code{item_id}, \code{item_score}, \code{value} (the threshold, or the theta of
+a child); \code{"fit"}: \code{x$itemfit}; \code{"observed"} (needs \code{data}): one row per item, group and bin
+of 0.5 logits with at least 10 children: \code{item_id}, \code{group}, \code{step}, \code{bin}, \code{theta} (the mean
+theta in the bin), \code{n}, \code{n_pass}, \code{pct}. \code{items}, \code{theta}, \code{scores}, \code{data}, \code{group}, \code{step}
+and \code{persons} are those of \code{plot(x, type = )}; every item is kept unless \code{items} is given.
+\item A link: \code{"points"} (the same as the main table).
+\item \code{\link[=kits_drift]{kits_drift()}}: \code{"scatter"} and \code{"difference"}: the steps (\code{x$points}) with \code{status}
+(\code{"fix"}, \code{"drift"}, \code{"other"}, \code{"not judged"}) and \code{step} (\code{"item:score"}).
+\item \code{\link[=kits_dif]{kits_dif()}}: \code{"items"} (the main table) and \code{"steps"}: one row per step and group, with the
+beta against the other group (two groups) or the joint calibration (more groups): \code{group},
+\code{step}, \code{x}, \code{x_se}, \code{y}, \code{y_se}, \code{z}, \code{flag} (|z| > 1.96).
+}
+
+The item table (\code{as.data.frame(item, what = "table", ...)}; until kits 1.0 \code{kits_item_table()}):
+one row per item, with the D of its pass step, the age at which a share of the children pass it,
+the age at which the norm median reaches its D, its sex DIF and its stem. \code{item} must be on the
+scale of the norm (a \code{\link[=kits_item]{kits_item()}} converted with \code{\link[=kits_convert]{kits_convert()}}). The options, in \code{...}:
+\itemize{
+\item \code{norms}: optional, a \code{\link[=kits_norms]{kits_norms()}} result for one domain, or by domain (\code{by = "domain"});
+P10, P50 and P90 are used. Without it the table has \code{D} and, with \code{data}, the observed pass
+ages, but no place on the growth chart and no \code{plot()}.
+\item \code{data}: optional responses with ages (a \code{\link[=kits_resp]{kits_resp()}}, or what it takes, with \code{age_m} and
+\code{wave_m}). For each item, a logistic regression of passing on age gives the age at which a
+share \code{rp} pass (NA when the pass rate of the waves does not cross \code{rp}).
+\item \code{dif}: optional, a \code{\link[=kits_dif_combine]{kits_dif_combine()}} or a \code{\link[=kits_dif]{kits_dif()}} result; \code{dif_cut}: with one
+\code{\link[=kits_dif]{kits_dif()}}, the size of DIF (logits) beyond which an item favors a group (default 0.3).
+\item \code{stems}: optional item stems, a data.frame with \code{item_id} and \code{stem}, or a character vector
+named by item.
+\item \code{rp}: the response probability of the thresholds and of the ages (default 0.5).
+\item \code{step}: the pass step (default 1, the milestone step); one whole number, or a vector named by
+item, e.g. \code{c(cogD01 = 3)} for a reversed 0-4 item whose pass is 3 or more.
+}
+
+Its columns: \code{item_id}, \code{D} (the threshold of the pass step), \code{step} (only when not 1 for every
+item), \code{domain}, \code{column} (the column of the ladder), \code{age50} (\code{age75}, ... for another \code{rp};
+with \code{data}), \code{DIF} (\code{"none"}, \code{"favors girls"}, \code{"favors boys"} or \code{"inconsistent"}), \code{stem}
+(the item id when not given), and with \code{norms} the place on the growth chart: \code{age_reach},
+\code{below_range}, \code{above_range}, \code{empirical}, \code{x}. The table (class \code{kits_item_table}) keeps the
+norm in \code{attr(, "norm")} and the RP in \code{attr(, "rp")}; \code{plot()} draws the growth curves or the
+ladder (\code{\link[=plot.kits_item_table]{plot.kits_item_table()}}). With \code{data}, its diagnostics list the items with perfect
+separation by age.
+
+The raw-score table (\code{what = "raw_table"}; until kits 1.0 \code{kits_subj_table()}):
+\itemize{
+\item \code{as.data.frame(item, what = "raw_table")}: the WLE of every raw score of every item pattern
+of a calibration, without data: one row per item pattern and raw score (0 to the maximum),
+\code{pattern_id}, \code{raw}, \code{theta}, \code{se}. \code{design} (in \code{...}) chooses the item patterns: a
+data.frame with \code{pattern_id} and \code{item_id} (one row per item of each pattern); by default the
+patterns of the calibration. Many patterns in one call are much faster than one call per
+pattern.
+\item \code{as.data.frame(scores, what = "raw_table")} for the scores of \code{\link[=kits_subj]{kits_subj()}} (converted or not,
+filtered or stacked): the table of each wave, one row per raw score of the standard form (the
+item pattern answered by most children of the wave), on the scale of the scores: \code{wave_m},
+\code{n_items}, \code{raw}, \code{theta}, \code{se} (and \code{se_link}, \code{se_total} when the conversions add them),
+\code{n}, \code{pct}, \code{cum_pct}, \code{wave_n} (all children in the wave), \code{form_pct} (the share of the wave
+on the standard form). \code{attr(, "forms")} lists every item pattern of each wave: \code{wave_m},
+\code{form} (1 = the standard form), \code{type} (\code{"missing responses"} or \code{"other items"}), \code{n},
+\code{items}. It prints with a note on the children who are not in the table, and keeps a
+diagnostics table.
+}
+
+The overview (\code{summary(x)$overview}), one row:
+\itemize{
+\item A link: \code{from}, \code{to} (the scale labels; several \code{from} scales are joined with ", "), \code{kind}
 (\code{"calibration"}, \code{"anchors"}, or NA for your own points), \code{intercept}, \code{slope},
 \code{intercept_error}, \code{slope_error}, \code{cov_intercept_slope} (their covariance over the draws),
 \code{intercept0}, \code{slope0} (the line before screening),
 \code{n_points}, \code{n_dropped}, \code{n_items}, \code{n_failed} (resamples that could not be computed), \code{cut},
 \code{spread}, \code{unit}, \code{step} (\code{"all"} or the step, as text), \code{n_boot}, \code{seed}, \code{key} (the dscore
 key of the anchors), \code{checks}. Values that do not apply are NA.
-\item \code{\link[=kits_drift]{kits_drift()}}, one row: \code{scale} (of \code{ref}), \code{intercept}, \code{slope}, \code{n_items}, \code{n_judged},
+\item \code{\link[=kits_drift]{kits_drift()}}: \code{scale} (of \code{ref}), \code{intercept}, \code{slope}, \code{n_items}, \code{n_judged},
 \code{n_drift} (judged items with a dropped step), \code{n_fix} (items suggested for fixing), \code{n_steps},
 \code{n_steps_judged}, \code{n_steps_dropped}, \code{cut}, \code{min_n}, \code{checks}.
-\item \code{\link[=kits_link_check]{kits_link_check()}}, one row per method: \code{from}, \code{to}, \code{method}, \code{intercept}, \code{slope}, \code{basis},
-\code{max_abs_diff}
-(the largest |diff| over \code{theta}), \code{max_abs_z}, \code{max_abs_z_both} (NA without bootstrap draws), \code{checks}.
-\item \code{\link[=kits_provenance]{kits_provenance()}} (the provenance of any result), one row: \code{call}, \code{version}, \code{settings} (as text,
-\code{"name = value; ..."}), \code{n_rows}, \code{data_md5} (of the responses, or of the values), \code{persons_md5}, \code{input}
-(the name of the data object, when it was a data.frame or a kits_subj).
-\item \code{\link[=kits_item]{kits_item()}}, one row: \code{scale}, \code{n_persons}, \code{n_items}, \code{n_steps}, \code{n_patterns}, \code{n_fixed}
+\item \code{\link[=kits_item]{kits_item()}}: \code{scale}, \code{n_persons}, \code{n_items}, \code{n_steps}, \code{n_patterns}, \code{n_fixed}
 (fixed steps), \code{n_left_out} (fixed items left out), \code{neg_loglik}, \code{convergence},
 \code{max_gradient}, \code{checks}.
-\item \code{\link[=kits]{kits()}}, one row: the columns of \code{\link[=kits_item]{kits_item()}}, then \code{theta_mean}, \code{theta_sd}, \code{n_zero}, \code{n_perfect},
+\item \code{\link[=kits_omni]{kits_omni()}}: the columns of \code{\link[=kits_item]{kits_item()}}, then \code{theta_mean}, \code{theta_sd}, \code{n_zero}, \code{n_perfect},
 \code{n_misfit} (persons by \code{flag}).
-\item \code{\link[=kits_norm_screen]{kits_norm_screen()}}, one row per (cohort x) wave: its \code{waves} table.
-\item \code{\link[=kits_norm_fit]{kits_norm_fit()}}, one row: \code{n}, \code{degrees} (as text), \code{neg_loglik}, \code{convergence}, \code{converged}, \code{grad_max},
-\code{n_at_bound}.
-\item \code{\link[=kits_stats]{kits_stats()}}, one row per item pattern: \code{pattern_id}, \code{n_items}, \code{items} (as text), \code{n},
-\code{max_raw}.
 }
 }
 \examples{
@@ -88,17 +186,27 @@ item_old <- kits_item(old, scale = "old cohort")
 link <- kits_linking(item_old, item_young, n_boot = 100)
 as.data.frame(link)
 
-# Several links in one table
+# The data of a plot: the same names as plot(x, type = )
+as.data.frame(item_young, what = "expected", theta = c(-1, 0, 1))
+
+# Several links in one table: their overviews
 library(purrr)
 link_step1 <- kits_linking(item_old, item_young, step = 1, n_boot = 100)
 list(link, link_step1) |>
-  map(as.data.frame) |>
+  map(\(l) summary(l)$overview) |>
   list_rbind()
 
 # The calibrations and their provenance
 list(item_young, item_old) |>
-  map(as.data.frame) |>
+  map(\(i) summary(i)$overview) |>
   list_rbind()
-kits_provenance(item_young) |>
-  as.data.frame()
+as.data.frame(item_young$info)
+
+# The raw-score table of a calibration: every raw score of every item pattern
+as.data.frame(item_young, what = "raw_table")
+
+# The item table on the scale of the anchors (no norm: D only)
+anchors <- data.frame(item_id = c("a1", "a2", "a3", "a4", "a5"), tau = c(40, 50, 55, 60, 68))
+d_link <- kits_linking(item_young, anchors)
+as.data.frame(kits_convert(item_young, d_link), what = "table")
 }

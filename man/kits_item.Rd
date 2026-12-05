@@ -74,7 +74,7 @@ the scale of the betas; by default \code{kits_subj(data, x)}.}
 \item{group}{For \code{type = "observed"}: the groups, one line each, as in \code{\link[=kits_dif]{kits_dif()}} (for
 example \code{"wave"}, \code{"sex"} or one value per row of \code{data}); by default one line.}
 
-\item{step}{For \code{type = "observed"}: pass is \code{item_score >= step}, as in \code{\link[=kits_item_table]{kits_item_table()}}
+\item{step}{For \code{type = "observed"}: pass is \code{item_score >= step}, as in \code{as.data.frame(item, what = "table")}
 (one number, or numbers named by item).}
 
 \item{persons}{For \code{type = "observed"}: optional data.frame with \code{visit_id} and the column named
@@ -85,11 +85,11 @@ A \code{kits_item}: a list that prints briefly. Its elements:
 \itemize{
 \item \code{thresholds}: one row per step: \code{item_id}, \code{item_score} (the step), \code{beta}, \code{beta_se}, \code{thr},
 \code{thr_se}. Also returned by \code{coef()}.
-\item \code{fit}: the CML fit (class \code{kits_fit}, see \code{\link[=kits_cml]{kits_cml()}}). It carries the scale and the
+\item \code{fit}: the CML fit (class \code{kits_fit}). It carries the scale and the
 left-out fixed items, so it can stand in for the result; its \code{inputs$design} holds the item
 patterns of the calibration itself (without left-out items), numbered on their own: use
 \code{design} (below) for the \code{pattern_id} of the result.
-\item \code{stats}: the sufficient statistics of the CML (class \code{kits_stats}, see \code{\link[=kits_stats]{kits_stats()}}).
+\item \code{stats}: the sufficient statistics of the CML (class \code{kits_stats}).
 \item \code{n_persons}: the number of person-waves in the calibration.
 \item \code{left_out}: fixed items left out of the calibration (no 0 score, or one score only, and
 no score above their fixed steps).
@@ -98,7 +98,7 @@ no score above their fixed steps).
 \item \code{itemfit}: the conditional item fit on the calibration data, as \code{\link[=kits_itemfit]{kits_itemfit()}} (NULL when
 it cannot be computed).
 \item \code{diagnostics}: the checks of the calibration (see \code{\link[=kits_check]{kits_check()}}).
-\item \code{info}: the call, settings and data fingerprint (see \code{\link[=kits_provenance]{kits_provenance()}}).
+\item \code{info}: the call, settings and data fingerprint (see \link{kits_info}).
 }
 }
 \description{

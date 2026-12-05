@@ -1,17 +1,18 @@
-# 0.35.0：base generic 取代幾個匯出的函數（第三代 kits 的方向：能用 generic 的就不另外匯出）
+# 0.35.0：base generic 取代幾個匯出的函數（第三代 kits 的方向：能用 generic 的就不另外匯出；1.0 拿掉舊的匯出）
 #   predict(item, theta, type)：kits_expected_score()、kits_information()、kits_pcm_prob()
 #   predict(norm, newdata)：kits_norm_z()
 #   update(link, cut = )：kits_link_screen() -> kits_link_line() -> kits_link_error() 重跑一次
-# 舊的函數照常可用；數字和舊的函數相同（同一段程式）
+# 數字和舊的函數相同（同一段程式；舊的函數留在內部）
 
 #' Predictions from a calibration, a norm, and refitting a link
 #'
-#' Base generics that do what several kits functions do (since 0.35.0):
-#' * `predict(item, theta, type = "score")`: the expected raw score at each theta, as
-#'   `kits_expected_score(item)(theta)`. `type = "info"`: the test information, as
-#'   `kits_information(item)(theta)`. `type = "prob"`: the category probabilities, a long table
-#'   (`item_id`, `theta`, `x`, `prob`), as `kits_pcm_prob(item, theta)$prob`.
-#' * `predict(norm, newdata)`: the same-age z (or percentile) of each score, as `predict(norm, newdata)`.
+#' Base generics that do what several kits functions did until kits 1.0:
+#' * `predict(item, theta, type = "score")`: the expected raw score at each theta (until 1.0
+#'   `kits_expected_score(item)(theta)`). `type = "info"`: the test information (until 1.0
+#'   `kits_information(item)(theta)`). `type = "prob"`: the category probabilities, a long table
+#'   (`item_id`, `theta`, `x`, `prob`; until 1.0 `kits_pcm_prob(item, theta)$prob`).
+#' * `predict(norm, newdata)`: the same-age z (or percentile) of each score (until 1.0
+#'   `kits_norm_z()`).
 #' * `update(link, cut = )`: the link again with other screening settings (`cut`, `spread`,
 #'   `unit`) or linking error (`n_boot`, `seed`), from its own points. The same numbers as
 #'   [kits_linking()] with those settings. A link keeps the SEs of its points only when it was

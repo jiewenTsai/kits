@@ -3,7 +3,7 @@
 \name{kits_predict}
 \alias{kits_predict}
 \alias{predict.kits_item}
-\alias{predict.kits}
+\alias{predict.kits_omni}
 \alias{predict.kits_norms}
 \alias{update.kits_link}
 \title{Predictions from a calibration, a norm, and refitting a link}
@@ -17,14 +17,14 @@
   ...
 )
 
-\method{predict}{kits}(object, ...)
+\method{predict}{kits_omni}(object, ...)
 
 \method{predict}{kits_norms}(object, newdata, type = c("z", "pct"), score = "D", ...)
 
 \method{update}{kits_link}(object, cut, spread, unit, n_boot, seed, ...)
 }
 \arguments{
-\item{object}{A \code{\link[=kits_item]{kits_item()}} or \code{\link[=kits]{kits()}} result; a \code{\link[=kits_norms]{kits_norms()}} result; a link
+\item{object}{A \code{\link[=kits_item]{kits_item()}} or \code{\link[=kits_omni]{kits_omni()}} result; a \code{\link[=kits_norms]{kits_norms()}} result; a link
 (\code{\link[=kits_linking]{kits_linking()}}).}
 
 \item{theta}{Abilities on the calibration scale of the step parameters (logits).}
@@ -53,13 +53,14 @@ table. On a norm: a numeric vector, one value per row of \code{newdata}. \code{u
 new link.
 }
 \description{
-Base generics that do what several kits functions do (since 0.35.0):
+Base generics that do what several kits functions did until kits 1.0:
 \itemize{
-\item \code{predict(item, theta, type = "score")}: the expected raw score at each theta, as
-\code{kits_expected_score(item)(theta)}. \code{type = "info"}: the test information, as
-\code{kits_information(item)(theta)}. \code{type = "prob"}: the category probabilities, a long table
-(\code{item_id}, \code{theta}, \code{x}, \code{prob}), as \code{kits_pcm_prob(item, theta)$prob}.
-\item \code{predict(norm, newdata)}: the same-age z (or percentile) of each score, as \code{\link[=kits_norm_z]{kits_norm_z()}}.
+\item \code{predict(item, theta, type = "score")}: the expected raw score at each theta (until 1.0
+\code{kits_expected_score(item)(theta)}). \code{type = "info"}: the test information (until 1.0
+\code{kits_information(item)(theta)}). \code{type = "prob"}: the category probabilities, a long table
+(\code{item_id}, \code{theta}, \code{x}, \code{prob}; until 1.0 \code{kits_pcm_prob(item, theta)$prob}).
+\item \code{predict(norm, newdata)}: the same-age z (or percentile) of each score (until 1.0
+\code{kits_norm_z()}).
 \item \code{update(link, cut = )}: the link again with other screening settings (\code{cut}, \code{spread},
 \code{unit}) or linking error (\code{n_boot}, \code{seed}), from its own points. The same numbers as
 \code{\link[=kits_linking]{kits_linking()}} with those settings. A link keeps the SEs of its points only when it was
@@ -74,11 +75,13 @@ predict(item, c(-2, 0, 2))
 predict(item, c(-2, 0, 2), type = "info")
 head(predict(item, 0, type = "prob"))
 
-norm <- data.frame(age_m = c(6, 12), mu = c(40, 60), sigma = 5, epsilon = 0, delta = 1)
-class(norm) <- c("kits_norms", "kits_table", "data.frame")
+set.seed(1)
+age <- runif(800, 3, 24)
+D <- 20 + 15 * log(age) + rnorm(800, 0, 3)
+norm <- kits_norms(D, age, ages = 3:24, degrees = c(3, 2, 1, 1))
 predict(norm, data.frame(D = c(40, 50, 66), age_m = c(6, 9, 12)))
 
-Y <- kits_sim(seq(-1, 5, length.out = 400), list(a3 = 0.5, a4 = -0.5, b1 = 1, b2 = 2), seed = 2)
+Y <- kits_sim(seq(-1, 5, length.out = 400), list(a2 = c(0, 1), a3 = 0.5, a4 = -0.5, b1 = 1, b2 = 2), seed = 2)
 link <- kits_linking(kits_item(Y, scale = "B"), item)
 update(link, cut = 3)
 }

@@ -53,7 +53,18 @@ stack_attrs <- function(out, parts) {
   attr(out, "rp") <- if (length(rp) == 1 && rp != 0.5) rp
   attr(out, "links_without_se") <- combine_no_se_records(parts)   # 有一張表的連結誤差沒有帶下來：疊起來也沒有
   attr(out, "raw_theta") <- combine_raw_theta(parts)                # 每張分數表的原始分 -> theta 的來源
+  # 1.0：題目表（as.data.frame(item, what = "table")）一個校準一張；疊起來時，各表的常模和 DIF 的標籤相同就留著，
+  # 所以疊好的表照樣能 plot()
+  attr(out, "norm") <- same_attr(kits, "norm")
+  attr(out, "dif_labels") <- same_attr(kits, "dif_labels")
   out
+}
+
+# 每張表的同一個屬性：都有而且都相同時回傳它，否則 NULL
+same_attr <- function(parts, which) {
+  vals <- map(parts, \(p) attr(p, which))
+  if (length(vals) == 0 || any(map_lgl(vals, is.null))) return(NULL)
+  if (all(map_lgl(vals[-1], \(v) identical(v, vals[[1]])))) vals[[1]] else NULL
 }
 
 # 共同的型別：同一種 kits 的表

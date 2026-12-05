@@ -13,8 +13,6 @@ vignette: >
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
-# 0.35.0：這份教學一步一步用到 kits 1.0 會拿掉或搬到 jw.tutor 的函數（數字不變），不印提醒
-options(kits.quiet_deprecated = TRUE)
 options(width = 110)
 ```
 
@@ -35,13 +33,13 @@ KIT 是 Kids in Taiwan（台灣幼兒發展調查）。
 | 1 校準 | `kits_item()` | 每個世代各估一次 PCM 的步驟參數和門檻（`thr`） | 入門篇 |
 | 2 世代連結 | `kits_linking(item36, item03)` | 把 M36 的量尺接到 M03 | 入門篇 |
 | 3 接到 D | `kits_linking(item03, anchors)` | 用錨題把 M03 的量尺接到 GSED 的 D | 入門篇 |
-| 4 計分與換算 | `kits_subj()`、`kits_convert()`、`kits_subj_table()`、`kits_expected_score()` | 每個人次的 WLE；換到 D；原始分換算表和對照 | 入門篇 |
-| 5 常模 | `kits_norm_screen()`、`kits_norm_ages()`、`kits_norms()`、`kits_norm_z()` | 篩波次、定月齡範圍、配常模、算同齡 z | 入門篇 |
-| 6 檢查 | `summary()`、`kits_itemfit()`、`kits_check()`、`kits_provenance()` | 配得好不好，結果從哪裡來 | 入門篇 |
-| 7 題目分析與報告的圖 | `kits_dif()`、`kits_item_table()` | 性別 DIF 和 LR 檢定、通過月齡、題目的位置 | 進階篇 |
+| 4 計分與換算 | `kits_subj()`、`kits_convert()`、`as.data.frame(, what = "raw_table")`、`predict(item, theta)` | 每個人次的 WLE；換到 D；原始分換算表和對照 | 入門篇 |
+| 5 常模 | `kits_norm_screen()`、`kits_norm_ages()`、`kits_norms()`、`predict(norm, scores)` | 篩波次、定月齡範圍、配常模、算同齡 z | 入門篇 |
+| 6 檢查 | `summary()`、`kits_itemfit()`、`kits_check()`、`x$info` | 配得好不好，結果從哪裡來 | 入門篇 |
+| 7 題目分析與報告的圖 | `kits_dif()`、`as.data.frame(item, what = "table")` | 性別 DIF 和 LR 檢定、通過月齡、題目的位置 | 進階篇 |
 | 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )` | 偏移檢查、固定參數校準 | 進階篇 |
-| 9 演算法和程式 | `algo_` 函數；`jw.tutor::tutor()`（jw.tutor 套件） | 每一步的公式、函數和文獻；拆開的演算法；教學腳本 | 進階篇 |
-| 10 量尺的性質 | `kits_convert()` 的 `se_link`、`kits_vertical()`、`kits_precision()`、`kits_link_check()` | 連結誤差、垂直量尺、精準度、連結的檢查（Kolen & Brennan, 2014） | 進階篇 |
+| 9 演算法和程式 | `jw.tutor::tutor()`（jw.tutor 套件） | 每一步的公式、函數和文獻；拆開的演算法；教學腳本 | 進階篇 |
+| 10 量尺的性質 | `kits_convert()` 的 `se_link`、`summary(scores, by = )`、`kits_precision()`、`kits_link_check()` | 連結誤差、垂直量尺、精準度、連結的檢查（Kolen & Brennan, 2014） | 進階篇 |
 
 第 0 到 6 步的資料怎麼流：
 
@@ -56,7 +54,7 @@ kits_subj(X36, item36, persons) ──kits_convert(co)──▶ ──kits_conve
 rbind(s03, s36) ──▶ lan
 
 5 常模
-lan ──▶ kits_norm_screen() ──▶ kits_norm_ages() ──▶ kits_norms() ──▶ kits_norm_z()
+lan ──▶ kits_norm_screen() ──▶ kits_norm_ages() ──▶ kits_norms() ──▶ predict(norm, lan)
 
 6 檢查
 kits_check(item03, item36, co, d_link, s03, s36, norm, ...)
@@ -200,7 +198,7 @@ s_resp <- kits_subj(resp, item_resp)
 ```
 
 沒給 `scale` 時，量尺叫「領域 世代」（這裡是 `lan M03`），並說一聲。
-`kits_dif(resp, "sex")`、`kits_itemfit(resp, item)`、`kits_item_table(thr, norm, data = resp)` 也一樣。
+`kits_dif(resp, "sex")`、`kits_itemfit(resp, item)`、`as.data.frame(item, what = "table", data = resp)` 也一樣。
 `summary(resp)` 列出每一波的題本，`plot(resp)` 畫每一波答了哪些題。
 下面的流程用矩陣加上 `persons`，兩種寫法的數字相同。
 
@@ -250,17 +248,8 @@ plot(item03, items = c("lan01", "lan04", "lan08"))
 所以 M03 和 M36 的量尺還不能直接比，要先連結（第 2 節）。
 
 **拆開來看。**
-`kits_item()` 背後的演算法也是一個個 `algo_` 函數，可以自己接起來。
-充分統計量、CML、門檻三步，門檻和 `kits_item()` 的相同：
-
-```{r}
-thr_algo <- kits_stats(X03) |>
-  algo_cml() |>
-  algo_thresholds()
-all.equal(thr_algo$thr, coef(item03)$thr)
-```
-
-`algo_` 函數不記量尺、不檢查輸入，給想看演算法的人；平常用 `kits_item()`（進階篇第 9 節）。
+`kits_item()` 背後是三步：充分統計量、CML、門檻。
+每一步的公式和拆開的演算法在 jw.tutor 套件：`jw.tutor::tutor("cml")`（進階篇第 9 節）。
 
 ### 1.1 印出來的數字
 
@@ -275,20 +264,20 @@ th$thr[1]
 ```
 
 超過 30 列的表只印前 10 列。
-`print(x, n = 50)` 印更多列，`as.data.frame(x)` 拿到全部的列。
+`print(x, n = 50)` 印更多列，`as.data.frame(x)` 拿到全部的列（一般的 data.frame）。
 
 ### 1.2 二點計分和混合計分
 
 上面的題目都是 0、1、2 分。
 只有 0、1 分的題（二點計分）也用同樣的函數，不用另外設定。
-只有一個世代、不需要連結時，`kits()` 一步做完校準和計分。
+只有一個世代、不需要連結時，`kits_omni()` 一步做完校準和計分。
 
 **二點計分**：6 題，每題一個難度。
 
 ```{r}
 betas_01 <- list(b1 = -2, b2 = -1, b3 = 0, b4 = 0.5, b5 = 1, b6 = 2)
 X_01 <- kits_sim(rnorm(500), betas_01, prefix = "d", seed = 1)
-k_01 <- kits(X_01, scale = "two-point")
+k_01 <- kits_omni(X_01, scale = "two-point")
 coef(k_01$item)
 ```
 
@@ -315,7 +304,7 @@ betas_mix <- list(
   m6 = c(-1, 0, 1)
 )
 X_mix <- kits_sim(rnorm(500), betas_mix, prefix = "m", seed = 2)
-k_mix <- kits(X_mix, scale = "mixed")
+k_mix <- kits_omni(X_mix, scale = "mixed")
 coef(k_mix$item)
 ```
 
@@ -381,25 +370,21 @@ c(intercept = co_boot$intercept, intercept_error = co_boot$intercept_error,
 kits_linking(item36, item03, step = 1)
 ```
 
-**一步一步做。**
-`kits_linking()` 是四步，每一步也是一個函數，可以一步一步跑，看每一步的結果：
+**四步。**
+`kits_linking()` 做四件事：
 
-1. `kits_link_points()`：每個共同步驟一個點（M36 的門檻、M03 的門檻）；
-2. `kits_link_screen()`：用所有的點畫一條線，殘差超過 2 個 SD 的點標記、丟掉；
-3. `kits_link_line()`：用留下的點畫最後的線（mean/sigma）；
-4. `kits_link_error()`：整題重抽，算連結誤差。
+1. 每個共同步驟一個點（M36 的門檻、M03 的門檻），在 `co_boot$points`；
+2. 用所有的點畫一條線，殘差超過 2 個 SD 的點標記、丟掉；
+3. 用留下的點畫最後的線（mean/sigma）；
+4. 整題重抽，算連結誤差。
+
+換篩選或重抽的設定時，`update()` 從連結自己的點重做，和用新設定呼叫 `kits_linking()` 的結果相同：
 
 ```{r}
-points <- kits_link_points(item36, item03)
-screened <- kits_link_screen(points, cut = 2)
-co_steps <- kits_link_line(screened) |>
-  kits_link_error(n_boot = 200, seed = 1)
-by_steps <- c(co_steps$intercept, co_steps$intercept_error)
-by_call <- c(co_boot$intercept, co_boot$intercept_error)
-by_steps == by_call
+co_cut <- update(co_boot, cut = 1.5)
+c(co_boot$intercept, co_cut$intercept)
 ```
 
-四步的結果和 `kits_linking()` 除了 `info`（呼叫紀錄）以外完全相同。
 jw.tutor 套件的 `jw.tutor::tutor(co_boot)` 列出這四步，和每一步的公式與文獻（進階篇第 9 節）。
 
 `plot()` 畫每個點、篩選前的線和它的篩選帶（± 2 SD）、最後的線。
@@ -468,15 +453,16 @@ d_link
 只有一個領域時，直接給一個校準：`kits_linking(item03, anchors)`。
 沒有錨題時，跳過這一步：後面的計分和常模都可以留在 logit 上做。
 
-真的 KIT 資料的錨題表在 `kits_anchors()`：每題 KIT 的題目對到一題 GSED 的題目，`tau` 來自 dscore 的 key gsed2406。
+真的 KIT 資料的錨題表是套件附的資料 `gsed_anchors`：每題 KIT 的題目對到一題 GSED 的題目，`tau` 來自 dscore 的 key（`key` 欄）。
 這裡的模擬題號不是 KIT 的題號，所以上面自己做了一張表。
 
 ```{r}
-kits_anchors() |>
+gsed_anchors |>
+  filter(key == "gsed2406") |>
   head()
 ```
 
-一條連結只用一個 key；`kits_anchors("gsed2510")` 的錨題少、D 的尺度也不同（見 `?kits_anchors`）。
+一條連結只用一個 key，先 `filter(key == )`；gsed2510 的錨題少、D 的尺度也不同，連結時會警告（見 `?gsed_anchors`）。
 
 
 ## 4 計分與換算
@@ -502,7 +488,7 @@ s36
 換算後，`theta` 和 `se` 這兩欄已經是 D。
 欄名不變；量尺記在 `attr(, "scale")`。
 `se` 是 WLE 的標準誤（Warm 的公式）。
-拆開的函數是 `algo_jme()`（Jeffreys 眾數估計，對 PCM 就是 WLE；進階篇第 9 節）。
+演算法是 Jeffreys 眾數估計（對 PCM 就是 WLE；進階篇第 9 節）。
 同一個作答組合、同一個原始分的孩子，θ 和 SE 都一樣。
 
 `print(x, n = 50)` 印更多列。
@@ -554,14 +540,14 @@ summary(s03)
 
 每個波次的題本：原始分 → θ，加上人數。
 題本（standard form）是這一波大多數孩子答的那組題。
-分數表直接給 `kits_subj_table()`：
+分數表給 `as.data.frame(, what = "raw_table")`：
 計分時算過的「原始分 → θ、SE」對照存在分數表裡（彙總的數字，沒有孩子的資料）。
 `s03` 已經換到 D，所以換算表也是 D。
 人數從分數表現在的列算；先 `filter()` 也對。
 
 ```{r}
 tab <- s03 |>
-  kits_subj_table()
+  as.data.frame(what = "raw_table")
 tab |>
   filter(wave_m == 12)
 ```
@@ -578,26 +564,25 @@ attr(tab, "forms") |>
 
 `form_pct` 是答題本的孩子佔這一波的百分比。
 
-只給校準（`kits_subj_table(item03)`）時，列出每個作答組合的每個原始分，不用資料（施測現場查表用）。
+只給校準（`as.data.frame(item03, what = "raw_table")`）時，列出每個作答組合的每個原始分，不用資料（施測現場查表用）。
 
 ### 兩組題的原始分對照
 
 同一個校準裡的兩組題，一組的原始分在另一組大約是幾分？
 例如少答 lan08 的孩子（7 題），在完整的 8 題上的期望原始分。
-把 `kits_subj_table(item03)` 裡這個作答組合的 θ，代進完整題本的期望分數：
+把 `as.data.frame(item03, what = "raw_table")` 裡這個作答組合的 θ，代進完整題本的期望分數：
 
 ```{r}
 # 少答 lan08 的作答組合（7 題）
-tab7 <- kits_subj_table(item03) |>
+tab7 <- as.data.frame(item03, what = "raw_table") |>
   filter(pattern_id == "bk2")
-# 完整 8 題的期望原始分（θ 的函數）
-expected <- kits_expected_score(item03)
+# 完整 8 題的期望原始分
 tab7 |>
-  mutate(full = expected(theta))
+  mutate(full = predict(item03, theta))
 ```
 
 PCM 的原始分是充分統計量，所以原始分 → θ 的表就是計分；兩組題不需要另外做原始分對原始分的等化（Kolen & Brennan, 2014, §6.4）。
-固定的一組題 S 的分量表分數是 `kits_expected_score(item, items = S)(theta)`，SE 是 I~S~(θ) × SE(θ)，I~S~ 來自 `kits_information(item, items = S)`。
+固定的一組題 S 的分量表分數是 `predict(item, theta, items = S)`，SE 是 I~S~(θ) × SE(θ)，I~S~ 來自 `predict(item, theta, type = "info", items = S)`。
 
 
 ## 5 常模
@@ -646,14 +631,14 @@ range(ages)
 norm <- use |>
   kits_norms(degrees = c(3, 2, 1, 1))
 norm
-norm |>
+norm$table |>
   filter(age_m %in% c(6, 12, 24, 36, 48)) |>
   select(age_m, mu, sigma, P10, P50, P90)
 ```
 
 怎麼讀：
 
-* 一列一個月齡（每半個月一列）。
+* 常模是一個 list；表在 `norm$table`（`as.data.frame(norm)` 也是它），一列一個月齡（每半個月一列）。
 * `mu`、`sigma`、`epsilon`、`delta` 是這個月齡的分佈：位置、尺度、偏態、尾巴。
 * `P3` 到 `P97` 是百分位。
 
@@ -673,25 +658,17 @@ summary(norm)
 plot(norm, scores = use)
 ```
 
-`kits_norms()` 也是三步，每一步一個函數：
-`kits_norm_data()`（範圍內的資料）、`kits_norm_fit()`（shash 的最大概似）、`kits_norm_table()`（每個月齡的參數和百分位）。
-三步給的常模數字和 `kits_norms()` 相同，但三步的結果沒有量尺標籤，所以 `kits_norm_z()` 無法檢查分數的量尺。
-`jw.tutor::tutor(norm)` 也列出這三步，最後再加 `kits_norm_z()`（同齡 z）。
-
-```{r}
-norm_data <- kits_norm_data(use$theta, use$age_m, ages = ages, pad = 0)
-norm_fit <- kits_norm_fit(norm_data, degrees = c(3, 2, 1, 1))
-norm_steps <- kits_norm_table(norm_fit)
-all.equal(norm_steps$P50, norm$P50)
-```
+`kits_norms()` 是三步：範圍內的資料、shash 的最大概似、每個月齡的參數和百分位。
+`jw.tutor::tutor(norm)` 列出這三步和同齡 z 的公式。
+配好的係數在 `norm$coef`，次數在 `norm$degrees`。
 
 **5.4 同齡 z。**
-`kits_norm_z(lan, norm)` 用 `lan` 的 D 和月齡，回傳分數表，多 `z`（同齡 z）和 `pct`（百分等級）兩欄。
+`predict(norm, lan)` 用 `lan` 的 D 和月齡，給每個人次的同齡 z；`type = "pct"` 給百分等級。
 各波次的平均應該接近 0、SD 接近 1。
 
 ```{r}
-lan <- lan |>
-  kits_norm_z(norm)
+lan$z <- predict(norm, lan)
+lan$pct <- predict(norm, lan, type = "pct")
 lan |>
   filter(!is.na(z)) |>
   summarise(mean = mean(z), sd = sd(z), .by = c(cohort, wave_m))
@@ -699,7 +676,7 @@ lan |>
 
 月齡在常模範圍外時，z 是 NA。
 `pct` 是 `100 * pnorm(z)`。
-給一串數字（`kits_norm_z(d, age_m, norm)`）時，回傳一串 z。
+給一張表（`data.frame(D = , age_m = )`）時，也回傳一串 z。
 
 
 ## 6 檢查
@@ -743,30 +720,32 @@ kits_check(item03, item36, itemm03, co, d_link, s03, s36, lan, tab, fit03, scree
 * `warn`：要處理或要在報告中說明。
 * `note`：知道就好。
 
-**來源**：`kits_provenance()` 記下呼叫、kits 版本、設定、資料的指紋（md5）。
+**來源**：每個結果的 `info`（表是 `attr(x, "info")`，list 是 `x$info`）記下呼叫、kits 版本、設定、資料的指紋（md5）。
 md5 是資料的指紋：資料改了，md5 就不同。
 沒有時間戳記，所以同樣的輸入給完全相同的物件。
 
 ```{r}
-kits_provenance(s36)
+attr(s36, "info")
 ```
 
 訊息和錯誤只給人次的數目，不列出 person id。
 要看 id 時，設 `options(kits.show_ids = TRUE)`。
 
-**一列的摘要**：`as.data.frame()` 把一個結果變成一列（或每個波次一列）的 data.frame，
-幾個結果用 `map(as.data.frame) |> list_rbind()` 疊起來比較，例如兩條連結和兩個校準：
+**一列的摘要**：`summary(x)$overview` 把一個校準、一條連結變成一列的 data.frame，
+幾個結果用 `map() |> list_rbind()` 疊起來比較，例如兩條連結和兩個校準：
 
 ```{r}
 list(co_boot, d_link) |>
-  map(as.data.frame) |>
+  map(\(x) summary(x)$overview) |>
   list_rbind() |>
   select(from, to, kind, intercept, slope, intercept_error, n_points, n_dropped, checks)
 list(item03, item36) |>
-  map(as.data.frame) |>
+  map(\(x) summary(x)$overview) |>
   list_rbind() |>
   select(scale, n_persons, n_items, n_patterns, checks)
 ```
+
+`as.data.frame(x)` 是結果的主表：校準的門檻、連結的點。
 
 
 ## 下一步

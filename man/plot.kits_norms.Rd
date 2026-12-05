@@ -47,20 +47,6 @@ colour.
 }
 \examples{
 library(dplyr)
-norm <- data.frame(
-  age_m = c(6, 12, 18),
-  mu = c(40, 55, 62),
-  sigma = 5,
-  epsilon = 0,
-  delta = 1,
-  P3 = c(31, 46, 53),
-  P50 = c(40, 55, 62),
-  P97 = c(49, 64, 71)
-)
-class(norm) <- c("kits_norms", "kits_table", "data.frame")
-p <- plot(norm, pct = c(3, 50, 97))
-if (interactive()) p
-
 # One norm per sex: one panel per sex
 set.seed(1)
 age <- runif(1200, 3, 24)
@@ -71,5 +57,5 @@ p <- plot(by_sex)
 if (interactive()) p
 }
 \seealso{
-\code{plot()} of a \code{\link[=kits_item_table]{kits_item_table()}}: the growth curves with the items.
+\code{plot()} of a \code{as.data.frame(item, what = "table")}: the growth curves with the items.
 }

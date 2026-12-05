@@ -5,6 +5,10 @@
 \alias{print.kits_dif}
 \alias{summary.kits_dif}
 \alias{print.kits_dif_summary}
+\alias{as.data.frame.kits_dif}
+\alias{logLik.kits_dif}
+\alias{vcov.kits_dif}
+\alias{nobs.kits_dif}
 \alias{plot.kits_dif}
 \title{Differences between groups: LR test and item DIF}
 \usage{
@@ -25,6 +29,20 @@ kits_dif(
 \method{summary}{kits_dif}(object, digits = 2, n = 10, ...)
 
 \method{print}{kits_dif_summary}(x, ...)
+
+\method{as.data.frame}{kits_dif}(
+  x,
+  row.names = NULL,
+  optional = FALSE,
+  what = c("items", "steps"),
+  ...
+)
+
+\method{logLik}{kits_dif}(object, ...)
+
+\method{vcov}{kits_dif}(object, ...)
+
+\method{nobs}{kits_dif}(object, ...)
 
 \method{plot}{kits_dif}(x, type = c("items", "steps"), items = NULL, cut = 0.3, ...)
 }
@@ -87,27 +105,33 @@ calibration).}
 \code{\link[=kits_dif_combine]{kits_dif_combine()}}).}
 }
 \value{
-A data.frame (class \code{kits_dif}): with two groups one row per compared item, \code{item_id}
-and \code{dif} (logits; no rows with more groups), and the attributes
+A \code{kits_dif}, a list (since 1.0; before, a table with attributes) with the fields
 \itemize{
+\item \code{items}: with two groups one row per compared item (no rows with more groups): \code{item_id},
+\code{dif} (logits) and \code{se}; \code{as.data.frame(x)} gives this table, \code{confint(x)} its intervals and
+\code{vcov(x)} the covariance matrix of \code{dif};
+\item \code{steps}: one row per pair of groups and step: \code{item_id}, \code{item_score}, \code{group_1}, \code{group_2},
+\code{diff} (beta in \code{group_2} minus beta in \code{group_1}), \code{se}, \code{z};
 \item \code{lrtest}: \code{LR}, \code{df}, \code{p}, \code{split} (how the groups were formed), \code{rule} (\code{unobserved}) and
 \code{groups}, one row per group: \code{group}, \code{n}, \code{n_info} (informative person-waves), \code{n_items},
-\code{n_steps} (steps estimated), \code{n_par} (free step parameters), \code{logLik};
-\item \code{steps}: one row per group and estimated step: \code{group}, \code{item_id}, \code{item_score}, \code{beta}, \code{se}
-(on the origin of the joint calibration);
-\item \code{full}: the joint calibration: \code{item_id}, \code{item_score}, \code{beta}, \code{se}, with attributes
-\code{logLik} and \code{n_par};
-\item \code{diff}: one row per pair of groups and step: \code{item_id}, \code{item_score}, \code{group_1}, \code{group_2},
-\code{diff} (beta in \code{group_2} minus beta in \code{group_1}), \code{se}, \code{z};
+\code{n_steps} (steps estimated), \code{n_par} (free step parameters), \code{logLik}. \code{logLik(x)} is the
+model with DIF (each group its own steps): the sum of the groups' \code{logLik}, df the sum of
+their \code{n_par};
+\item with two groups (otherwise NULL): \code{overall} (\code{stat}, \code{df}, \code{p}: the test that any item has
+DIF), \code{groups} (\code{ref}, \code{focal} and the person-waves \code{n} of each), \code{anchor} (\code{method} and the
+anchor \code{items}) and \code{left_out} (items not compared: in one group only, or with different
+scores);
 \item \code{unobserved}: the steps of answered items that a group does not estimate: \code{group}, \code{item_id},
 \code{item_score}, \code{reason}, \code{left_out} (the item's responses in that group are left out of the
 joint calibration too);
-\item with two groups (otherwise NULL): \code{overall} (\code{stat}, \code{df}, \code{p}: the test that any item has
-DIF), \code{groups} (\code{ref}, \code{focal} and the person-waves \code{n} of each), \code{se} (of each \code{dif}),
-\code{anchor} (\code{method} and the anchor \code{items}) and
-\code{left_out} (items not compared: in one group only, or with different scores);
-\item \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info} (see \code{\link[=kits_provenance]{kits_provenance()}}).
+\item \code{scale} (\code{NA}: DIF is not on a named scale), \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info}
+(the provenance; see \code{summary(x)}).
 }
+
+Not part of the object spec (they may change): \code{group_steps} (one row per group and estimated
+step: \code{group}, \code{item_id}, \code{item_score}, \code{beta}, \code{se}, on the origin of the joint calibration),
+\code{full} (the joint calibration: \code{item_id}, \code{item_score}, \code{beta}, \code{se}) and \code{vcov}.
+\code{as.data.frame(x, what = "steps")} gives the points of \code{plot(x, type = "steps")}.
 }
 \description{
 Calibrates each group of person-waves on its own by CML and tests whether the step parameters
@@ -144,7 +168,7 @@ sex <- rep(c("boy", "girl"), each = 300)
 dif <- X |>
   kits_dif(sex)
 dif
-attr(dif, "lrtest")$p
+dif$lrtest$p
 
 # Andersen's median split; do the steps stay the same across waves?
 kits_dif(X, "raw")

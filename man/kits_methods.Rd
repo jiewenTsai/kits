@@ -71,7 +71,7 @@ For a link (\code{\link[=kits_linking]{kits_linking()}}), of the \code{intercept
 item's \code{dif}: \code{dif} +/- z SE, with the SE from the covariances of the two calibrations (\code{attr(, "se")}).
 \item \code{vcov()}: the covariance matrix of the step parameters \code{beta} of a \code{\link[=kits_item]{kits_item()}} (rows and
 columns \code{item:score}; 0 for fixed steps).
-\item \code{update()}: fit again with some settings changed, for example \code{update(norm, degrees = c(4, 3, 2, 1))} or \code{update(item, scale = "lan M03")}. The call recorded in \code{\link[=kits_provenance]{kits_provenance()}} is run again
+\item \code{update()}: fit again with some settings changed, for example \code{update(norm, degrees = c(4, 3, 2, 1))} or \code{update(item, scale = "lan M03")}. The call recorded in \link{kits_info} is run again
 in the calling environment, so the data must still be there under the same name (results keep
 no data); data given by value (recorded as \verb{<data>}) cannot be refitted.
 \item \code{logLik()}, \code{nobs()}, and so \code{AIC()} and \code{BIC()}: for a \code{\link[=kits_norms]{kits_norms()}}, the log-likelihood of

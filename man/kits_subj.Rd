@@ -14,7 +14,7 @@ kits_subj(data, item, persons = NULL, ...)
 \code{\link[=kits_resp]{kits_resp()}} table (its columns of the child are then the \code{persons}). One domain only;
 gaps in the observed scores are allowed.}
 
-\item{item}{The item parameters: the result of \code{\link[=kits_item]{kits_item()}} (or its \code{fit}), or a \code{\link[=kits]{kits()}},
+\item{item}{The item parameters: the result of \code{\link[=kits_item]{kits_item()}} (or its \code{fit}), or a \code{\link[=kits_omni]{kits_omni()}},
 or a data.frame with \code{item_id}, \code{item_score}, \code{beta}.}
 
 \item{persons}{Optional person information to add to the result: a data.frame with \code{visit_id} and
@@ -31,9 +31,12 @@ In \code{print()}: passed to \code{print()} for a data.frame.}
 \item{n}{Rows to print: by default all rows of a table of up to 30 rows, else the first 10.}
 }
 \value{
-A data.frame with one row per person, in the order of \code{data}:
+A data.frame (class \code{kits_subj}) with one row per person, in the order of \code{data}:
 \itemize{
-\item \code{pattern_id}, \code{visit_id}: the item pattern (the combination of items answered) and the id.
+\item \code{visit_id}: the id.
+\item With \code{persons}, then its columns \code{subj_id}, \code{cohort}, \code{wave_m}, \code{age_m}, \code{sex} (those
+present; matrix and wide responses without \code{persons} have none of them).
+\item \code{pattern_id}: the item pattern (the combination of items answered).
 \item \code{raw}: the raw score.
 \item \code{raw_max}: the highest possible raw score on the items answered (\code{raw == raw_max}: perfect).
 \item \code{theta}, \code{se}: the WLE and its SE, 1 / sqrt(I(theta)).
@@ -41,19 +44,21 @@ A data.frame with one row per person, in the order of \code{data}:
 a perfect score; much below 1 with few items, so compare persons of the same form).
 \item \code{flag}: \code{"zero"} (zero score), \code{"perfect"} (perfect score), \code{"misfit"} (infit or outfit above
 2), or \code{"ok"}.
-\item With \code{persons}, then its columns \code{subj_id}, \code{wave_m}, \code{age_m}, \code{sex}, \code{cohort} (those
-present).
 }
+
+Attributes: \code{scale}, \code{diagnostics}, \code{info} and \code{raw_theta}. \code{rbind()} stacks score tables on
+one scale only (else \code{kits_error_scale}); the stacked table's \code{info} keeps the \code{info} of each
+table in \code{parts}.
 }
 \description{
 Estimates the weighted likelihood estimate (WLE; Warm, 1989) of every person-wave and its SE,
 finite also for a zero or a perfect score, plus person fit. theta is on the scale of \code{item}
 (recorded in \code{attr(, "scale")}); convert it with \code{\link[=kits_convert]{kits_convert()}}.
-The result keeps the raw-score tables of its item patterns, so \code{scores |> kits_subj_table()}
-gives the table of each wave.
+The result keeps the raw-score tables of its item patterns, so
+\code{as.data.frame(scores, what = "raw_table")} gives the table of each wave.
 For the PCM the WLE equals the mode of the likelihood penalized by the Jeffreys prior (Firth,
-1993; Magis, 2015); kits computes it by maximizing log L(theta) + 1/2 log I(theta) with RTMB
-(\code{\link[=algo_jme]{algo_jme()}}). With two maxima (few items with very different difficulties) the higher one is
+1993; Magis, 2015); kits computes it by maximizing log L(theta) + 1/2 log I(theta) with RTMB.
+With two maxima (few items with very different difficulties) the higher one is
 taken (the objective value decides); with two equally high maxima, the smaller theta.
 The SE is 1 / sqrt(I(theta)), the asymptotic SE of the WLE (Warm, 1989).
 }

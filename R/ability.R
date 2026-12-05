@@ -3,11 +3,11 @@
 #' Estimates the weighted likelihood estimate (WLE; Warm, 1989) of every person-wave and its SE,
 #' finite also for a zero or a perfect score, plus person fit. theta is on the scale of `item`
 #' (recorded in `attr(, "scale")`); convert it with [kits_convert()].
-#' The result keeps the raw-score tables of its item patterns, so `scores |> kits_subj_table()`
-#' gives the table of each wave.
+#' The result keeps the raw-score tables of its item patterns, so
+#' `as.data.frame(scores, what = "raw_table")` gives the table of each wave.
 #' For the PCM the WLE equals the mode of the likelihood penalized by the Jeffreys prior (Firth,
-#' 1993; Magis, 2015); kits computes it by maximizing log L(theta) + 1/2 log I(theta) with RTMB
-#' ([algo_jme()]). With two maxima (few items with very different difficulties) the higher one is
+#' 1993; Magis, 2015); kits computes it by maximizing log L(theta) + 1/2 log I(theta) with RTMB.
+#' With two maxima (few items with very different difficulties) the higher one is
 #' taken (the objective value decides); with two equally high maxima, the smaller theta.
 #' The SE is 1 / sqrt(I(theta)), the asymptotic SE of the WLE (Warm, 1989).
 #'

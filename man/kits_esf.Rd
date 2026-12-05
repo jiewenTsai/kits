@@ -16,13 +16,13 @@ kits_esf(item, items = NULL, pattern_id = NULL, ...)
 \method{plot}{kits_esf}(x, items = NULL, ...)
 }
 \arguments{
-\item{item}{The item parameters: a \code{\link[=kits_item]{kits_item()}} result (or its \code{fit}, a \code{\link[=kits]{kits()}}, or a
+\item{item}{The item parameters: a \code{\link[=kits_item]{kits_item()}} result (or its \code{fit}, a \code{\link[=kits_omni]{kits_omni()}}, or a
 data.frame with \code{item_id}, \code{item_score}, \code{beta}).}
 
 \item{items}{Optional item ids: the items of the pattern (default: all items). For \code{plot()}:
 which items to draw (default: all items of \code{x}).}
 
-\item{pattern_id}{Optional: one item pattern of \code{item$design} (a \code{\link[=kits_item]{kits_item()}} or \code{\link[=kits_cml]{kits_cml()}}
+\item{pattern_id}{Optional: one item pattern of \code{item$design} (a \code{\link[=kits_item]{kits_item()}} or its \code{fit}
 result); its items. Give \code{items} or \code{pattern_id}, not both.}
 
 \item{...}{Not used: an argument the function does not have stops with an error (class

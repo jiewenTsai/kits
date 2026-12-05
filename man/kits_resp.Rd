@@ -29,14 +29,14 @@ per person-wave; extra rows are fine). Its columns are added to the table.}
 \value{
 A \code{kits_resp}: a data.frame with one row per person-wave, the columns of the child first,
 then the items; \code{attr(, "items")} (the item columns), \code{attr(, "domain")} (when the data had
-one), diagnostics and \code{\link[=kits_provenance]{kits_provenance()}}.
+one), diagnostics and \link{kits_info}.
 }
 \description{
 \code{kits_resp()} puts the responses of one domain and the information of each child in one table,
 one row per person-wave: first the columns of the child (\code{visit_id}, \code{subj_id}, \code{cohort}, \code{sex},
 \code{wave_m}, \code{age_m} and any other column that does not change within a person-wave), then one
 column per item. kits remembers which columns are items (\code{attr(, "items")}).
-The later functions (\code{\link[=kits_item]{kits_item()}}, \code{\link[=kits_subj]{kits_subj()}}, \code{\link[=kits_item_table]{kits_item_table()}}, \code{\link[=kits_dif]{kits_dif()}}) take the
+The later functions (\code{\link[=kits_item]{kits_item()}}, \code{\link[=kits_subj]{kits_subj()}}, \code{as.data.frame(item, what = "table")}, \code{\link[=kits_dif]{kits_dif()}}) take the
 information of the child from this table; it is optional, and \code{filter()} and \code{mutate()} keep it a
 \code{kits_resp}.
 \code{print()} gives the counts and the checks, \code{summary()} the standard form of each wave, and
@@ -65,5 +65,5 @@ persons <- tibble(visit_id = rownames(X), wave_m = rep(c(6, 12), each = 100))
 kits_resp(X, persons = persons)
 }
 \seealso{
-\code{\link[=kits_item]{kits_item()}}, \code{\link[=kits_subj]{kits_subj()}}, \code{\link[=kits_item_table]{kits_item_table()}}, \code{\link[=kits_dif]{kits_dif()}}.
+\code{\link[=kits_item]{kits_item()}}, \code{\link[=kits_subj]{kits_subj()}}, \code{as.data.frame(item, what = "table")}, \code{\link[=kits_dif]{kits_dif()}}.
 }

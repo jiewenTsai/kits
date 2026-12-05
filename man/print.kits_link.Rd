@@ -13,7 +13,7 @@
 \method{plot}{kits_link}(x, ...)
 }
 \arguments{
-\item{x}{The result of \code{\link[=kits_linking]{kits_linking()}} or \code{\link[=kits_link_line]{kits_link_line()}}.}
+\item{x}{The result of \code{\link[=kits_linking]{kits_linking()}}.}
 
 \item{digits}{Decimals to print (only the printout is rounded; the object keeps full precision).}
 

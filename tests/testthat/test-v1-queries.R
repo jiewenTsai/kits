@@ -33,6 +33,22 @@ test_that("as.data.frame(item, what = \"table\") 和 kits_item_table(item) 相�
   expect_identical(as.data.frame(item_d, what = "table", norms = norm, rp = 0.5),
                    kits_item_table(item_d, norm))
   expect_s3_class(plot(as.data.frame(item_d, what = "table", norms = norm)), "plotly")
+  # 兩個校準各一張表，rbind() 疊起來：和原本給 list 的 kits_item_table() 相同，常模留著，照樣能畫
+  X2 <- kits_sim(rnorm(400, 1), list(a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = 1), seed = 3)
+  item2_d <- kits_item(X2, scale = "demo2") |>
+    kits_convert(kits_linking(kits_item(X2, scale = "demo2"), item)) |>
+    kits_convert(kits_linking(item, anchors))
+  t1 <- as.data.frame(item_d, what = "table", norms = norm)
+  t2 <- as.data.frame(item2_d, what = "table", norms = norm)
+  both <- rbind(t1, t2[!t2$item_id %in% t1$item_id, ])
+  ref <- suppressMessages(kits_item_table(list(coef(item_d), coef(item2_d)), norm))
+  expect_equal(as.data.frame(both), as.data.frame(ref), ignore_attr = TRUE)
+  expect_identical(attr(both, "norm"), attr(ref, "norm"))
+  expect_s3_class(plot(both), "plotly")
+  # 常模不同時不留
+  norm2 <- kits_norms(D + 1, age, ages = 3:24, degrees = c(3, 2, 1, 1))
+  t3 <- as.data.frame(item2_d, what = "table", norms = norm2)
+  expect_null(attr(rbind(t1, t3[!t3$item_id %in% t1$item_id, ]), "norm"))
 })
 
 test_that("summary(scores, by = ) 的 vertical 和 kits_vertical() 相同", {
