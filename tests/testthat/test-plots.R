@@ -93,7 +93,7 @@ test_that("plot() 的方法：Wright map、連結、常模都是 plotly", {
   expect_true(all(c("Kept", "Dropped") %in% names_of))
   norm <- data.frame(age_m = c(6, 12, 18), mu = c(40, 55, 62), sigma = 5, epsilon = 0, delta = 1,
                      P3 = c(31, 46, 53), P50 = c(40, 55, 62), P97 = c(49, 64, 71))
-  class(norm) <- c("kits_norms", "kits_table", "data.frame")
+  norm <- structure(list(table = kits_table(norm)), class = "kits_norms")
   expect_s3_class(plot(norm, pct = c(3, 50, 97)), "plotly")
   expect_s3_class(plot(norm, pct = c(3, 50, 97),
                        scores = data.frame(theta = c(40, 50), age_m = c(6, 12))), "plotly")

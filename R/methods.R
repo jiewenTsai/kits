@@ -102,12 +102,10 @@ confint.kits_link <- function(object, parm = c("intercept", "slope"), level = 0.
 #' @export
 confint.kits_dif <- function(object, parm = NULL, level = 0.95, ...) {
   z <- level_z(level)
-  se <- attr(object, "se")
-  abort_if(is.null(se), "This DIF result has no item DIF (it needs two groups) or keeps no SE (an older kits).")
-  d <- as.data.frame(object)
+  abort_if(is.null(object$groups), "This DIF result has no item DIF (it needs two groups).")
+  d <- as.data.frame(object$items)
   if (!is.null(parm)) d <- d[d$item_id %in% pick_items(d$item_id, parm), ]
-  out <- transmute(d, item_id, dif, se = unname(se[item_id]), lower = dif - z * se,
-                   upper = dif + z * se)
+  out <- transmute(d, item_id, dif, se, lower = dif - z * se, upper = dif + z * se)
   kits_table(out)
 }
 
@@ -132,29 +130,13 @@ logLik.kits_item <- function(object, ...) {
 #' @export
 nobs.kits_item <- function(object, ...) object$n_persons
 
-# 常模的每一組：-log L、係數的個數、人次（一個常模時只有一組）
-# 每一個擬合（沒有分組時一個，分組時每組一個）一列：-log L、參數個數、人數。
-# 擬合記在屬性（groups、kits_args），表的列記著自己屬於哪一個擬合（n、neg_loglik 欄）：
-# filter() 之後只算還留著的擬合；疊起來（rbind、bind_rows）或拿掉欄之後，屬性對不上列，停下來
+# 常模的每一個擬合（沒有分組時一個，分組時每組一個）一列：-log L、係數的個數、人次。
+# 表的每一列記著自己屬於哪一個擬合（組的欄、n、neg_loglik 欄）
 norm_fits <- function(object) {
-  groups <- attr(object, "groups")
-  parts <- if (is.null(groups)) list(object) else groups
-  degrees <- attr(object, "kits_args")$degrees
-  rows <- as.data.frame(object)
-  has_cols <- \(d) all(c("n", "neg_loglik") %in% names(d)) && nrow(d) > 0
-  ok <- !is.null(degrees) && has_cols(rows) && all(map_lgl(parts, has_cols))
-  if (ok) {
-    fits <- map(parts, \(g) data.frame(value = g$neg_loglik[1], df = sum(degrees + 1), n = g$n[1])) |>
-      list_rbind()
-    used <- distinct(rows[c("n", "neg_loglik")])
-    hit <- match(paste(used$n, used$neg_loglik), paste(fits$n, fits$value))
-    ok <- !anyNA(hit)
-  }
-  abort_if(!ok,
-           "logLik(), nobs() and AIC() need a norm as kits_norms() (or kits_norm_table()) made it: this one was ",
-           "stacked with another norm, or its columns n and neg_loglik were removed. Use them on each norm before ",
-           "stacking.", class = "kits_error_input")
-  fits[sort(unique(hit)), , drop = FALSE]
+  rows <- as.data.frame(object$table)
+  keys <- c(object$by, "n", "neg_loglik")
+  fits <- distinct(rows[keys])
+  data.frame(value = fits$neg_loglik, df = sum(object$degrees + 1), n = fits$n)
 }
 
 #' @rdname kits_methods

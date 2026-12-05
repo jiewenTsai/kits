@@ -228,7 +228,8 @@ test_that("長的表只印前 10 列，最後一行說還有幾列；短的表�
   long <- rbind(pts, pts, pts, pts, pts, pts, pts)
   expect_true(any(grepl("more rows", capture.output(kits:::print.kits_table(long)), fixed = TRUE)))
   expect_false(any(grepl("more rows", capture.output(kits:::print.kits_table(coef(item03))))))
-  norm <- structure(data.frame(age_m = 1:40, mu = 1, sigma = 1, epsilon = 0, delta = 1), class = c("kits_norms", "kits_table", "data.frame"))
+  norm <- structure(list(table = kits_table(data.frame(age_m = 1:40, mu = 1, sigma = 1, epsilon = 0, delta = 1))),
+                    class = "kits_norms")
   expect_true(any(grepl("... 30 more rows", capture.output(print(norm)), fixed = TRUE)))
 })
 

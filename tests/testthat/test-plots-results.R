@@ -69,8 +69,8 @@ test_that("plot(kits_dif)：每題的 dif 和 95% 信賴區間；超過 cut 的�
   boys <- kits_sim(theta, betas, prefix = "b", seed = 1)
   girls <- kits_sim(theta, modifyList(betas, list(a3 = 1.5)), prefix = "g", seed = 2)
   dif <- kits_dif(rbind(boys, girls), rep(c("boy", "girl"), each = 400))
-  se <- attr(dif, "se")
-  expect_identical(names(se), dif$item_id)
+  se <- stats::setNames(dif$items$se, dif$items$item_id)
+  expect_identical(names(se), dif$items$item_id)
   expect_true(all(se > 0 & se < 1))
   p <- plot(dif)
   data <- built_of(p)$data

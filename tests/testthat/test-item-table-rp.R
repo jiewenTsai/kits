@@ -57,7 +57,7 @@ d1_boy <- quiet(kits_dif(c1$X, c1$sex))
 d2_boy <- quiet(kits_dif(c2$X, c2$sex))
 d1_girl <- quiet(kits_dif(c1$X, c1$sex, ref = "girl"))
 d2_girl <- quiet(kits_dif(c2$X, c2$sex, ref = "girl"))
-thr <- data.frame(item_id = d1_boy$item_id, item_score = 1, thr = seq(-2, 2, length.out = 5))
+thr <- data.frame(item_id = d1_boy$items$item_id, item_score = 1, thr = seq(-2, 2, length.out = 5))
 
 test_that("dif_direction()：大於 cut 對 focal 有利，小於 -cut 對 ref 有利；NA 留 NA", {
   x <- c(0.5, -0.5, 0.1, NA)
@@ -70,7 +70,7 @@ test_that("dif_direction()：大於 cut 對 focal 有利，小於 -cut 對 ref �
 })
 
 test_that("ref = \"girl\"：符號相反，標籤仍然是對的組（三處相同）", {
-  expect_equal(d1_girl$dif, -d1_boy$dif, tolerance = 1e-8)
+  expect_equal(d1_girl$items$dif, -d1_boy$items$dif, tolerance = 1e-8)
   boy <- kits_dif_combine(d1_boy, d2_boy)
   girl <- kits_dif_combine(d1_girl, d2_girl)
   expect_identical(girl$DIF, boy$DIF)
@@ -91,14 +91,14 @@ test_that("ref = \"girl\"：符號相反，標籤仍然是對的組（三處相�
 
 test_that("其他的 cut：題目表的 dif_cut、kits_dif_combine() 的 cut、plot() 的 cut 判斷相同", {
   for (cut in c(0.1, 0.7)) {
-    expected <- dif_direction(d1_boy$dif, cut, "girl", "boy")
+    expected <- dif_direction(d1_boy$items$dif, cut, "girl", "boy")
     tab <- quiet(kits_item_table(thr, norm, dif = d1_boy, dif_cut = cut))
-    expect_identical(tab$DIF, expected[match(tab$item_id, d1_boy$item_id)])
+    expect_identical(tab$DIF, expected[match(tab$item_id, d1_boy$items$item_id)])
     only_one <- kits_dif_combine(d1_boy, d1_boy, cut = cut)
-    expect_identical(only_one$DIF, expected[match(only_one$item_id, d1_boy$item_id)])
+    expect_identical(only_one$DIF, expected[match(only_one$item_id, d1_boy$items$item_id)])
     traces <- plotly::plotly_build(plot(d1_boy, cut = cut))$x$data
     up <- unlist(lapply(traces, \(t) if (identical(t$name, sprintf("Favors girl (> %g)", cut))) t$y))
-    expect_setequal(up, d1_boy$item_id[expected %in% "favors girls"])
+    expect_setequal(up, d1_boy$items$item_id[expected %in% "favors girls"])
   }
   # 0.3 和 0.7 給不同的結果（這組資料）
   expect_false(identical(quiet(kits_item_table(thr, norm, dif = d1_boy))$DIF,

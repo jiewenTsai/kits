@@ -4,9 +4,9 @@
 
 ref <- readRDS(test_path("fixtures", "fit_ref", "lrtest_ref.rds"))
 
-# 結果的各部分（kits_dif() 的屬性）
-lr <- function(x) attr(x, "lrtest")
-part <- function(x, what) as.data.frame(attr(x, what))
+# 結果的各部分（kits_dif() 的欄位；1.0 以前是屬性：diff 改叫 steps，每組的 steps 改叫 group_steps）
+lr <- function(x) x$lrtest
+part <- function(x, what) as.data.frame(x[[switch(what, diff = "steps", steps = "group_steps", what)]])
 expect_lr <- function(x, r, tol = 1e-6) {
   expect_equal(lr(x)$LR, r$LR, tolerance = tol)
   expect_identical(lr(x)$df, as.integer(r$df))
@@ -25,7 +25,7 @@ test_that("依原始分的中位數分組：LR、df、p 和 eRm::LRtest(splitcr 
   # 有 kits_item 時用它的概似，和自己校準的結果相同
   item <- kits_item(ref$X, scale = "lr")
   expect_equal(lr(kits_dif(ref$X, "raw", item))$LR, lr(x)$LR, tolerance = 1e-8)
-  expect_equal(attr(attr(x, "full"), "logLik"), as.numeric(logLik(item)), tolerance = 1e-8)
+  expect_equal(attr(x$full, "logLik"), as.numeric(logLik(item)), tolerance = 1e-8)
 })
 
 test_that("同分歸低分組（和 eRm 相同）：raw <= 中位數的是 low", {
@@ -68,7 +68,7 @@ test_that("一組觀察不到的步驟：這組只估觀察得到的步驟（和
   expect_message(x <- quiet_dif(kits_dif(ref$Xu, "raw")), class = "kits_message_data")
   expect_lr(x, ref$steps)
   expect_equal(lr(x)$groups$logLik, unname(ref$steps$loglik[c("low", "high")]), tolerance = 1e-6)
-  expect_equal(attr(attr(x, "full"), "logLik"), unname(ref$steps$loglik["all"]), tolerance = 1e-6)
+  expect_equal(attr(x$full, "logLik"), unname(ref$steps$loglik["all"]), tolerance = 1e-6)
   u <- as.data.frame(part(x, "unobserved"))
   expect_identical(u$group, "low")
   expect_identical(u$item_id, "a5")
@@ -77,7 +77,7 @@ test_that("一組觀察不到的步驟：這組只估觀察得到的步驟（和
   st <- part(x, "steps")
   expect_false(any(st$group == "low" & st$item_id == "a5" & st$item_score == 2))
   expect_identical(lr(x)$groups$n_par, c(7L, 8L))
-  dg <- attr(x, "diagnostics")
+  dg <- x$diagnostics
   expect_true("steps not observed in a group" %in% dg$check[dg$status == "note"])
 })
 
@@ -88,7 +88,7 @@ test_that("unobserved = \"drop\"：每一組都不用這題，和 eRm::LRtest() 
   expect_identical(lr(x)$groups$n, unname(ref$drop$n))
   expect_true(all(part(x, "unobserved")$left_out))
   expect_identical(unique(part(x, "unobserved")$item_id), "a5")
-  expect_false("a5" %in% attr(x, "full")$item_id)
+  expect_false("a5" %in% x$full$item_id)
 })
 
 test_that("最低分觀察不到（沒有 0 分）：分數往下平移，估其他的步驟", {
@@ -120,8 +120,8 @@ test_that("一組裡分數有缺（0、1、3）：這組不用這題，全部一
   # 全部一起的校準：A 組的 a1 不用
   joint <- resp_long(X)
   joint <- joint[!(joint$item_id == "a1" & joint$visit_id %in% rownames(X)[g == "A"]), ]
-  expect_equal(attr(attr(x, "full"), "logLik"), -cml_fit(joint)$est$nll, tolerance = 1e-8)
-  expect_true(any(attr(x, "diagnostics")$check == "items left out" & attr(x, "diagnostics")$status == "note"))
+  expect_equal(attr(x$full, "logLik"), -cml_fit(joint)$est$nll, tolerance = 1e-8)
+  expect_true(any(x$diagnostics$check == "items left out" & x$diagnostics$status == "note"))
 })
 
 # ---- 不完整的設計 ---------------------------------------------------------------------------------
@@ -139,10 +139,10 @@ test_that("不完整的設計（好幾個作答組合）：在每個作答組合
   rv <- rowSums(X7, na.rm = TRUE)
   low <- unlist(tapply(seq_along(rv), book, \(i) rv[i] <= stats::median(rv[i])))
   expect_identical(lr(x)$groups$n, c(sum(low), sum(!low)))
-  expect_equal(lr(x)$LR, 2 * (sum(lr(x)$groups$logLik) - attr(attr(x, "full"), "logLik")))
-  expect_identical(lr(x)$df, sum(lr(x)$groups$n_par) - attr(attr(x, "full"), "n_par"))
+  expect_equal(lr(x)$LR, 2 * (sum(lr(x)$groups$logLik) - attr(x$full, "logLik")))
+  expect_identical(lr(x)$df, sum(lr(x)$groups$n_par) - attr(x$full, "n_par"))
   expect_gt(lr(x)$p, 0.001)   # 資料照 PCM 模擬
-  expect_identical(attr(attr(x, "full"), "n_par"), length(unlist(betas7)) - 1L)
+  expect_identical(attr(x$full, "n_par"), length(unlist(betas7)) - 1L)
 })
 
 test_that("一組答的題分成沒有共同題的兩片：各自校準，自由參數是每片的步驟數減 1", {
@@ -173,8 +173,8 @@ test_that("split = \"wave\"：kitm03 lan，每個波次一組，各組只用觀�
   expect_identical(lr(x)$groups$group, as.character(sort(unique(resp$wave_m))))
   expect_identical(sum(lr(x)$groups$n), nrow(resp))
   expect_gt(lr(x)$df, 0)
-  expect_equal(lr(x)$LR, 2 * (sum(lr(x)$groups$logLik) - attr(attr(x, "full"), "logLik")))
-  expect_identical(lr(x)$df, sum(lr(x)$groups$n_par) - attr(attr(x, "full"), "n_par"))
+  expect_equal(lr(x)$LR, 2 * (sum(lr(x)$groups$logLik) - attr(x$full, "logLik")))
+  expect_identical(lr(x)$df, sum(lr(x)$groups$n_par) - attr(x$full, "n_par"))
   expect_gt(nrow(part(x, "unobserved")), 0)
   expect_identical(lr(x)$split, "wave_m")
   # 波次 3 沒有人 lana04 拿到最高分
@@ -199,7 +199,7 @@ test_that("孩子的欄（sex）、沒有組（NA）的人次不用（訊息）"
   g[1:10] <- NA
   expect_message(y <- kits_dif(ref$X, g), "10 person-wave", class = "kits_message_data")
   expect_identical(sum(lr(y)$groups$n), 990L)
-  dg <- attr(y, "diagnostics")
+  dg <- y$diagnostics
   expect_identical(dg$value[dg$check == "person-waves without a group"], 10)
 })
 
@@ -251,7 +251,7 @@ test_that("print：組、LR 檢定和最大的步驟差，兩組時再印每題�
   expect_true(any(grepl("^Overall DIF test: chi-square", out)))
   expect_true(any(grepl("^Checks: OK", out)))
   big <- max(abs(part(x, "diff")$diff))
-  dg <- attr(x, "diagnostics")
+  dg <- x$diagnostics
   expect_equal(dg$value[dg$check == "largest |step difference|"], big)
   s <- capture.output(print(summary(x, n = 3)))
   expect_true(any(grepl("Largest step differences \\(3 of 9", s)))
@@ -259,9 +259,9 @@ test_that("print：組、LR 檢定和最大的步驟差，兩組時再印每題�
   expect_s3_class(kits_check(x, all = TRUE), "kits_check")
   # 三組：沒有每題的 DIF（0 列，沒有 overall、groups、se、left_out）
   x3 <- kits_dif(ref$X, ref$split3)
-  expect_identical(nrow(x3), 0L)
-  expect_null(attr(x3, "overall"))
-  expect_null(attr(x3, "groups"))
+  expect_identical(nrow(x3$items), 0L)
+  expect_null(x3$overall)
+  expect_null(x3$groups)
   out3 <- capture.output(print(x3))
   expect_false(any(grepl("Item DIF", out3)))
   expect_error(confint(x3), "two groups", class = "kits_error_input")
@@ -271,16 +271,16 @@ test_that("兩組時每題的 DIF 和 LR 檢定在同一個結果裡；ref 沒�
   X <- ref$X
   g <- rep(c("M", "F"), 500)
   x <- kits_dif(X, g)
-  expect_identical(attr(x, "groups")$ref, "F")
+  expect_identical(x$groups$ref, "F")
   expect_identical(lr(x)$groups$group, c("F", "M"))
-  expect_equal(kits_dif(X, g, ref = "M")$dif, -x$dif, tolerance = 1e-12)
+  expect_equal(kits_dif(X, g, ref = "M")$items$dif, -x$items$dif, tolerance = 1e-12)
   sex <- rep(c("girl", "boy"), 500)
-  expect_identical(attr(kits_dif(X, sex), "groups")$ref, "boy")
+  expect_identical(kits_dif(X, sex)$groups$ref, "boy")
   # 一組不能校準的題（只有 0 分）：這組不用它，每題的 DIF 不比它（舊版停下來）
   X[g == "F", "a1"] <- 0
   expect_message(y <- kits_dif(X, g), "a1", class = "kits_message_data")
-  expect_false("a1" %in% y$item_id)
-  expect_true("a1" %in% attr(y, "left_out"))
+  expect_false("a1" %in% y$items$item_id)
+  expect_true("a1" %in% y$left_out)
 })
 
 test_that("plot：兩組是組對組（identity 線、+/- 1.96 SE），多組是每組對全部", {

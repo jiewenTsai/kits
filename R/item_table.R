@@ -126,6 +126,7 @@ kits_item_table <- function(item, norms = NULL, data = NULL, dif = NULL, stems =
 # 常模：一個領域一個（by = "domain"，或一個常模）；有其他的組時停下來
 table_norm <- function(norms) {
   if (is.null(norms)) return(NULL)   # 沒有常模：只有 D 和通過月齡
+  norms <- norm_rows(norms)   # kits_norms：它的表
   abort_if(!is.data.frame(norms), "`norms` must be a kits_norms() result.")
   others <- setdiff(attr(norms, "by"), "domain")
   abort_if(length(others) > 0, "The item table uses one norm per domain; this norm is also by ",
@@ -223,9 +224,10 @@ table_dif <- function(dif, cut = 0.3) {
   if ("DIF" %in% names(dif)) {
     return(data.frame(item_id = as.character(dif$item_id), DIF = as.character(dif$DIF)))
   }
+  g <- dif_sides(dif)
+  dif <- dif_table(dif)   # kits_dif：它的 items
   need_cols(dif, c("item_id", "dif"), "dif")
   need_dif_cut(cut, "dif_cut")
-  g <- dif_sides(dif)
   side <- coalesce(dif_direction(dif$dif, cut, g$focal, g$ref), "none")
   data.frame(item_id = as.character(dif$item_id), DIF = side)
 }

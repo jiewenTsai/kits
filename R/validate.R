@@ -12,7 +12,8 @@ SPEC_COLUMNS <- list(
   drift_fix = c("item_id", "item_score", "beta"),
   diagnostics = c("check", "group", "value", "status", "message", "id"),
   norms = c("age_m", "mu", "sigma", "epsilon", "delta", "n", "neg_loglik"),
-  dif = c("item_id", "dif")
+  dif = c("item_id", "dif", "se"),
+  dif_steps = c("item_id", "item_score", "group_1", "group_2", "diff", "z")
 )
 
 SPEC_FIELDS <- list(
@@ -20,7 +21,10 @@ SPEC_FIELDS <- list(
   kits_link = c("intercept", "slope", "intercept_error", "slope_error", "n", "dropped", "points", "settings",
                 "from_scale", "to_scale", "diagnostics", "info"),
   kits_drift = c("fix", "items", "intercept", "slope", "points", "scale", "diagnostics", "info"),
-  kits = c("item", "subj", "scale", "diagnostics", "info")
+  kits = c("item", "subj", "scale", "diagnostics", "info"),
+  kits_dif = c("items", "steps", "lrtest", "overall", "groups", "anchor", "left_out", "unobserved", "scale",
+               "diagnostics", "info"),
+  kits_norms = c("table", "coef", "degrees", "by", "fitted", "scale", "diagnostics", "info")
 )
 
 validate_kits <- function(x) {
@@ -54,8 +58,15 @@ validate_kits <- function(x) {
       validate_kits(x$item)
       validate_kits(x$subj)
     },
-    kits_norms = spec_table(x, "norms"),
-    kits_dif = spec_table(x, "dif")
+    kits_norms = {
+      spec_table(x$table, "norms")
+      spec_need(identical(as.data.frame(x), drop_table_class(as.data.frame(x$table))), "as.data.frame(norms) is not norms$table")
+    },
+    kits_dif = {
+      spec_table(x$items, "dif")
+      spec_table(x$steps, "dif_steps")
+      spec_has(names(x$lrtest), c("LR", "df", "p", "split", "rule", "groups"), "kits_dif lrtest", "field")
+    }
   )
   spec_common(x, cls)
   invisible(x)

@@ -94,7 +94,7 @@ test_that("常模、篩波次、交互作用模型、偏移的檢查", {
   age <- runif(1500, 3, 36)
   D <- 20 + 15 * log(age) + rnorm(1500, 0, 3)
   norm <- suppressWarnings(kits_norms(D, age, ages = 6:30, degrees = c(3, 2, 1, 1)))
-  dg <- attr(norm, "diagnostics")
+  dg <- norm$diagnostics
   expect_equal(dg$check, c("optimizer convergence", "max |gradient|", "coefficients at their limits", "max delta",
                            "same-age z: max |mean| by age decile", "same-age z: SD furthest from 1 by age decile"))
   expect_equal(dg$status, rep("ok", 6))
@@ -102,7 +102,7 @@ test_that("常模、篩波次、交互作用模型、偏移的檢查", {
   expect_output(pr(norm), "Checks:")
   # 中位數不對的常模：同齡 z 的平均偏掉
   bent <- suppressWarnings(kits_norms(D + ifelse(age > 20, 6, 0), age, ages = 6:30, degrees = c(1, 1, 1, 1)))
-  expect_true("warn" %in% attr(bent, "diagnostics")$status[5:6])
+  expect_true("warn" %in% bent$diagnostics$status[5:6])
   D2 <- c(10, 10, 10, 12, 15, 20, 22, 25, 30, 31)
   scr <- kits_norm_screen(D2, rep(c(6, 12), each = 5))
   expect_equal(scr$diagnostics$status, "note")

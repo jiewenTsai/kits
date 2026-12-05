@@ -86,7 +86,7 @@ predict.kits_norms <- function(object, newdata, type = c("z", "pct"), score = "D
   } else {
     abort_if(!is.data.frame(newdata), "`newdata` must be a kits_subj() or a data.frame.", class = "kits_error_input")
     need_cols(newdata, c(score, "age_m"), "newdata")
-    by <- attr(object, "by")
+    by <- object$by
     if (!is.null(by)) need_cols(newdata, by, "newdata")
     kits_norm_z.default(newdata[[score]], newdata$age_m, object, by = if (!is.null(by)) as.data.frame(newdata)[by])
   }

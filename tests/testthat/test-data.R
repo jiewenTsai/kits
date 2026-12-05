@@ -116,7 +116,7 @@ test_that("kits_subj(persons = )：人的欄位接在 flag 後面；有波次時
 })
 
 test_that("kits_dif() 的 group：一列一個值、或用 visit_id 命名、長格式一個作答一個值", {
-  dif_of <- function(...) suppressWarnings(kits_dif(...), classes = "kits_warning_data")$dif
+  dif_of <- function(...) suppressWarnings(kits_dif(...), classes = "kits_warning_data")$items$dif
   ref <- dif_of(X, group = sex)
   expect_equal(dif_of(X, group = stats::setNames(rev(sex), rev(rownames(X)))), ref)
   expect_equal(dif_of(wide_id, group = sex), ref)
@@ -179,10 +179,10 @@ test_that("常模函數收 kits_subj：和向量的寫法相同；不在 D 時�
   ages <- seq(4, 28, by = 2)
   norm_s <- suppressWarnings(kits_norms(s, ages, degrees = c(3, 2, 1, 1)))
   norm_v <- suppressWarnings(kits_norms(D, age_n, ages, degrees = c(3, 2, 1, 1)))
-  expect_equal(norm_s$P50, norm_v$P50)
-  expect_equal(attr(norm_s, "scale"), "D")
-  expect_true(is.na(attr(norm_v, "scale")))
-  expect_equal(suppressWarnings(kits_norms(s, ages = ages, degrees = c(3, 2, 1, 1)))$P50, norm_v$P50)
+  expect_equal(norm_s$table$P50, norm_v$table$P50)
+  expect_equal(norm_s$scale, "D")
+  expect_true(is.na(norm_v$scale))
+  expect_equal(suppressWarnings(kits_norms(s, ages = ages, degrees = c(3, 2, 1, 1)))$table$P50, norm_v$table$P50)
   expect_equal(kits_norm_z(s, norm_s)$z, kits_norm_z(D, age_n, norm_v))
   expect_equal(kits_norm_z(s, norm = norm_s)$z, kits_norm_z(D, age_n, norm_v))
   expect_error(kits_norms(s, age_n, ages), class = "kits_error_input")

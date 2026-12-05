@@ -14,13 +14,13 @@ one_sided <- function(seed = 1, n = 1000) {
 test_that("anchor = \"gini\": a DIF-free anchor, the clean items near 0", {
   s <- one_sided()
   d <- suppressMessages(kits_dif(s$X, s$g, ref = "ref", anchor = "gini"))
-  an <- attr(d, "anchor")
+  an <- d$anchor
   expect_identical(an$method, "gini")
   expect_false(an$items %in% s$ids[1:4])
-  expect_equal(d$dif[d$item_id == an$items], 0)
-  expect_true(is.na(attr(d, "se")[[an$items]]))
-  expect_lt(abs(mean(d$dif[5:20])), 0.05)
-  expect_true(all(abs(d$dif[1:4] + 0.6) < 0.25))
+  expect_equal(d$items$dif[d$items$item_id == an$items], 0)
+  expect_true(is.na(stats::setNames(d$items$se, d$items$item_id)[[an$items]]))
+  expect_lt(abs(mean(d$items$dif[5:20])), 0.05)
+  expect_true(all(abs(d$items$dif[1:4] + 0.6) < 0.25))
   expect_match(paste(utils::capture.output(print(d)), collapse = "\n"), "Anchor: i", fixed = TRUE)
   expect_identical(kits_provenance(d)$settings$anchor, "gini")
 })
@@ -28,24 +28,24 @@ test_that("anchor = \"gini\": a DIF-free anchor, the clean items near 0", {
 test_that("anchor = \"mean\" (default) keeps the item DIF of earlier kits (mean 0)", {
   s <- one_sided()
   m <- suppressMessages(kits_dif(s$X, s$g, ref = "ref"))
-  expect_equal(mean(m$dif), 0, tolerance = 1e-12)
-  expect_identical(attr(m, "anchor")$method, "mean")
+  expect_equal(mean(m$items$dif), 0, tolerance = 1e-12)
+  expect_identical(m$anchor$method, "mean")
   # the clean items are pushed the other way by about 4 x 0.6 / 20
-  expect_gt(mean(m$dif[5:20]), 0.08)
+  expect_gt(mean(m$items$dif[5:20]), 0.08)
   # the LR test, the overall test and the step differences do not depend on the anchor
   g <- suppressMessages(kits_dif(s$X, s$g, ref = "ref", anchor = "gini"))
-  expect_identical(attr(g, "lrtest"), attr(m, "lrtest"))
-  expect_identical(attr(g, "overall"), attr(m, "overall"))
-  expect_identical(attr(g, "diff"), attr(m, "diff"))
+  expect_identical(g$lrtest, m$lrtest)
+  expect_identical(g$overall, m$overall)
+  expect_identical(g$steps, m$steps)
   # gini = mean shifted so the anchor is 0
-  a <- attr(g, "anchor")$items
-  expect_equal(g$dif, m$dif - m$dif[m$item_id == a], tolerance = 1e-12)
+  a <- g$anchor$items
+  expect_equal(g$items$dif, m$items$dif - m$items$dif[m$items$item_id == a], tolerance = 1e-12)
 })
 
 test_that("the SE of dif_i - dif_anchor comes from the covariance of each group's steps", {
   s <- one_sided(seed = 5, n = 400)
   g <- suppressMessages(kits_dif(s$X, s$g, ref = "ref", anchor = "gini"))
-  a <- attr(g, "anchor")$items
+  a <- g$anchor$items
   # dichotomous items: dif_i - dif_a = (b_i - b_a in ref) - (b_i - b_a in foc), groups independent
   fit_of <- function(rows) kits:::cml_fit(kits:::resp_long(s$X[rows, ]))
   fits <- list(fit_of(s$g == "ref"), fit_of(s$g == "foc"))
@@ -54,9 +54,9 @@ test_that("the SE of dif_i - dif_anchor comes from the covariance of each group'
     V <- fit$est$vcov
     V[k[1], k[1]] + V[k[2], k[2]] - 2 * V[k[1], k[2]]
   }
-  others <- setdiff(g$item_id, a)
+  others <- setdiff(g$items$item_id, a)
   want <- vapply(others, \(i) sqrt(var_pair(fits[[1]], i, a) + var_pair(fits[[2]], i, a)), numeric(1))
-  expect_equal(unname(attr(g, "se")[others]), unname(want), tolerance = 1e-6)
+  expect_equal(unname(stats::setNames(g$items$se, g$items$item_id)[others]), unname(want), tolerance = 1e-6)
 })
 
 test_that("anchor: fewer than 3 items falls back to the mean, with a message", {
@@ -65,7 +65,7 @@ test_that("anchor: fewer than 3 items falls back to the mean, with a message", {
              kits_sim(seq(-2, 2, length.out = 300), b, prefix = "g", seed = 2))
   g <- rep(c("boy", "girl"), each = 300)
   expect_message(d <- kits_dif(X, g, anchor = "gini"), "Fewer than 3 items")
-  expect_identical(attr(d, "anchor")$method, "mean")
+  expect_identical(d$anchor$method, "mean")
   expect_error(kits_dif(X, rep(c("boy", "girl"), each = 300), anchor = "x"), "anchor")
 })
 
@@ -79,6 +79,6 @@ test_that("the anchor item is the one psychotools::anchor() picks (Gini, dichoto
     colnames(df$y) <- colnames(s$X)
     an <- psychotools::anchor(y ~ grp, data = df, model = psychotools::raschmodel, class = "constant",
                               select = "Gini", length = 1)
-    expect_identical(attr(g, "anchor")$items, colnames(s$X)[an$anchor_items])
+    expect_identical(g$anchor$items, colnames(s$X)[an$anchor_items])
   }
 })

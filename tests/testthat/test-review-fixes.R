@@ -72,31 +72,19 @@ test_that("kits_norm_z() matches numeric and text groups", {
   expect_false(is.na(z_num))
 })
 
-test_that("update() of a norm made step by step says which function takes the setting", {
-  set.seed(1)
-  age <- runif(600, 3, 36)
-  D <- 20 + 15 * log(age) + rnorm(600, 0, 3)
-  nd <- kits_norm_data(D, age, ages = seq(3, 36, 3))
-  fit <- kits_norm_fit(nd, degrees = c(3, 2, 1, 1))
-  nt <- kits_norm_table(fit)
-  expect_error(update(nt, degrees = c(2, 1, 1, 1)), "kits_norm_fit", class = "kits_error_input")
-})
-
-test_that("logLik() of a norm follows its rows: filtered keeps the groups left, stacked or stripped stops", {
+test_that("logLik() of a norm: the sum over its groups (1.0: a norm is a list, its table is not filtered)", {
   set.seed(1)
   age <- runif(1200, 3, 24)
   sex <- rep(1:2, 600)
   D <- 20 + 15 * log(age) + rnorm(1200, 0, 3)
   nb <- suppressWarnings(kits_norms(D, age, ages = 3:24, degrees = c(3, 2, 1, 1), by = tibble::tibble(sex = sex)))
-  boys <- dplyr::filter(nb, sex == 1)
+  boys <- suppressWarnings(kits_norms(D[sex == 1], age[sex == 1], ages = 3:24, degrees = c(3, 2, 1, 1)))
+  girls <- suppressWarnings(kits_norms(D[sex == 2], age[sex == 2], ages = 3:24, degrees = c(3, 2, 1, 1)))
   expect_equal(attr(logLik(boys), "df"), 11)
   expect_equal(nobs(boys), 600)
-  expect_equal(as.numeric(logLik(nb)), as.numeric(logLik(boys)) + as.numeric(logLik(dplyr::filter(nb, sex == 2))))
-  expect_error(logLik(dplyr::select(nb, sex, age_m, mu)), class = "kits_error_input")
-  n1 <- suppressWarnings(kits_norms(D[age < 12], age[age < 12], ages = 3:11, degrees = c(2, 1, 1, 1)))
-  n2 <- suppressWarnings(kits_norms(D[age >= 12], age[age >= 12], ages = 12:24, degrees = c(2, 1, 1, 1)))
-  stacked <- rbind(dplyr::mutate(n1, segment = 1), dplyr::mutate(n2, segment = 2))
-  expect_error(nobs(stacked), class = "kits_error_input")
+  expect_equal(attr(logLik(nb), "df"), 22)
+  expect_equal(nobs(nb), 1200)
+  expect_equal(as.numeric(logLik(nb)), as.numeric(logLik(boys)) + as.numeric(logLik(girls)))
 })
 
 test_that("item$fit carries the left-out fixed items and the scale; print counts the patterns of item$design", {

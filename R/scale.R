@@ -6,7 +6,7 @@
 # 一個物件的量尺標籤；沒有記錄時 NA
 scale_of <- function(x) {
   if (inherits(x, "kits")) x <- x$item
-  s <- if (inherits(x, "kits_item")) x$scale else attr(x, "scale")
+  s <- if (inherits(x, c("kits_item", "kits_dif", "kits_norms")) && !is.data.frame(x)) x[["scale"]] else attr(x, "scale")
   if (is.null(s) || length(s) == 0) NA_character_ else s
 }
 

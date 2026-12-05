@@ -151,9 +151,9 @@ test_that("A4 DIF 的整體檢定：有題沒有比較時（只有一組答）�
   }
   set.seed(1)
   d1 <- one(1)
-  expect_equal(attr(d1, "left_out"), "a8")
-  expect_gt(attr(d1, "overall")$p, 1e-3)        # 0.15.0: chi-square 67, p = 1.7e-11, although no item has DIF
-  p <- vapply(1:40, \(r) attr(one(r), "overall")$p, numeric(1))
+  expect_equal(d1$left_out, "a8")
+  expect_gt(d1$overall$p, 1e-3)        # 0.15.0: chi-square 67, p = 1.7e-11, although no item has DIF
+  p <- vapply(1:40, \(r) one(r)$overall$p, numeric(1))
   expect_lt(mean(p < 0.05), 0.15)               # 0.15.0: 1 (every replicate rejected)
   # the statistic does not depend on the origin of either calibration
   st <- list(list(beta = c(-1, 0.2, 0.8), V = diag(c(0.02, 0.03, 0.02))), list(beta = c(-0.9, 0.1, 0.7), V = diag(0.02, 3)))

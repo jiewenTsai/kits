@@ -67,8 +67,9 @@ test_that("作答表給 kits_item()、kits_subj()、kits_item_table()、kits_dif
   quiet_data <- function(expr) suppressWarnings(expr, classes = "kits_warning_data")   # 少數題兩組的分數不同
   d <- quiet_data(kits_dif(resp, by = "sex"))
   d2 <- quiet_data(kits_dif(X, resp$sex))
-  expect_equal(d, d2, tolerance = 0, ignore_attr = c("info", "lrtest"))   # lrtest$split：怎麼分的
-  expect_identical(attr(d, "lrtest")$LR, attr(d2, "lrtest")$LR)
+  skip_parts <- function(x) x[setdiff(names(x), c("info", "lrtest"))]   # lrtest$split：怎麼分的
+  expect_equal(skip_parts(d), skip_parts(d2), tolerance = 0)
+  expect_identical(d$lrtest$LR, d2$lrtest$LR)
   expect_error(kits_dif(X), "kits_resp", class = "kits_error_input")
 })
 
@@ -109,7 +110,7 @@ test_that("kits_norm_z(scores, norm) 回傳分數表（z、pct）；s$z <- kits_
   s <- kits_subj(resp, item)
   norm <- suppressWarnings(kits_norms(s, degrees = c(2, 1, 1, 1)))
   expect_identical(kits_provenance(norm)$settings$ages_from, "kits_norm_ages()")
-  expect_equal(range(norm$age_m), range(kits_norm_ages(s)))
+  expect_equal(range(norm$table$age_m), range(kits_norm_ages(s)))
   expect_output(print(norm), "set by kits_norm_ages\\(\\)")
   z <- s |>
     kits_norm_z(norm)
@@ -197,14 +198,14 @@ test_that("confint()、vcov()、logLik()、nobs()、AIC()、update()、simulate(
   age <- runif(600, 3, 36)
   D <- 20 + 15 * log(age) + rnorm(600, 0, 3)
   norm <- suppressWarnings(kits_norms(D, age, ages = 3:36, degrees = c(3, 2, 1, 1)))
-  expect_equal(as.numeric(logLik(norm)), -norm$neg_loglik[1])
+  expect_equal(as.numeric(logLik(norm)), -norm$table$neg_loglik[1])
   expect_equal(attr(logLik(norm), "df"), 11)
-  expect_equal(nobs(norm), norm$n[1])
+  expect_equal(nobs(norm), norm$table$n[1])
   lower <- suppressWarnings(update(norm, degrees = c(2, 1, 1, 1)))
-  expect_identical(attr(lower, "kits_args")$degrees, c(2, 1, 1, 1))
+  expect_identical(lower$degrees, c(2, 1, 1, 1))
   same <- suppressWarnings(kits_norms(D, age, ages = 3:36, degrees = c(2, 1, 1, 1)))
-  expect_equal(lower$P50, same$P50, tolerance = 0)
-  expect_equal(AIC(norm), 2 * norm$neg_loglik[1] + 2 * 11)
+  expect_equal(lower$table$P50, same$table$P50, tolerance = 0)
+  expect_equal(AIC(norm), 2 * norm$table$neg_loglik[1] + 2 * 11)
   sim <- simulate(item, theta = c(-1, 0, 1), seed = 3)
   expect_identical(colnames(sim), unique(coef(item)$item_id))
   expect_length(simulate(item, nsim = 2, theta = 0, seed = 3), 2)
@@ -213,7 +214,10 @@ test_that("confint()、vcov()、logLik()、nobs()、AIC()、update()、simulate(
   girls <- kits_sim(theta, list(a1 = c(-1, 0), a2 = 0, a3 = 2, a4 = 0.5), prefix = "g", seed = 2)
   dif <- kits_dif(rbind(boys, girls), rep(c("boy", "girl"), each = 300))
   ci_dif <- confint(dif)
-  expect_equal(ci_dif$upper - ci_dif$lower, 2 * qnorm(0.975) * unname(attr(dif, "se")))
+  expect_equal(ci_dif$upper - ci_dif$lower, 2 * qnorm(0.975) * dif$items$se)
+  expect_equal(sqrt(diag(vcov(dif))), dif$items$se, ignore_attr = TRUE)   # vcov(dif)：items$dif 的共變異
+  expect_equal(as.numeric(logLik(dif)), sum(dif$lrtest$groups$logLik))   # 允許 DIF 的全模型
+  expect_equal(nobs(dif), 600)
   link <- kits_linking(kits_item(boys, scale = "b"), kits_item(girls, scale = "g"), n_boot = 40)
   ci_link <- confint(link)
   expect_identical(ci_link$term, c("intercept", "slope"))
@@ -286,15 +290,13 @@ test_that("kits_subj 選過或排過欄時，照使用者的欄和順序印，�
   expect_true(any(grepl("^Next:", capture.output(print(dplyr::filter(s, wave_m == 3))))))
 })
 
-test_that("篩過的常模印出配的月齡範圍，和印出的列數", {
+test_that("常模印出配的月齡範圍", {
   s <- kits_subj(resp, item)
   norm <- suppressMessages(suppressWarnings(kits_norms(s, degrees = c(2, 1, 1, 1))))
-  ages <- range(norm$age_m)
-  head_line <- sprintf("norm fitted on %s to %s months", format(ages[1]), format(ages[2]))
+  ages <- range(norm$table$age_m)
+  expect_identical(unlist(norm$fitted[c("from", "to")]), c(from = ages[1], to = ages[2]))
+  head_line <- sprintf("norm fitted on %s to %s months (set by kits_norm_ages())", format(ages[1]), format(ages[2]))
   expect_output(print(norm), head_line, fixed = TRUE)
-  few <- dplyr::filter(norm, age_m %in% c(6, 12))
-  expect_output(print(few), paste0(head_line, " (set by kits_norm_ages()); showing 2 rows"),
-                fixed = TRUE)
 })
 
 test_that("量尺不是 D 的訊息只在 kits_norms() 說一次", {

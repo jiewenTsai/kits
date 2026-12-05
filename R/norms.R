@@ -56,6 +56,7 @@ kits_norm_z <- function(x, ...) {
 #' @export
 kits_norm_z.default <- function(x, age_m, norm, by = NULL, ...) {
   no_extra_args(..., fun = "kits_norm_z")
+  norm <- norm_rows(norm)
   if (is.null(attr(norm, "by")) && is.null(by)) {
     return(norm_z(x, age_m, norm))
   }
@@ -72,6 +73,7 @@ kits_norm_z.kits_subj <- function(x, norm, ...) {
   if (missing(norm)) {
     kits_abort("Give the norm: kits_norm_z(s, norm).", class = "kits_error_input")
   }
+  norm <- norm_rows(norm)
   check_norm_scale(s, norm)
   by <- attr(norm, "by")
   z <- if (is.null(by)) {

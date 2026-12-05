@@ -436,12 +436,6 @@ table_header <- function(x, digits = 2) {
                    fmt(max(x$infit, na.rm = TRUE), digits), fmt(min(x$outfit, na.rm = TRUE), digits),
                    fmt(max(x$outfit, na.rm = TRUE), digits)))
   }
-  if (inherits(x, "kits_dif")) {
-    g <- attr(x, "groups")
-    if (is.null(g)) return(sprintf("<kits_dif> %d groups; no item DIF", NROW(attr(x, "lrtest")$groups)))
-    return(sprintf("<kits_dif> %d items; %s minus %s; dif %s to %s", nrow(x), g$ref, g$focal, fmt(min(x$dif), digits),
-                   fmt(max(x$dif), digits)))
-  }
   if (inherits(x, "kits_subj_table")) {
     return(sprintf("<kits_subj_table> standard form of %d wave(s), %d rows; scale: %s", length(unique(x$wave_m)), nrow(x),
                    scale_label(scale_of(x))))

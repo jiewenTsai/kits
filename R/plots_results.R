@@ -356,22 +356,20 @@ observed_group <- function(p, g, item, name, colour, legend) {
 #' if (interactive()) p
 #' @export
 plot.kits_dif <- function(x, type = c("items", "steps"), items = NULL, cut = 0.3, ...) {
-  if (identical(type, c("items", "steps")) && is.null(attr(x, "groups"))) type <- "steps"
+  if (identical(type, c("items", "steps")) && is.null(x$groups)) type <- "steps"
   type <- match_option(type, c("items", "steps"), "type")
   if (type == "steps") {
     return(dif_steps_plot(x, items))
   }
-  abort_if(is.null(attr(x, "groups")), "type = \"items\" needs the item DIF of two groups; use type = \"steps\".")
+  abort_if(is.null(x$groups), "type = \"items\" needs the item DIF of two groups; use type = \"steps\".")
   need_dif_cut(cut)
-  shown <- pick_items(x$item_id, items)
-  se <- attr(x, "se")
-  ref <- attr(x, "groups")$ref
-  focal <- attr(x, "groups")$focal
+  shown <- pick_items(x$items$item_id, items)
+  ref <- x$groups$ref
+  focal <- x$groups$focal
   labels <- dif_labels(focal, ref)
-  d <- as.data.frame(x) |>
+  d <- as.data.frame(x$items) |>
     filter(item_id %in% shown) |>
-    mutate(se = if (is.null(se)) NA_real_ else unname(se[item_id]),
-           side = names(labels)[match(dif_direction(dif, cut, focal, ref), labels)],
+    mutate(side = names(labels)[match(dif_direction(dif, cut, focal, ref), labels)],
            side = coalesce(side, "none")) |>
     arrange(dif)
   sides <- list(up = list(col = PAL$orange, name = sprintf("Favors %s (> %g)", focal, cut)),
@@ -381,7 +379,7 @@ plot.kits_dif <- function(x, type = c("items", "steps"), items = NULL, cut = 0.3
   for (kind in names(sides)) {
     s <- filter(d, side == kind)
     if (nrow(s) == 0) next
-    hover <- ifelse(s$item_id %in% attr(x, "anchor")$items,
+    hover <- ifelse(s$item_id %in% x$anchor$items,
                     sprintf("%s: anchor (dif 0, not tested)", s$item_id),
                     sprintf("%s: dif %.2f (95%% CI %.2f to %.2f)", s$item_id, s$dif, s$dif - 1.96 * s$se,
                             s$dif + 1.96 * s$se))
@@ -398,35 +396,48 @@ plot.kits_dif <- function(x, type = c("items", "steps"), items = NULL, cut = 0.3
     kits_style(sprintf(LAB$title_dif, ref, focal, cut))
 }
 
-# 圖形的模型檢查：兩組是組對組（|Wald z| > 1.96 橘），多組是每組對全部一起的校準，一組一格
-dif_steps_plot <- function(x, items) {
-  full <- as.data.frame(attr(x, "full"))
-  shown <- pick_items(unique(full$item_id), items)
-  steps <- as.data.frame(attr(x, "steps"))
+# 圖形的模型檢查的點（as.data.frame(dif, what = "steps") 也用）：兩組時一張表（第二組對第一組），
+# 多組時每組一張（這組對全部一起的校準）。欄：group、against、step、x、x_se、y、y_se、z、flag（|z| > 1.96）
+dif_steps_points <- function(x, shown) {
+  full <- as.data.frame(x$full)
+  steps <- as.data.frame(x$group_steps)
   steps <- steps[steps$item_id %in% shown, ]
-  groups <- attr(x, "lrtest")$groups$group
+  groups <- x$lrtest$groups$group
   step_id <- function(d) sprintf("%s:%s", d$item_id, d$item_score)   # 沒有列時是空的（不是 ":"）
   if (length(groups) == 2) {
-    d <- as.data.frame(attr(x, "diff"))
+    d <- as.data.frame(x$steps)
     d <- d[d$item_id %in% shown, ]
     s1 <- steps[steps$group == groups[1], ]
     s2 <- steps[steps$group == groups[2], ]
     j1 <- match(step_id(d), step_id(s1))
     j2 <- match(step_id(d), step_id(s2))
-    pts <- data.frame(step = step_id(d), x = s1$beta[j1], x_se = s1$se[j1], y = s2$beta[j2],
-                      y_se = s2$se[j2], flag = abs(d$z) > 1.96, z = d$z)
-    p <- dif_panel(pts, paste("Beta in group", groups[1]), paste("Beta in group", groups[2]),
+    pts <- data.frame(group = rep(groups[2], nrow(d)), against = rep(groups[1], nrow(d)), step = step_id(d),
+                      x = s1$beta[j1], x_se = s1$se[j1], y = s2$beta[j2], y_se = s2$se[j2], z = d$z,
+                      flag = abs(d$z) > 1.96)
+    return(stats::setNames(list(pts), groups[2]))
+  }
+  pts <- map(groups, \(g) {
+    s <- steps[steps$group == g, ]
+    j <- match(step_id(s), step_id(full))
+    data.frame(group = rep(g, nrow(s)), against = rep("joint", nrow(s)), step = step_id(s), x = full$beta[j],
+               x_se = full$se[j], y = s$beta, y_se = s$se) |>
+      mutate(z = (y - x) / y_se, flag = abs(z) > 1.96)
+  })
+  stats::setNames(pts, groups)
+}
+
+# 圖形的模型檢查：兩組是組對組（|Wald z| > 1.96 橘），多組是每組對全部一起的校準，一組一格
+dif_steps_plot <- function(x, items) {
+  shown <- pick_items(unique(as.data.frame(x$full)$item_id), items)
+  groups <- x$lrtest$groups$group
+  pts <- dif_steps_points(x, shown)
+  if (length(groups) == 2) {
+    p <- dif_panel(pts[[1]], paste("Beta in group", groups[1]), paste("Beta in group", groups[2]),
                    c("|Wald z| <= 1.96", "|Wald z| > 1.96"))
     return(kits_style(p, sprintf(paste0("Graphical model check: beta in group %s against group ",
                                         "%s<br>bars = +/- 1.96 SE; gray line = identity"),
                                  groups[2], groups[1])))
   }
-  pts <- map(groups, \(g) {
-    s <- steps[steps$group == g, ]
-    j <- match(step_id(s), step_id(full))
-    data.frame(step = step_id(s), x = full$beta[j], x_se = full$se[j], y = s$beta, y_se = s$se) |>
-      mutate(z = (y - x) / y_se, flag = abs(z) > 1.96)
-  })
   # 圖例：每一種點只在第一個有它的格子裡列出來
   first_of <- function(k) which(map_lgl(pts, \(d) any(d$flag %in% (k == 2))))[1]
   legend_at <- c(first_of(1), first_of(2))

@@ -62,13 +62,10 @@ test_that("常模的三步（data -> fit -> table）和 kits_norms() 相同；ki
   norm_data <- kits_norm_data(D, age, ages = 6:30, pad = 0)
   fit <- suppressWarnings(kits_norm_fit(norm_data, degrees = c(3, 2, 1, 1)))
   steps <- suppressWarnings(kits_norm_table(fit))
-  no_info <- function(x) {
-    attr(x, "info") <- NULL
-    as.data.frame(x)
-  }
-  expect_identical(no_info(steps), no_info(norm))
-  expect_identical(attr(steps, "kits_args"), attr(norm, "kits_args"))
-  expect_identical(attr(steps, "diagnostics"), attr(norm, "diagnostics"))
+  rows <- function(x) data.frame(unclass(x), check.names = FALSE)   # 只比表的值
+  expect_identical(rows(steps), rows(norm$table))
+  expect_identical(attr(steps, "kits_args")$degrees, norm$degrees)
+  expect_identical(attr(steps, "diagnostics"), norm$diagnostics)
   expect_identical(kits_provenance(steps)$data, kits_provenance(norm)$data)
   expect_equal(kits_provenance(norm)$call,
                "kits_norms(D, age, ages = 6:30, degrees = c(3, 2, 1, 1), pad = 0)")
@@ -84,8 +81,8 @@ test_that("常模的三步（data -> fit -> table）和 kits_norms() 相同；ki
 test_that("B5 kits_norms(s, ages) 和 kits_norm_z(s, norm)：S3 派送；s 給了 age_m 時清楚地停下來（不再移到 ages）", {
   n1 <- suppressMessages(suppressWarnings(kits_norms(s_old, 30:40, degrees = c(1, 1, 1, 1))))
   n2 <- suppressMessages(suppressWarnings(kits_norms(s_old$theta, s_old$age_m, 30:40, degrees = c(1, 1, 1, 1))))
-  expect_identical(n1$P50, n2$P50)
-  expect_equal(attr(n1, "scale"), "old")
+  expect_identical(n1$table$P50, n2$table$P50)
+  expect_equal(n1$scale, "old")
   expect_error(kits_norms(s_old, age_m = 30:40), "age_m", class = "kits_error_input")
   expect_error(kits_norms(s_old, ages = 30:40, age_m = s_old$age_m), "age_m", class = "kits_error_input")
   # ages：kits_norm_ages()
