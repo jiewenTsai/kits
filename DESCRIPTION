@@ -120,6 +120,7 @@ Collate:
     'utils.R'
     'validate.R'
     'study.R'
+    'study_link.R'
     'study_round.R'
     'vctrs.R'
     'vertical.R'

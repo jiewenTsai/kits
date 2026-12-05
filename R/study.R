@@ -27,7 +27,7 @@ STUDY_TABLES <- list(
   # 連結：一條連結一列（link 是名字）。kind 是 internal（世代 -> 參照世代）或 anchors（-> D）
   link_info = c(link = "character", kind = "character", to_domain = "character", to_cohort = "character",
                 step = "character", cut = "double", spread = "character", unit = "character",
-                n_boot = "integer", seed = "integer", round = "character"),
+                n_boot = "integer", seed = "integer", key = "character", round = "character"),
   # 連結用在哪些量尺（D 連結延伸到新的參照世代量尺時加列，不改點、不重估）
   link_from = c(link = "character", domain = "character", cohort = "character", round = "character"),
   # 連結的點（凍結）：一個共同步驟或錨題一列
@@ -46,11 +46,14 @@ STUDY_TABLES <- list(
           id = "character", detail = "character")
 )
 
+STUDY_OPTIONAL <- list(link_info = "key")
+
 # 紀錄的固定代碼（程式比對這些，不比對 detail 的文字）
 STUDY_LOG_IDS <- c(
   "calibration_free", "calibration_fixed", "drift", "new_version", "capped", "flag", "stop", "error",
   "d_extended", "borrowed_bank", "bank_choice", "no_cml_kept", "category_kept", "category_left_out",
-  "drift_not_judged", "excluded", "estimate_warning", "settings"
+  "drift_not_judged", "excluded", "estimate_warning", "settings",
+  "link_internal", "link_d", "link_skipped"
 )
 
 STUDY_WAVE_UNITS <- c("months", "years", "waves")
@@ -161,6 +164,8 @@ study_table <- function(x, name) {
     return(x)
   }
   abort_if(!is.data.frame(x), sprintf("`tables$%s` must be a data.frame.", name))
+  # 可以少給的欄（補 NA）：link_info$key（錨題的版本，舊的表沒有）
+  for (nm in intersect(STUDY_OPTIONAL[[name]], setdiff(names(cols), names(x)))) x[[nm]] <- NA
   miss <- setdiff(names(cols), names(x))
   abort_if(length(miss) > 0, sprintf("`tables$%s` lacks column(s): %s.", name, paste(miss, collapse = ", ")),
            class = "kits_error_spec")
@@ -376,6 +381,8 @@ update.kits_study <- function(object, data = NULL, anchors = NULL, steps = NULL,
     anchors = study_link(object, anchors, ...),
     steps = study_steps(object, steps, ...)
   )
+  # 每張表照規格的欄位和型別（新加的列可能少了可省略的欄，或型別跑掉）
+  for (nm in names(STUDY_TABLES)) out[[nm]] <- study_table(out[[nm]], nm)
   validate_study(out)
 }
 
@@ -385,8 +392,8 @@ study_set_settings <- function(x, settings) {
   x
 }
 
-# 第 3、4 階段：還沒做（第 2 階段 study_round() 在 study_round.R）
-study_link <- function(x, anchors, ...) kits_abort("update(x, anchors = ) is not ready yet (kits 1.0 in development).")
+# 第 4 階段：還沒做（第 2 階段 study_round() 在 study_round.R，第 3 階段 study_link_impl() 在 study_link.R）
+study_link <- function(x, anchors, ...) study_link_impl(x, anchors, ...)
 study_steps <- function(x, steps, ...) kits_abort("update(x, steps = ) is not ready yet (kits 1.0 in development).")
 
 # ---- 取表 --------------------------------------------------------------------------------------------------------
