@@ -266,14 +266,14 @@ test_that("接到 D：沒有錨題的領域用同一條線；有錨題的數字�
 
 # ---- 初學者教學找到的印出問題 ------------------------------------------------------------------------
 
-test_that("診斷表 select() 之後只印選的欄；整張表照 status、check、value、message", {
+test_that("診斷表 select() 之後只印選的欄；整張表照 status、check、group、value、message", {
   s <- kits_subj(resp, item)
   diag <- summary(s)$diagnostics
   picked <- dplyr::select(diag, status, check, value)
   out <- capture.output(print(picked))
   expect_false(any(grepl("message", out)))
   expect_match(out[1], "^status +check +value$")
-  expect_match(capture.output(print(diag))[1], "^status +check +value +message$")
+  expect_match(capture.output(print(diag))[1], "^status +check +group +value +message$")   # 有波次時印 group
 })
 
 test_that("kits_subj 選過或排過欄時，照使用者的欄和順序印，不加說明的行", {

@@ -14,7 +14,8 @@ pr <- function(x, ...) {
 test_that("診斷表的欄位；kits_item 的檢查都在", {
   dg <- item$diagnostics
   expect_s3_class(dg, "kits_diagnostics")
-  expect_equal(names(dg), c("check", "value", "status", "message", "id"))
+  expect_equal(names(dg), c("check", "group", "value", "status", "message", "id"))
+  expect_true(all(is.na(dg$group)))
   expect_true(all(dg$status %in% c("ok", "note", "warn")))
   expect_equal(dg$check, c("optimizer convergence", "max |gradient|", "Hessian positive definite", "extreme estimates",
                            "smallest category count",
@@ -49,6 +50,9 @@ test_that("kits_subj 的檢查：0 分、滿分、不適配的比例", {
              "diagnostics")
   expect_equal(df$status[df$check == "reliability, wave 12"], "warn")
   expect_match(df$message[df$check == "reliability, wave 12"], "cannot separate children")
+  # 波次放進 group，一種檢查一個 id（1.0）
+  expect_identical(df$group[df$check == "reliability, wave 12"], "12")
+  expect_identical(df$id[df$check == "reliability, wave 12"], "reliability_wave")
 })
 
 test_that("連結的檢查：留下的點、剔除的比例、相關、連結誤差、各領域的截距", {
@@ -132,7 +136,7 @@ test_that("kits_check：一個或多個結果；只留 note 和 warn，warn 在�
   noisy <- link_of_points(1:8, c(1, 5, 2, 7, 3, 4, 8, 6), letters[1:8])
   out <- kits_check(item, s, noisy)
   expect_s3_class(out, "kits_table")
-  expect_equal(names(out), c("object", "check", "value", "status", "message", "id"))
+  expect_equal(names(out), c("object", "check", "group", "value", "status", "message", "id"))
   expect_true(all(out$status != "ok"))
   expect_equal(out$status[1], "warn")
   expect_equal(out$object[1], "noisy")

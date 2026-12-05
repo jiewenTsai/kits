@@ -295,7 +295,7 @@ shrinkage_row <- function(idx, spread, label, what) {
   } else {
     sprintf("%s of the oldest wave / the largest earlier %s", label, label)
   }
-  diag_row(paste("scale shrinkage,", what), ratio, status, message)
+  diag_row(paste("scale shrinkage,", what), ratio, status, message, group = what)
 }
 
 # 兩個世代的平均差，以連結誤差為單位；超過 2 註記
@@ -308,21 +308,23 @@ link_z_row <- function(wave, zl) {
     ""
   }
   diag_row(sprintf("cohorts at wave %s vs linking error", wave), zl, status,
-           sprintf("mean difference / linking error = %.2f%s", zl, detail))
+           sprintf("mean difference / linking error = %.2f%s", zl, detail), group = wave)
 }
 
 # 平均比前一波低的波次
 growth_rows <- function(tab, cohort) {
   down <- which(is.finite(tab$growth) & tab$growth < 0)
   map(down, \(i) diag_row(paste("mean below the previous wave,", vertical_label(cohort[i], tab$wave_m[i])), tab$growth[i],
-                          "note", "the mean is lower than at the previous wave"))
+                          "note", "the mean is lower than at the previous wave",
+                          group = vertical_label(cohort[i], tab$wave_m[i])))
 }
 
 # sd_true 是 0 的波次：測量誤差至少和觀察到的變異一樣大
 zero_true_sd_rows <- function(tab, cohort, has_se) {
   zero <- which(has_se & is.finite(tab$sd_true) & tab$sd_true == 0)
   map(zero, \(i) diag_row(paste("sd_true is 0,", vertical_label(cohort[i], tab$wave_m[i])), 0, "note",
-                          "the measurement error is at least the observed variance: the wave cannot separate children"))
+                          "the measurement error is at least the observed variance: the wave cannot separate children",
+                          group = vertical_label(cohort[i], tab$wave_m[i])))
 }
 
 # 兩個世代都有的波次：平均差的 z、和連結誤差比、SD 的比
@@ -341,13 +343,13 @@ cohort_pair_rows <- function(pair) {
   if (!is.finite(z)) {
     return(list(diag_row(sprintf("cohorts at wave %s", wave), z, "note",
       sprintf("%s minus %s: mean %.2f; z cannot be computed (a cohort has fewer than 2 persons here)",
-              pair$cohort_2, pair$cohort_1, pair$mean_diff))))
+              pair$cohort_2, pair$cohort_1, pair$mean_diff), group = wave)))
   }
   z_status <- if (abs(z) > 2) "note" else "ok"
   z_detail <- if (abs(z) > 2) " (beyond 2 SE: check the cohort link)" else ""
   z_message <- sprintf("%s minus %s: mean %.2f, SD %.2f; z = %.2f%s", pair$cohort_2, pair$cohort_1,
                        pair$mean_diff, pair$sd_diff, z, z_detail)
-  rows <- list(diag_row(sprintf("cohorts at wave %s", wave), z, z_status, z_message))
+  rows <- list(diag_row(sprintf("cohorts at wave %s", wave), z, z_status, z_message, group = wave))
   zl <- pair$z_link
   if (!is.null(zl) && is.finite(zl)) {
     rows <- c(rows, list(link_z_row(wave, zl)))
@@ -356,7 +358,8 @@ cohort_pair_rows <- function(pair) {
   if (is.finite(r) && (r < 0.8 || r > 1.2)) {
     rows <- c(rows, list(diag_row(sprintf("cohorts at wave %s, SD ratio", wave), r, "note",
       sprintf(paste("SD of %s / SD of %s = %.2f, outside 0.8 to 1.2: the slope of the cohort link may be off",
-                    "(Kolen & Brennan p. 301 use this range for group differences)"), pair$cohort_2, pair$cohort_1, r))))
+                    "(Kolen & Brennan p. 301 use this range for group differences)"), pair$cohort_2, pair$cohort_1, r),
+      group = wave)))
   }
   rows
 }

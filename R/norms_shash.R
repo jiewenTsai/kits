@@ -253,7 +253,8 @@ grouped_norms <- function(norms, keys, call, input, fingerprint) {
   })
   diagnostics <- map(seq_along(norms), \(i) {
     label <- group_label(keys[i, , drop = FALSE])
-    mutate(as.data.frame(attr(norms[[i]], "diagnostics")), check = paste0(label, ": ", check))
+    mutate(as.data.frame(attr(norms[[i]], "diagnostics")), check = paste0(label, ": ", check),
+           group = dplyr::coalesce(group, label))
   })
   out <- kits_table(list_rbind(rows), "kits_norms")
   first <- norms[[1]]

@@ -161,12 +161,12 @@ precision_diagnostics <- function(ranges, criterion) {
     if (is.na(r$from)) {
       return(diag_row(paste("usable range,", r$form), NA, "note",
                       sprintf("RMSE never below %.3g on the grid (smallest %.3g): the form is too short for this criterion",
-                              criterion, r$min_rmse)))
+                              criterion, r$min_rmse), group = r$form))
     }
     status <- if (r$at_edge) "note" else "ok"
     detail <- if (r$at_edge) "; the range reaches the end of the grid, so widen `theta`" else ""
     diag_row(paste("usable range,", r$form), r$to - r$from, status,
-             sprintf("RMSE < %.3g from %.2f to %.2f%s", criterion, r$from, r$to, detail))
+             sprintf("RMSE < %.3g from %.2f to %.2f%s", criterion, r$from, r$to, detail), group = r$form)
   })
   diag_table(rows)
 }

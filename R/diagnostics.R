@@ -1,10 +1,11 @@
 # 診斷表：每個主要結果記下檢查的結果（list 放在 x$diagnostics，data.frame 放在 attr(x, "diagnostics")）。
-# 欄位：check、value、status（"ok"、"note"、"warn"）、message、id。
+# 欄位：check、group、value、status（"ok"、"note"、"warn"）、message、id。
 # id（0.35.0）：檢查的固定代碼。check 是給人看的文字，可能改；程式要比對時用 id。0.35 放在最後一欄，舊程式照欄名讀不受影響。
+# group（1.0）：帶波次、世代（或題本、常模的組）的檢查，把它放在這一欄（字串）；不適用時 NA。一種檢查一個 id（spec §10 第 10 點）。
 
-diag_row <- function(check, value, status, message) {
-  data.frame(check = check, value = as.numeric(value), status = status, message = message, id = diag_id(check),
-             stringsAsFactors = FALSE)
+diag_row <- function(check, value, status, message, group = NA_character_) {
+  data.frame(check = check, group = as.character(group), value = as.numeric(value), status = status, message = message,
+             id = diag_id(check), stringsAsFactors = FALSE)
 }
 
 # check 的文字對到 id：照順序，第一個符合的。有些 check 後面接波次、題本、世代（"reliability, wave 12"），
@@ -86,9 +87,14 @@ diag_id <- function(check) {
   hit
 }
 
-# 0.35 以前存下來的物件沒有 id：取診斷時補上
+# 0.35 以前存下來的物件沒有 id，1.0 以前的沒有 group：取診斷時補上（group 放在 check 後面）
 with_diag_id <- function(d) {
   if (is.data.frame(d) && "check" %in% names(d) && !"id" %in% names(d)) d$id <- diag_id(d$check)
+  if (is.data.frame(d) && "check" %in% names(d) && !"group" %in% names(d)) {
+    d$group <- rep(NA_character_, nrow(d))
+    at <- match("check", names(d))
+    d <- d[c(names(d)[seq_len(at)], "group", setdiff(names(d)[-seq_len(at)], "group"))]
+  }
   d
 }
 
@@ -144,7 +150,8 @@ print.kits_diagnostics <- function(x, ...) {
   if (ncol(d) == 0 || nrow(d) == 0) {
     return(invisible(x))
   }
-  std <- c("object", "status", "check", "value", "message")   # 整張表：照這個順序
+  if ("group" %in% names(d) && all(is.na(d$group))) d$group <- NULL   # 沒有組時不印這一欄
+  std <- c("object", "status", "check", "group", "value", "message")   # 整張表：照這個順序
   if (all(std[-1] %in% names(d))) d <- d[c(intersect(std, names(d)), setdiff(names(d), std))]
   cols <- map(d, \(v) if (is.numeric(v)) diag_number(v) else ifelse(is.na(v), "", as.character(v)))
   last <- if (names(cols)[length(cols)] == "message") length(cols) else 0
@@ -207,9 +214,11 @@ diag_number <- function(v) ifelse(is.na(v), "", formatC(signif(v, 3), format = "
 #' @param ... Results of kits, named or not (the names label the rows).
 #' @param all `FALSE` (the default) keeps only notes and warnings; `TRUE` keeps every check.
 #' @return A table (a data.frame), warnings first: `object`, and the diagnostics columns `check`,
-#'   `value`, `status` (`"ok"`, `"note"` or `"warn"`), `message` and `id`. `id` (since 0.35.0) is a
-#'   fixed code for the check (for example `"slope_vs_1"`, `"reliability_wave"`): match `id` in code,
-#'   since the text of `check` and `message` may change. `id` is not printed.
+#'   `group`, `value`, `status` (`"ok"`, `"note"` or `"warn"`), `message` and `id`. `id` (since 0.35.0)
+#'   is a fixed code for the check (for example `"slope_vs_1"`, `"reliability_wave"`): match `id` in
+#'   code, since the text of `check` and `message` may change; one kind of check has one id. `group`
+#'   (since 1.0) is the wave, cohort, form or norm group a check is about (for example `"12"` for
+#'   the reliability at wave 12), `NA` when it is about the whole result. `id` is not printed.
 #' @examples
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 #' X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)

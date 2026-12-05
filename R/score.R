@@ -183,7 +183,7 @@ other_items_row <- function(other, standard, w) {
   diag_row(paste("other items, wave", wave_label(w)), sum(other$n), "warn",
            sprintf(paste0("wave %s: %d person-wave(s) answered items outside the standard form ",
                           "(%s); check their wave and item pattern"),
-                   wave_label(w), sum(other$n), paste(extra, collapse = ", ")))
+                   wave_label(w), sum(other$n), paste(extra, collapse = ", ")), group = wave_label(w))
 }
 
 # 波次，由小到大；一組（NA）時只有 NA

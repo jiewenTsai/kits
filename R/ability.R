@@ -236,7 +236,8 @@ reliability_row <- function(w, rel) {
                     "see the shares of perfect and zero scores (flag) and kits_precision()"),
     rel < 0.5 ~ ": below 0.5; check the shares of perfect and zero scores (flag)",
     .default = "")
-  diag_row(paste("reliability, wave", format(w)), rel, status, paste0("1 - mean(se^2) / var(theta)", detail))
+  diag_row(paste("reliability, wave", format(w)), rel, status, paste0("1 - mean(se^2) / var(theta)", detail),
+           group = format(w))
 }
 
 #' @rdname kits_subj

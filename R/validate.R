@@ -10,7 +10,7 @@ SPEC_COLUMNS <- list(
   link_points = c("id", "item", "from", "to", "resid", "resid_final", "z", "flagged", "dropped"),
   drift_items = c("item_id", "max_abs_resid", "drift", "suggest_fix", "reason", "reason_id"),
   drift_fix = c("item_id", "item_score", "beta"),
-  diagnostics = c("check", "value", "status", "message", "id"),
+  diagnostics = c("check", "group", "value", "status", "message", "id"),
   norms = c("age_m", "mu", "sigma", "epsilon", "delta", "n", "neg_loglik"),
   dif = c("item_id", "dif")
 )

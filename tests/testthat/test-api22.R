@@ -150,4 +150,6 @@ test_that("kits_vertical()：一個世代在共同波次只有 1 人時不停下
   row <- ck[ck$check == "cohorts at wave 36", ]
   expect_equal(row$status, "note")
   expect_match(row$message, "z cannot be computed", fixed = TRUE)
+  expect_identical(row$group, "36")
+  expect_identical(row$id, "cohorts_at_wave")
 })
