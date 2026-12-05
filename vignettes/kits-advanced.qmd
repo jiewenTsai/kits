@@ -13,8 +13,6 @@ vignette: >
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
-# 0.35.0：這份教學一步一步用到 kits 1.0 會拿掉或搬到 jw.tutor 的函數（數字不變），不印提醒
-options(kits.quiet_deprecated = TRUE)
 options(width = 110)
 ```
 
@@ -23,10 +21,10 @@ options(width = 110)
 
 | 步驟 | 函數 | 做什麼 |
 |---|---|---|
-| 7 題目分析與報告的圖 | `kits_dif()`、`kits_dif_combine()`、`kits_item_table()` 和它的 `plot()` | 性別 DIF 和 LR 檢定、通過月齡、題目的位置、成長曲線和階梯 |
-| 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )`、`plot(kits_vertical(), type = "median")` | 偏移檢查、固定參數校準、各波次的中位數 |
-| 9 演算法和程式 | `algo_` 函數；`jw.tutor::tutor()` 和教學腳本（jw.tutor 套件） | 每一步的公式、函數和文獻；拆開的演算法；教學腳本 |
-| 10 量尺的性質 | `kits_convert()` 的 `se_link`、`kits_vertical()`、`kits_precision()`、`kits_expected_score()`、`kits_link_check()`、`summary(link, theta = )`、`coef(item, rp = )`、`kits_item_table(rp = )` | 連結誤差、垂直量尺、精準度、原始分對照、連結的檢查、反應機率、品質管制（Kolen & Brennan, 2014） |
+| 7 題目分析與報告的圖 | `kits_dif()`、`kits_dif_combine()`、`as.data.frame(item, what = "table")` 和它的 `plot()` | 性別 DIF 和 LR 檢定、通過月齡、題目的位置、成長曲線和階梯 |
+| 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )`、`summary(scores, by = )` 和它的 `plot()` | 偏移檢查、固定參數校準、各波次的中位數 |
+| 9 演算法和程式 | `predict(item, theta)`；`jw.tutor::tutor()` 和教學腳本（jw.tutor 套件） | 每一步的公式、函數和文獻；拆開的演算法；教學腳本 |
+| 10 量尺的性質 | `kits_convert()` 的 `se_link`、`summary(scores, by = )`、`kits_precision()`、`predict(item, theta)`、`kits_link_check()`、`summary(link, theta = )`、`coef(item, rp = )`、`as.data.frame(item, what = "table", rp = )` | 連結誤差、垂直量尺、精準度、原始分對照、連結的檢查、反應機率、品質管制（Kolen & Brennan, 2014） |
 
 看不懂的詞，查套件 README 的「名詞表」，或 `?"kits-package"` 的 Glossary（英文）。
 
@@ -122,10 +120,10 @@ norm <- use |>
 
 ### 7.1 通過月齡要用的資料
 
-每題 50% 通過的月齡，由第 7.3 節的 `kits_item_table(data = )` 算。
+每題 50% 通過的月齡，由第 7.3 節的題目表（`as.data.frame(item, what = "table", data = )`）算。
 兩個世代一起算，月齡範圍才夠寬。
 先把兩個世代的作答疊成一張寬的表（沒答的題是 NA），再照 `persons` 的列接上月齡和波次。
-`kits_item_table()` 收這種表（`visit_id`、`age_m`、`wave_m`，其他欄是題），也收 `kits_resp()`（入門篇第 0 節）。
+題目表的 `data` 收這種表（`visit_id`、`age_m`、`wave_m`，其他欄是題），也收 `kits_resp()`（入門篇第 0 節）。
 
 ```{r}
 answers <- list(X03, X36) |>
@@ -190,7 +188,8 @@ plot(dif03)
 `Overall test` 檢定是不是有任何一題有 DIF。
 
 同一次呼叫也做 Andersen（1973）的 LR 檢定：兩組各自校準，看步驟參數是不是一樣。
-印出來的 `LR test` 一行就是它；數字在 `attr(dif03, "lrtest")`，每個步驟的差和 Wald z 在 `attr(dif03, "diff")`。
+印出來的 `LR test` 一行就是它；數字在 `dif03$lrtest`，每個步驟的差和 Wald z 在 `dif03$steps`。
+`kits_dif()` 的結果是一個 list：每題的 DIF 在 `dif03$items`（`as.data.frame(dif03)` 也是它）。
 人數多時 p 值幾乎都很小，要看差的大小。
 `plot(type = "steps")` 畫每個步驟在兩組的 beta，|z| 超過 1.96 的是橘色：
 
@@ -221,27 +220,27 @@ lan05 是 M36 最容易的題，lan08 是 M03 最難的題：幾乎每個孩子�
 看 DIF 時，也要看這題在這個世代裡的位置和人數。
 `DIF` 這一欄接到下面的題目表，圖用它上色。
 
-### 7.3 題目表：`kits_item_table()`
+### 7.3 題目表：`as.data.frame(item, what = "table")`
 
 一題一列：milestone step 的 D、50% 通過的月齡（從 `data`）、常模中位數到達的月齡、DIF、題幹。
-門檻表先用 `kits_convert()` 換到 D：
+校準先用 `kits_convert()` 換到 D：
 
 * M03 的題：lan M03 → D。
 * M36 的題：lan M36 → lan M03 → D。
 
-兩個世代都有的題，留第一個（這裡是 M03 的）。
+一個校準一張表，再用 `rbind()` 疊起來；兩個世代都有的題，留第一個（這裡是 M03 的）。
 表裡帶著常模，所以畫圖時不用再給。
 
 ```{r}
-thr03 <- coef(item03) |>
+item03_d <- item03 |>
   kits_convert(d_link)
-thr36 <- coef(item36) |>
+item36_d <- item36 |>
   kits_convert(co) |>
   kits_convert(d_link)
 stems <- tibble(item_id = names(betas), stem = paste("Example item", names(betas)))
-norm <- norm |>
-  mutate(domain = "lan")
-item_tab <- kits_item_table(list(thr03, thr36), norm, data = X_all, dif = dif, stems = stems)
+tab03 <- as.data.frame(item03_d, what = "table", norms = norm, data = X_all, dif = dif, stems = stems)
+tab36 <- as.data.frame(item36_d, what = "table", norms = norm, data = X_all, dif = dif, stems = stems)
+item_tab <- rbind(tab03, filter(tab36, !item_id %in% tab03$item_id))
 item_tab |>
   select(item_id, D, age50, age_reach, x, DIF) |>
   head()
@@ -259,7 +258,7 @@ item_tab |>
 題目表用 `step` 給每題的通過步驟，沒列的題用 1：
 
 ```{r, eval = FALSE}
-item_tab <- kits_item_table(thr, norm, data = resp, step = c(cogD01 = 3, cogD02 = 3))
+item_tab <- as.data.frame(item, what = "table", norms = norm, data = resp, step = c(cogD01 = 3, cogD02 = 3))
 ```
 
 這時 `D` 是那一步的門檻，通過月齡算「至少 `step` 分」，表裡多一欄 `step`。
@@ -287,11 +286,11 @@ plot(item_tab, type = "ladder", ages = c(6, 12, 24, 36, 48))
 
 `by` 給組的欄，每一組配一個常模。
 每一組的常模，和只用這一組的孩子跑 `kits_norms()` 完全相同。
-結果是一張表，組的欄在最前面。
+表在 `norm_sex$table`，組的欄在最前面。
 
 ```{r}
 norm_sex <- kits_norms(use, degrees = c(3, 2, 1, 1), by = "sex")
-norm_sex |>
+norm_sex$table |>
   select(sex, age_m, P10, P50, P90) |>
   head()
 ```
@@ -307,7 +306,7 @@ plot(norm_sex)
 
 ```{r}
 use |>
-  kits_norm_z(norm_sex) |>
+  mutate(z = predict(norm_sex, use)) |>
   summarise(mean_z = mean(z, na.rm = TRUE), .by = sex)
 ```
 
@@ -315,10 +314,8 @@ use |>
 
 其他報告的圖用法相同：
 
-* 各波次的中位數：`plot(kits_vertical(s), type = "median")`（第 8.4 節）。
-* `kits_save_plot(p, "fig.html", "fig.png")`：存成互動的 html 和靜態的 png。
-  html 需要 pandoc（RStudio 和 Quarto 都附了；在 RStudio 外面用時設 `RSTUDIO_PANDOC`）。
-  png 需要 webshot2 和一個 Chromium 系的瀏覽器。
+* 各波次的中位數：`plot(summary(s, by = c("cohort", "wave_m"))$vertical, type = "median")`（第 8.4 節）。
+* 存成互動的 html：`htmlwidgets::saveWidget(p, "fig.html")`（kitsUI 也能存 png）。
 
 
 ## 8 新的波次
@@ -431,7 +428,7 @@ s_new |>
   summarise(median = median(theta), .by = wave_m)
 ```
 
-原本的常模只到 `r max(norm$age_m)` 個月，新的波次超出這個範圍。
+原本的常模只到 `r max(norm$table$age_m)` 個月，新的波次超出這個範圍。
 所以常模要用所有波次重配，步驟和入門篇第 5 節一樣。
 兩個表都在 D 上，才疊得起來。
 
@@ -442,9 +439,8 @@ use_all <- lan_all |>
   filter(screen_all$normed)
 norm_all <- use_all |>
   kits_norms(degrees = c(3, 2, 1, 1))
-range(norm_all$age_m)
-s_new <- s_new |>
-  kits_norm_z(norm_all)
+range(norm_all$table$age_m)
+s_new$z <- predict(norm_all, s_new)
 s_new |>
   filter(!is.na(z)) |>
   summarise(mean = mean(z), sd = sd(z), .by = wave_m)
@@ -458,11 +454,11 @@ kits_check(drift, item_new, s_new, norm_all)
 
 ### 8.4 各波次的中位數：`plot(v, type = "median")`
 
-`kits_vertical()` 給每個世代 × 波次一列。
+`summary(scores, by = c("cohort", "wave_m"))` 的 `vertical` 給每個世代 × 波次一列。
 裡面有中位數、P25、P75、人數，和實際月齡的中位數（`age_med`）。
 
 ```{r}
-v_all <- kits_vertical(lan_all)
+v_all <- summary(lan_all, by = c("cohort", "wave_m"))$vertical
 v_all |>
   select(cohort, wave_m, n, age_med, median, P25, P75)
 ```
@@ -474,7 +470,7 @@ v_all |>
 plot(v_all, type = "median")
 ```
 
-好幾個領域時，每個領域各做一次 `kits_vertical()`，再疊起來：
+好幾個領域時，每個領域各做一次，再疊起來：
 `list(lan = v_lan, motor = v_motor) |> list_rbind(names_to = "domain")`。
 一個領域畫一格。
 
@@ -535,39 +531,26 @@ bank <- rbind(bank, new_steps)
 jw.tutor::tutor(co)
 ```
 
-### 9.2 拆開的演算法：`algo_` 函數
+### 9.2 校準裡的數字：`predict(item, theta)`
 
-`Components` 裡的 `algo_` 函數是演算法本身：給數字、回數字，不記量尺、不檢查輸入。
-接起來就是 kits 的結果，例如 `kits_stats(X) |> algo_cml() |> algo_thresholds()` 是 `kits_item(X)` 的門檻（入門篇第 1 節）。
-人的分數是 `algo_jme()`。
-kits 叫它 WLE；對 PCM，WLE 和 Jeffreys 眾數估計相同，kits 算的是後者（Warm, 1989; Firth, 1993; Magis, 2015）。
-它給每個原始分一個 θ 和 SE；答完 8 題的孩子，和 `kits_subj()` 相同：
-
-```{r}
-cml03 <- kits_stats(X03) |>
-  algo_cml()
-jme03 <- algo_jme(cml03$betas)
-full03 <- kits_subj(X03, item03) |>
-  filter(raw_max == 16)
-all.equal(full03$theta, jme03$theta[full03$raw + 1])
-```
+拆開的演算法（給數字、回數字，不記量尺、不檢查輸入）在 jw.tutor 套件。
+人的分數 kits 叫它 WLE；對 PCM，WLE 和 Jeffreys 眾數估計相同，kits 算的是後者（Warm, 1989; Firth, 1993; Magis, 2015）。
 
 校準的結果也包著幾個物件：
-`item03$stats`（充分統計量）、
-`kits_information(item03)`（測驗訊息）和 `kits_expected_score(item03)`（期望原始分），兩個都是 θ 的函數。
+`item03$stats`（充分統計量）；
+`predict(item03, theta)`（期望原始分）和 `predict(item03, theta, type = "info")`（測驗訊息）。
 
 ```{r}
 item03$stats
-information <- kits_information(item03)
-information(c(-2, 0, 2))
+predict(item03, c(-2, 0, 2), type = "info")
 ```
 
-這兩個函數一題一題拆開，就是 `kits_pcm_prob(item03, theta)`：每題的類別機率 P(X = x | θ)、期望分數和變異數（題目訊息）。
+這兩個數字一題一題拆開，就是 `predict(item03, theta, type = "prob")`：每題的類別機率 P(X = x | θ)。
 `kits_esf()` 正好反過來：給定原始分 r 的條件機率 P(X = x | r)，裡面沒有 θ。
 
 ```{r}
-pp <- kits_pcm_prob(item03, seq(-4, 4, by = 1))
-pp
+predict(item03, seq(-4, 4, by = 1), type = "prob") |>
+  head()
 ```
 
 ### 9.3 教學腳本
@@ -639,18 +622,18 @@ summary(co_b)$diagnostics |>
 用錨題接到 D 是校準（calibration）或量尺對齊（scale aligning），不是等化（pp. 493-500）。
 換算後的 D 能怎麼解釋，要看 KIT 和 GSED 的構念、母群和施測條件有多相似。
 
-### 10.4 波次是垂直量尺：`kits_vertical()`
+### 10.4 波次是垂直量尺：`summary(scores, by = )`
 
 分數都在 D 上之後，每個世代 × 波次算一列（pp. 461-469）。
 `sd_true` 是扣掉測量誤差的 SD。
 0 分或滿分的孩子很多時，`sd_true` 會低估，要當成下限來讀。
 `effect_size` 是書上的 Eq. 9.47；`p_sup` 是這一波的孩子高過前一波孩子的機率，只看順序。
 KIT 的 36 和 48 個月兩個世代都有；這種波次另外比較（`attr(v, "cohorts")`），分數有 `se_link` 時也算進連結誤差。
+分數先用 `rbind()` 疊起來（入門篇第 4 節），再給 `summary(, by = c("cohort", "wave_m"))`；表在 `$vertical`。
 這份模擬資料的兩個世代沒有共同的波次，所以沒有這張表。
 
 ```{r}
-v <- rbind(s03_b, s36_b) |>
-  kits_vertical()
+v <- summary(rbind(s03_b, s36_b), by = c("cohort", "wave_m"))$vertical
 v
 ```
 
@@ -671,7 +654,7 @@ plot(v, type = "median")
 ### 10.5 量尺上的精準度：`kits_precision()`
 
 每個題本在量尺的每個位置量得多準（pp. 405、413、463-465）。
-原始分的分佈用 Lord-Wingersky 遞迴（p. 232），原始分換成和 `kits_subj_table()` 相同的 WLE。
+原始分的分佈用 Lord-Wingersky 遞迴（p. 232），原始分換成和原始分換算表（`as.data.frame(item, what = "raw_table")`）相同的 WLE。
 `rmse` 結合偏誤和 SD；可用範圍是 RMSE 小於 `criterion` 的區間。
 這裡兩個世代的題本都換到 D，`criterion` 用 D 的單位（5 D）。
 
@@ -683,30 +666,29 @@ list(pr03, pr36) |>
   list_rbind()
 ```
 
-給 `kits_subj_table()` 的結果時，每個波次的題本各一條曲線。
+給分數的原始分換算表（`as.data.frame(scores, what = "raw_table")`）時，每個波次的題本各一條曲線。
 
 ```{r, out.width = "100%", fig.height = 4}
 plot(pr03)
 ```
 
-### 10.6 兩組題的原始分對照：`kits_subj_table()` 和 `kits_expected_score()`
+### 10.6 兩組題的原始分對照：`as.data.frame(item, what = "raw_table")` 和 `predict(item, theta)`
 
 同一個校準裡的兩組題，一組的原始分在另一組大約是幾分？
 例如少答 lan08 的孩子（7 題），在完整的 8 題上的期望原始分。
-先從 `kits_subj_table()` 拿這個作答組合每個原始分的 θ（WLE），再代進完整題本的期望分數：
+先從原始分換算表拿這個作答組合每個原始分的 θ（WLE），再代進完整題本的期望分數：
 
 ```{r}
 # 少答 lan08 的作答組合（7 題）
-tab7 <- kits_subj_table(item03) |>
+tab7 <- as.data.frame(item03, what = "raw_table") |>
   filter(pattern_id == "bk2")
-# 完整 8 題的期望原始分（θ 的函數）
-expected <- kits_expected_score(item03)
+# 完整 8 題的期望原始分
 tab7 |>
-  mutate(full = expected(theta))
+  mutate(full = predict(item03, theta))
 ```
 
 PCM 的原始分是充分統計量，所以原始分 → θ 的表就是計分；兩組題不需要另外做原始分對原始分的等化（Kolen & Brennan, 2014, §6.4）。
-固定的一組題 S 的分量表分數是 `kits_expected_score(item, items = S)(theta)`，SE 是 I~S~(θ) × SE(θ)，I~S~ 來自 `kits_information(item, items = S)`。
+固定的一組題 S 的分量表分數是 `predict(item, theta, items = S)`，SE 是 I~S~(θ) × SE(θ)，I~S~ 來自 `predict(item, theta, type = "info", items = S)`。
 
 ### 10.7 世代連結的獨立檢查：`kits_link_check()`
 
@@ -790,7 +772,7 @@ rules |>
   )
 ```
 
-連結記下用的規則（`settings$spread`、`settings$unit`），`kits_screen_rule(link)`（和 `jw.tutor::tutor(link)` 的 `This result` 一行）寫出這個規則。
+連結記下用的規則（`settings$cut`、`settings$spread`、`settings$unit`），`jw.tutor::tutor(link)` 的 `This result` 一行寫出這個規則。
 
 篩點把換算值移動多少？
 `summary(link, theta = )` 比較篩點前（所有點）和篩點後的線。
@@ -826,7 +808,7 @@ summary(co_b)$diagnostics |>
 低於 20% 時有註記。
 書上這個經驗法則是給 40 題以上的測驗。
 
-### 10.9 反應機率（RP）：`coef(item, rp = )`、`kits_item_table(rp = )`
+### 10.9 反應機率（RP）：`coef(item, rp = )`、`as.data.frame(item, what = "table", rp = )`
 
 門檻 `thr` 是 RP50：能力在這裡時，得到 k 分以上的機率是 .5。
 題目地圖（item mapping）常用更高的 RP，例如 .8（pp. 414-419）。
@@ -846,20 +828,19 @@ RP 越高，題目放在越高的位置。
 RP80 的門檻換到 D，用同一條線：`kits_convert(coef(item03, rp = 0.8), d_link)`。
 
 月齡也一樣。
-`kits_item_table(rp = 0.8)` 用 RP80 的 D 放題目，月齡也換成 80% 的孩子通過的月齡（`age80`）：
+題目表的 `rp = 0.8` 用 RP80 的門檻放題目，月齡也換成 80% 的孩子通過的月齡（`age80`）：
 
 ```{r}
-thr80 <- coef(item03, rp = 0.8) |>
-  kits_convert(d_link)
-item_tab80 <- kits_item_table(thr80, norm, data = X_all, rp = 0.8)
+item_tab80 <- as.data.frame(item03, what = "table", data = X_all, rp = 0.8)
 item_tab80 |>
-  select(item_id, D, age80, x) |>
+  select(item_id, D, age80) |>
   head()
 ```
 
-`thr` 的 RP 要和 `rp` 一樣，不一樣時函數會停下來。
+這張表的 `D` 欄還在 lan M03 上（沒有換算，也沒有常模）。
+換算過的校準不能直接改 RP（`coef()` 會停下來，因為 RP80 的門檻要在校準的量尺上算）；RP80 的門檻換到 D 用 `kits_convert(coef(item03, rp = 0.8), d_link)`。
 每個波次都已經超過 80% 的孩子通過時，`age80` 是 NA。
-兩種圖（`plot(item_tab80)`、`type = "ladder"`）會標出 RP。
+有常模時，兩種圖（`plot()`、`type = "ladder"`）會標出 RP。
 
 ### 10.10 新波次的品質管制
 
@@ -870,8 +851,8 @@ item_tab80 |>
 3. 雙重連結：用第二條路接到目標量尺（另一個世代的同齡波次，或直接用錨題），比較換算值：`kits_link_check()`、`kits_convert()` 的 `se_link`（pp. 295-296）。
 4. 作答組合的人數：Rasch 模型每個作答組合約 400 人次（p. 304）；`kits_item()` 的診斷 `smallest main item pattern`。
 5. 共同題的比例：至少 20%，內容是整份測驗的縮影（pp. 239、288）；連結的診斷 `common items / items`、`domain balance of kept points`。
-6. 和另一個世代同年齡的結果一致（p. 333）：`kits_vertical()` 的世代比較（`z`、`z_link`、`sd_ratio`）。
-7. md5 來源：確認用的是對的資料和對的換算（p. 333）：`kits_provenance()`。
+6. 和另一個世代同年齡的結果一致（p. 333）：`summary(scores, by = c("cohort", "wave_m"))$vertical` 的世代比較（`z`、`z_link`、`sd_ratio`）。
+7. md5 來源：確認用的是對的資料和對的換算（p. 333）：每個結果的 `info`。
 
 `?kits_check` 也有這張表。
 新的檢查都在 `kits_check()` 裡：

@@ -20,9 +20,9 @@ kits_precision(
 }
 \arguments{
 \item{item}{The item parameters: a \code{\link[=kits_item]{kits_item()}} result (its step parameters \code{beta}, on its calibration scale),
-or a \code{\link[=kits]{kits()}}, or a data.frame with \code{item_id}, \code{item_score}, \code{beta}.}
+or a \code{\link[=kits_omni]{kits_omni()}}, or a data.frame with \code{item_id}, \code{item_score}, \code{beta}.}
 
-\item{forms}{The forms: a \code{\link[=kits_subj_table]{kits_subj_table()}} result (the standard form of each wave, from \code{attr(, "forms")}),
+\item{forms}{The forms: an \code{as.data.frame(scores, what = "raw_table")} result (the standard form of each wave, from \code{attr(, "forms")}),
 a named list of item patterns (character vectors of item ids), or one item pattern.}
 
 \item{theta}{The grid, on the calibration scale of \code{item} (logits).}
@@ -45,7 +45,7 @@ A table (a data.frame) with one row per form and theta: \code{form}, \code{theta
 \code{bias}, \code{sd}, \code{rmse}; on the scale in \code{attr(, "scale")}.
 \code{attr(, "ranges")}: one row per form, \code{form}, \code{n_items}, \code{max_raw}, \code{from}, \code{to} (the usable range; NA when no
 point of the grid reaches the criterion), \code{min_rmse} and \code{at} (where it is smallest).
-\code{attr(, "criterion")}, diagnostics and \code{\link[=kits_provenance]{kits_provenance()}} too. \code{plot()} draws the RMSE curves.
+\code{attr(, "criterion")}, diagnostics and \link{kits_info} too. \code{plot()} draws the RMSE curves.
 }
 \description{
 For each form (a set of items), how well does the WLE recover theta at each point of the scale?

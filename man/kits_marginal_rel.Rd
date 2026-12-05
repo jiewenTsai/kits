@@ -9,7 +9,7 @@ kits_marginal_rel(data, item, ...)
 \arguments{
 \item{data}{Responses of one group (for example one wave), as in \code{\link[=kits_subj]{kits_subj()}}.}
 
-\item{item}{The item parameters: a \code{\link[=kits_item]{kits_item()}} result (or its \code{fit}), a \code{\link[=kits]{kits()}}, or a
+\item{item}{The item parameters: a \code{\link[=kits_item]{kits_item()}} result (or its \code{fit}), a \code{\link[=kits_omni]{kits_omni()}}, or a
 data.frame with \code{item_id}, \code{item_score}, \code{beta}.}
 
 \item{...}{Not used: an argument the function does not have stops with an error (class
@@ -98,5 +98,5 @@ Savalei, V. (2019). A comparison of several approaches for controlling measureme
 small samples. \emph{Psychological Methods, 24}(3), 352-370. \doi{10.1037/met0000181}
 }
 \seealso{
-\code{\link[=kits_information]{kits_information()}} (I(theta)), \code{\link[=kits_subj]{kits_subj()}} (the WLE and its SE).
+\code{predict(item, theta, type = "info")} (I(theta)), \code{\link[=kits_subj]{kits_subj()}} (the WLE and its SE).
 }

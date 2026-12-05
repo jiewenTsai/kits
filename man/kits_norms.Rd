@@ -5,6 +5,8 @@
 \alias{kits_norms.default}
 \alias{kits_norms.kits_subj}
 \alias{print.kits_norms}
+\alias{summary.kits_norms}
+\alias{as.data.frame.kits_norms}
 \title{Fit a continuous norm (shash by maximum likelihood)}
 \usage{
 kits_norms(x, ...)
@@ -37,6 +39,10 @@ kits_norms(x, ...)
 )
 
 \method{print}{kits_norms}(x, digits = 2, n = NULL, ...)
+
+\method{summary}{kits_norms}(object, digits = 2, ...)
+
+\method{as.data.frame}{kits_norms}(x, row.names = NULL, optional = FALSE, what = "table", ...)
 }
 \arguments{
 \item{x}{A \code{kits_norms}.}
@@ -72,29 +78,37 @@ group columns (one row per score). No group may be NA.}
 
 \item{n}{Rows to print: by default all rows of a table of up to 30 rows, else the first 10
 (see \code{\link[=print.kits_table]{print.kits_table()}}).}
+
+\item{object}{A \code{kits_norms}.}
+
+\item{row.names, optional}{Not used (as in \code{\link[base:as.data.frame]{base::as.data.frame()}}).}
+
+\item{what}{\code{"table"}: the norm table (the only table of a norm; \code{plot(x)} draws its percentiles).}
 }
 \value{
-A \code{kits_norms} (a data.frame; \code{plot()} draws the percentile curves) with one row per age:
+A \code{kits_norms}, a list (since 1.0; before, a table with attributes) with the fields
 \itemize{
-\item \code{age_m}, and \code{mu}, \code{sigma}, \code{epsilon}, \code{delta}: location, scale, skewness, tail weight.
-\item \code{n}, \code{neg_loglik} (the -log-likelihood of the kept solution).
-\item the percentiles \code{P3}, \code{P5}, ...
-\item \code{attr(, "kits_args")}: the settings (\code{ages_in}, \code{degrees}, \code{pad}, \code{delta_starts}, \code{age_x},
-\code{pct}, \code{delta_max}).
-\item \code{attr(, "scale")}, \code{attr(, "diagnostics")} (\code{\link[=kits_check]{kits_check()}}), \code{attr(, "info")}
-(\code{\link[=kits_provenance]{kits_provenance()}}).
-\item With \code{by}: the group columns first; \code{attr(, "by")} names them, \code{attr(, "groups")} keeps
-each norm.
+\item \code{table}: one row per age (and group): \code{age_m} (with \code{by}, the group columns first), and
+\code{mu}, \code{sigma}, \code{epsilon}, \code{delta} (location, scale, skewness, tail weight), \code{n},
+\code{neg_loglik} (the -log-likelihood of the kept solution) and the percentiles \code{P3}, \code{P5}, ...
+\code{as.data.frame(x)} gives this table; \code{plot()} draws its percentile curves.
+\item \code{coef}: the shash coefficients of each norm (one element per group, named like
+\code{"sex = boy"}, or \code{"all"} without \code{by}): \code{mu_est}, \code{sigma_est}, \code{epsilon_est}, \code{delta_est}.
+\item \code{degrees}: the four degrees. \code{by}: the group columns, or NULL.
+\item \code{fitted}: \code{from}, \code{to}, the ages of the norm (and \code{set_by} when \code{\link[=kits_norm_ages]{kits_norm_ages()}} set them).
+\item \code{scale}, \code{diagnostics} (\code{\link[=kits_check]{kits_check()}}) and \code{info} (the provenance, with the settings; see
+\code{summary(x)}).
 }
 
-Pass it to \code{\link[=kits_norm_z]{kits_norm_z()}} for same-age z-scores.
+\code{predict(x, newdata)} gives same-age z-scores (or percentiles); \code{logLik(x)}, \code{nobs(x)} and
+\code{update(x, ...)} work as for a model.
 }
 \description{
 Fits a sinh-arcsinh (shash) distribution of the scores whose four parameters are polynomials in
 transformed age (by default the square root), and returns the norm table: the parameters and the
 percentiles at each age of \code{ages}. Scores can be 0 or negative.
 Norms are given only within the age range of the data, rounded out to whole months.
-Screen the waves first with \code{\link[=kits_norm_screen]{kits_norm_screen()}}; the three steps are \link{kits_norm_steps}.
+Screen the waves first with \code{\link[=kits_norm_screen]{kits_norm_screen()}}.
 }
 \details{
 Details: \code{jw.tutor::tutor("norms")} and tutorial_algorithms/04_norms.html; the
@@ -106,7 +120,7 @@ set.seed(1)
 age <- runif(600, 3, 36)
 D <- 20 + 15 * log(age) + rnorm(600, 0, 3)
 norm <- kits_norms(D, age, ages = seq(3, 36, by = 3), degrees = c(3, 2, 1, 1))
-norm |>
+as.data.frame(norm) |>
   select(age_m, P10, P50, P90)
 
 # The same norm in three steps
@@ -114,7 +128,7 @@ norm_data <- kits_norm_data(D, age, ages = seq(3, 36, by = 3))
 fit <- kits_norm_fit(norm_data, degrees = c(3, 2, 1, 1))
 kits_norm_table(fit) |>
   pull(P50) |>
-  all.equal(pull(norm, P50))
+  all.equal(norm$table$P50)
 
 # The children binned: no single child in the plot
 scores <- tibble(theta = D, age_m = age)
@@ -130,7 +144,7 @@ by_sex <- kits_norms(
   degrees = c(3, 2, 1, 1),
   by = tibble(sex = sex)
 )
-by_sex |>
+as.data.frame(by_sex) |>
   select(sex, age_m, P50)
-kits_norm_z(c(50, 60), age_m = c(12, 24), by_sex, by = tibble(sex = c("boy", "girl")))
+predict(by_sex, tibble(D = c(50, 60), age_m = c(12, 24), sex = c("boy", "girl")))
 }

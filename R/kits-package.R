@@ -2,8 +2,7 @@
 #'
 #' kits puts children of different ages, who answered different items, on one scale, and builds
 #' same-age norms; KIT is Kids in Taiwan: National Longitudinal Study of Child Development and Care.
-#' The workflow functions start with `kits_` (kit scale); under them, the `algo_` functions hold
-#' the algorithms alone (numbers in, numbers out; the last item of the workflow below). The data go
+#' The workflow functions start with `kits_` (kit scale). The data go
 #' in directly, as a response matrix, a wide or a long data.frame (see [kits_item()]); scores
 #' start at 0.
 #' The tutorials: `vignette("kits-flow", package = "kits")` (steps 0 to 6),
@@ -16,31 +15,27 @@
 #'   responses with the columns of the child, [kits_resp()]; [kits_sim()] simulates responses.
 #' * Step 1, calibrate each cohort x domain: [kits_item()], the PCM (Masters, 1982) by CML in RTMB
 #'   (Kristensen et al., 2016; Kristensen, 2026). Always give `scale`, e.g.
-#'   `kits_item(X03, scale = "lan M03")`. Without links, [kits()] calibrates and scores in one step.
+#'   `kits_item(X03, scale = "lan M03")`. Without links, [kits_omni()] calibrates and scores in one step.
 #' * Step 2, cohort link (M36 -> M03) through the common items: `kits_linking(item36, item03)`.
-#' * Step 3, link to D (Weber et al., 2019) through the anchor items of [kits_anchors()]:
-#'   `kits_linking(item03, anchors)`. A link in four steps: [kits_link_steps].
+#' * Step 3, link to D (Weber et al., 2019) through the anchor items of [gsed_anchors]
+#'   (one key): `kits_linking(item03, anchors)`.
 #' * Step 4, score and convert: [kits_subj()] (the WLE, Warm, 1989), then
-#'   `s36 |> kits_convert(co) |> kits_convert(d_link)`; raw-score tables: [kits_subj_table()].
+#'   `s36 |> kits_convert(co) |> kits_convert(d_link)`; raw-score tables: `as.data.frame(s36, what = "raw_table")`.
 #' * Step 5, norms: [kits_norm_screen()], [kits_norm_ages()], [kits_norms()] (shash, Jones &
-#'   Pewsey, 2009, with the model of Lenhard & Lenhard, 2021; in three steps: [kits_norm_steps])
-#'   and the same-age z [kits_norm_z()].
+#'   Pewsey, 2009, with the model of Lenhard & Lenhard, 2021)
+#'   and the same-age z `predict(norm, newdata)`.
 #' * Step 6, checks: `summary()` and [kits_check()]; [kits_itemfit()], [kits_item_restscore()],
-#'   the LR test of [kits_dif()], [kits_esf()], [kits_provenance()]; R's generics [kits_methods]; one-row summaries
-#'   [as.data.frame.kits].
+#'   the LR test of [kits_dif()], [kits_esf()], the provenance [kits_info]; R's generics [kits_methods]; tables and
+#'   plot data [as.data.frame.kits]; one-row summaries `summary(x)$overview`.
 #' * Step 7, items and report plots: DIF [kits_dif()] (Bechger & Maris,
-#'   2015) and [kits_dif_combine()], [kits_item_table()]; `plot()` of most results (plotly),
-#'   [kits_save_plot()].
+#'   2015) and [kits_dif_combine()], `as.data.frame(item, what = "table")`; `plot()` of most results (plotly;
+#'   save one with `htmlwidgets::saveWidget()`).
 #' * Step 8, a new wave: [kits_drift()], then `kits_item(X_new, fixed_params = drift$fix)`.
-#' * Step 9, the algorithms: `jw.tutor::tutor()`; the calibration in three steps
-#'   [kits_item_steps]; [kits_information()], [kits_expected_score()], [kits_pcm_prob()].
+#' * Step 9, the algorithms: `jw.tutor::tutor()`; `predict(item, theta, type = "info")`,
+#'   `predict(item, theta)`, `predict(item, theta, type = "prob")`.
 #' * Step 10, properties of the scale (Kolen & Brennan, 2014): `se_link` of [kits_convert()],
-#'   [kits_vertical()], [kits_precision()], [kits_link_check()]; raw-score correspondence
-#'   with [kits_subj_table()] and [kits_expected_score()].
-#' * The algorithms alone (numbers in, numbers out, no scale labels), which the `kits_` functions
-#'   call: [algo_pcm()], [algo_esf()], [algo_cml()], [algo_thresholds()], [algo_jme()],
-#'   [algo_screen()], [algo_mean_sigma()], [algo_link_error()], [algo_line()], [algo_shash()],
-#'   [algo_shash_z()], [algo_lw()]; for example `kits_stats(X) |> algo_cml() |> algo_thresholds()`.
+#'   `summary(scores, by = c("cohort", "wave_m"))`, [kits_precision()], [kits_link_check()]; raw-score correspondence
+#'   with `as.data.frame(item, what = "raw_table")` and `predict(item, theta)`.
 #'
 #' ```
 #' library(dplyr)
@@ -88,7 +83,7 @@
 #'   a kits table stacked with a plain data.frame).
 #' * `kits_warning_norms`: a norm to check (coefficients at their limits, a large delta).
 #' * `kits_warning_data`: data left out of a comparison (items with different scores in the two groups of [kits_dif()]).
-#' * `kits_warning_anchors`: anchors to use with care ([kits_anchors()] with `key = "gsed2510"`, another D metric).
+#' * `kits_warning_anchors`: anchors to use with care ([kits_linking()] with the [gsed_anchors] of key `"gsed2510"`, another D metric).
 #' * `kits_message_data`: data dropped or worth knowing (empty rows or items, items not drawn, items in one DIF group only).
 #' * `kits_message_scale`: scores that are not on the D scale given to the norm functions, a scale labelled
 #'   "scale 1" by default, links that share kept items, and a [kits_convert()] that adds no `se_link` because a link

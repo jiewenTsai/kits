@@ -12,7 +12,7 @@ test_that("plot(kits_item)：每個分數一條類別機率曲線，一題一格
   expect_length(built_of(p)$data, 16)   # 3 + 3 + 2 + 2 + 4 + 2 個分數
   one <- built_of(plot(item, items = "a5"))$data
   expect_length(one, 4)
-  probs <- kits::algo_pcm(one[[2]]$x, coef(item)$beta[coef(item)$item_id == "a5"])$P
+  probs <- kits:::algo_pcm(one[[2]]$x, coef(item)$beta[coef(item)$item_id == "a5"])$P
   expect_equal(as.vector(one[[2]]$y), probs[, 2])
   expected <- built_of(plot(item, type = "expected"))$data
   expect_length(expected, 6)
@@ -33,7 +33,7 @@ test_that("plot(kits_item, type = \"observed\")：每組的通過率、上下短
   expect_identical(tr[[1]]$name, "Model")
   b5 <- coef(item)$beta[coef(item)$item_id == "a5"]
   model5 <- tr[[6]]
-  P <- kits::algo_pcm(model5$x, b5)$P
+  P <- kits:::algo_pcm(model5$x, b5)$P
   expect_equal(as.vector(model5$y), 100 * rowSums(P[, -1]))   # step = 1：P(X >= 1)
   # 一段的通過率照手算：g1 的 a1，theta 分 0.5 一段，至少 10 人
   th <- kits_subj(X, item)$theta
@@ -45,7 +45,7 @@ test_that("plot(kits_item, type = \"observed\")：每組的通過率、上下短
   # step 照題：a5 用 score >= 2，模型線跟著換
   p2 <- plot(item, type = "observed", data = X, items = "a5", step = c(a5 = 2))
   m2 <- built_of(p2)$data[[1]]
-  expect_equal(as.vector(m2$y), 100 * rowSums(kits::algo_pcm(m2$x, b5)$P[, 3:4]))
+  expect_equal(as.vector(m2$y), 100 * rowSums(kits:::algo_pcm(m2$x, b5)$P[, 3:4]))
   expect_length(built_of(p2)$data, 3)   # 沒有 group：一條線
   expect_error(plot(item, type = "observed"), "responses", class = "kits_error_input")
   expect_error(plot(item, type = "observed", data = X, step = 0), "step", class = "kits_error_input")
@@ -69,8 +69,8 @@ test_that("plot(kits_dif)：每題的 dif 和 95% 信賴區間；超過 cut 的�
   boys <- kits_sim(theta, betas, prefix = "b", seed = 1)
   girls <- kits_sim(theta, modifyList(betas, list(a3 = 1.5)), prefix = "g", seed = 2)
   dif <- kits_dif(rbind(boys, girls), rep(c("boy", "girl"), each = 400))
-  se <- attr(dif, "se")
-  expect_identical(names(se), dif$item_id)
+  se <- stats::setNames(dif$items$se, dif$items$item_id)
+  expect_identical(names(se), dif$items$item_id)
   expect_true(all(se > 0 & se < 1))
   p <- plot(dif)
   data <- built_of(p)$data

@@ -33,7 +33,7 @@
 #'   (`n_br`));
 #'   `fixed` (the fixed parameters of the items in the counts, or `NULL`) and `left_out` (the fixed
 #'   parameters of the fixed items left out, or `NULL`);
-#'   `n_persons` (the number of person-waves) and `info` (see [kits_provenance()]).
+#'   `n_persons` (the number of person-waves) and `info` (see [kits_info]).
 #' * `kits_cml()`: a `kits_fit`, with `coef` (`item_id`, `item_score`, `beta`, `beta_se`), `est`
 #'   (`beta`, `vcov`, `nll`), `inputs` (`design`, `n_persons`, `left_out`)
 #'   and `optim` (the convergence record).
@@ -62,12 +62,12 @@
 #' # The same numbers are in the calibration
 #' identical(stats$steps, kits_item(X)$stats$steps)
 #' @name kits_item_steps
+#' @noRd
 NULL
 
 #' @rdname kits_item_steps
-#' @export
+#' @noRd
 kits_stats <- function(data, fixed_params = NULL, ...) {
-  deprecated_export("kits_stats")
   no_extra_args(..., fun = "kits_stats")
   call <- call_text(sys.call())
   data_expr <- substitute(data)
@@ -80,6 +80,7 @@ kits_stats <- function(data, fixed_params = NULL, ...) {
 
 #' @rdname kits_item_steps
 #' @export
+#' @noRd
 print.kits_stats <- function(x, n = 6, ...) {
   need_rows(n)
   cat(sprintf(paste0("<kits_stats> sufficient statistics of the CML: %d person-waves, %d items, ",
@@ -100,23 +101,16 @@ print.kits_stats <- function(x, n = 6, ...) {
 }
 
 #' @rdname kits_item_steps
-#' @section Lifecycle:
-#' Since 0.35.0 these are scheduled to be removed in kits 1.0. They still work and give the same numbers; called from outside kits, each warns once per R session (class `kits_warning_deprecated`).
-#' * `kits_cml()`: use `kits_item()` (its `coef()`, `vcov()` and $fit).
-#' * `kits_stats()`: use `kits_item()` (its $stats).
-#' * `kits_thresholds()`: use `coef(item)`.
-#' @export
+#' @noRd
 kits_cml <- function(stats) {
-  deprecated_export("kits_cml")
   abort_if(!inherits(stats, "kits_stats"),
            "`stats` must be a kits_stats() result, e.g. kits_cml(kits_stats(X)) or kits_cml(item$stats).")
   cml_estimate(stats)
 }
 
 #' @rdname kits_item_steps
-#' @export
+#' @noRd
 kits_thresholds <- function(fit) {
-  deprecated_export("kits_thresholds")
   abort_if(!inherits(fit, "kits_fit"),
            "`fit` must be a kits_cml() result (or item$fit); for a kits_item, use coef(item).")
   kits_table(item_thresholds(fit))
@@ -133,10 +127,10 @@ kits_thresholds <- function(fit) {
 #' Details: `jw.tutor::tutor("information")` and tutorial_algorithms/06_scale.html;
 #' the models tutorial (tutorial_models/kits_models.html), section 1.
 #'
-#' @param item The item parameters: a [kits_item()] result, its `fit` ([kits_cml()]), a [kits()], or
+#' @param item The item parameters: a [kits_item()] result, its `fit`, a [kits_omni()], or
 #'   a data.frame with `item_id`, `item_score`, `beta`.
 #' @param items Optional item ids: the items of the test (default: all items).
-#' @param pattern_id Optional: one item pattern of `item$design` (a [kits_item()] or a [kits_cml()]
+#' @param pattern_id Optional: one item pattern of `item$design` (a [kits_item()] or its `fit`
 #'   result); its items.
 #' @param ... Not used: an argument the function does not have stops with an error (class
 #'   `kits_error_input`).
@@ -154,21 +148,15 @@ kits_thresholds <- function(fit) {
 #'
 #' expected <- kits_expected_score(item, items = c("a1", "a2"))
 #' expected(c(-2, 0, 2))
-#' @export
+#' @noRd
 kits_information <- function(item, items = NULL, pattern_id = NULL, ...) {
-  deprecated_export("kits_information")
   no_extra_args(..., fun = "kits_information")
   pcm_function(item, items, pattern_id, "information")
 }
 
 #' @rdname kits_information
-#' @section Lifecycle:
-#' Since 0.35.0 these are scheduled to be removed in kits 1.0. They still work and give the same numbers; called from outside kits, each warns once per R session (class `kits_warning_deprecated`).
-#' * `kits_expected_score()`: use `predict(item, theta)`.
-#' * `kits_information()`: use `predict(item, theta, type = "info")`.
-#' @export
+#' @noRd
 kits_expected_score <- function(item, items = NULL, pattern_id = NULL, ...) {
-  deprecated_export("kits_expected_score")
   no_extra_args(..., fun = "kits_expected_score")
   pcm_function(item, items, pattern_id, "expected_score")
 }
@@ -176,7 +164,7 @@ kits_expected_score <- function(item, items = NULL, pattern_id = NULL, ...) {
 # 一組題的訊息或期望原始分，寫成 theta 的函數（tcc() 的 slope、tau）
 # item：kits_item、kits()（用它的校準）、kits_fit 或步驟參數的表
 pcm_function <- function(item, items, pattern_id, what) {
-  if (inherits(item, "kits")) item <- item$item
+  if (inherits(item, "kits_omni")) item <- item$item
   parms <- param_frame(item)
   its <- function_items(item, parms, items, pattern_id)
   parms <- filter(parms, item_id %in% its)
@@ -217,10 +205,10 @@ function_items <- function(item, parms, items, pattern_id) {
 
 # 一個題本的題（kits_item 或 kits_fit 的 design）
 booklet_items <- function(item, pattern_id) {
-  if (inherits(item, "kits")) item <- item$item
+  if (inherits(item, "kits_omni")) item <- item$item
   design <- if (inherits(item, "kits_item")) item$design else if (inherits(item, "kits_fit")) item$inputs$design
   abort_if(is.null(design),
-           paste0("`pattern_id` needs a kits_item() or kits_cml() result, which knows its ", "item patterns."))
+           paste0("`pattern_id` needs a kits_item() result (or its fit), which knows its ", "item patterns."))
   abort_if(length(pattern_id) != 1 || !pattern_id %in% design$pattern_id,
            "`pattern_id` must be one of the item patterns: ",
            paste(utils::head(unique(design$pattern_id), 10), collapse = ", "), ".")
@@ -231,12 +219,14 @@ booklet_items <- function(item, pattern_id) {
 #' @param x A `kits_information` or `kits_expected_score` function.
 #' @param ... Not used.
 #' @export
+#' @noRd
 print.kits_information <- function(x, ...) {
   print_theta_function(x, "test information I(theta) = sum_i Var(X_i | theta)")
 }
 
 #' @rdname kits_information
 #' @export
+#' @noRd
 print.kits_expected_score <- function(x, ...) {
   print_theta_function(x, "expected raw score sum_i E(X_i | theta)")
 }

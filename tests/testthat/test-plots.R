@@ -34,11 +34,6 @@ test_that("kits_plot_ladder：沒有名稱的欄代碼照印", {
   expect_equal(as.character(plotly::plotly_build(p)$x$layout$xaxis$ticktext), "motor")
 })
 
-test_that("kits_save_plot 的檔名要以 .html 結尾；p 要是 plotly", {
-  expect_error(kits_save_plot(plotly::plot_ly(), "fig.htm"), ".html")
-  expect_error(kits_save_plot(1, "fig.html"), "plotly")
-})
-
 test_that("四種報告的圖都能建出 plotly 物件", {
   norm <- data.frame(score = "lan", age_m = 3:24)
   norm$P50 <- 20 + 15 * log(norm$age_m)
@@ -75,7 +70,7 @@ test_that("圖 C：實際月齡和波次名稱差超過 1 個月時，標題下�
 test_that("plot() 的方法：Wright map、連結、常模都是 plotly", {
   betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
   X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
-  k <- kits(X)
+  k <- kits_omni(X)
   p <- plot(k)
   expect_s3_class(p, "plotly")
   built <- plotly::plotly_build(p)
@@ -93,7 +88,7 @@ test_that("plot() 的方法：Wright map、連結、常模都是 plotly", {
   expect_true(all(c("Kept", "Dropped") %in% names_of))
   norm <- data.frame(age_m = c(6, 12, 18), mu = c(40, 55, 62), sigma = 5, epsilon = 0, delta = 1,
                      P3 = c(31, 46, 53), P50 = c(40, 55, 62), P97 = c(49, 64, 71))
-  class(norm) <- c("kits_norms", "kits_table", "data.frame")
+  norm <- structure(list(table = kits_table(norm)), class = "kits_norms")
   expect_s3_class(plot(norm, pct = c(3, 50, 97)), "plotly")
   expect_s3_class(plot(norm, pct = c(3, 50, 97),
                        scores = data.frame(theta = c(40, 50), age_m = c(6, 12))), "plotly")
@@ -104,7 +99,7 @@ test_that("plot() 的方法：Wright map、連結、常模都是 plotly", {
 test_that("Wright map：人的長條是灰色（不透明），題目步驟是藍色", {
   betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
   X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
-  built <- plotly::plotly_build(kits:::plot.kits(kits(X)))   # 測試時 kitsPreview 也載入，直接叫這裡的方法
+  built <- plotly::plotly_build(kits:::plot.kits_omni(kits_omni(X)))   # 測試時 kitsPreview 也載入，直接叫這裡的方法
   bars <- Filter(function(d) identical(d$type, "bar"), built$x$data)
   steps <- Filter(function(d) identical(d$mode, "markers"), built$x$data)
   expect_equal(bars[[1]]$marker$color, PAL$gray)
@@ -148,8 +143,8 @@ test_that("DIF 的顏色：kits_dif -> kits_dif_combine -> 成長曲線和階梯
 })
 
 test_that("Wright map：兩格之間只有一點空隙，刻度還在", {
-  k <- kits(kits_sim(rnorm(300), list(a1 = c(-1, 0), a2 = 0.5, a3 = -0.5), seed = 1))
-  lay <- plotly::plotly_build(kits:::plot.kits(k))$x$layout
+  k <- kits_omni(kits_sim(rnorm(300), list(a1 = c(-1, 0), a2 = 0.5, a3 = -0.5), seed = 1))
+  lay <- plotly::plotly_build(kits:::plot.kits_omni(k))$x$layout
   gap <- lay$xaxis2$domain[1] - lay$xaxis$domain[2]
   expect_gt(gap, 0)
   expect_lt(gap, 0.02)

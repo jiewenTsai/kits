@@ -17,7 +17,7 @@ step_threshold <- function(betas, k = 1, rp = 0.5) {
 # 沒放進校準的固定題（fit$inputs$left_out）：步驟參數照抄，門檻從固定的 beta 算，SE 是 0；再照題號排。
 item_thresholds <- function(fit, rp = 0.5) {
   abort_if(!inherits(fit, "kits_fit"),
-           "`fit` must be the result of the CML calibration (kits_cml(), or kits_item()$fit).")
+           "`fit` must be the result of the CML calibration (kits_item()$fit).")
   thr <- algo_thresholds(list(coef = rename(fit$coef, se = "beta_se"), vcov = fit$est$vcov), rp)
   left_out <- fit$inputs$left_out
   if (is.null(left_out) || nrow(left_out) == 0) {

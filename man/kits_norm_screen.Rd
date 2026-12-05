@@ -29,7 +29,7 @@ A \code{kits_norm_screen}: a list that prints briefly. Its elements:
 \item \code{waves}: one row per (cohort x) wave: \code{cohort} (when given), \code{wave_m}, \code{n}, \code{floor_pct} (the
 percentage at the lowest score), \code{normed} (\code{FALSE} means left out of the norms).
 \item \code{normed}: one \code{TRUE}/\code{FALSE} per person-wave, in input order (NA in \code{x} is \code{FALSE}).
-\item \code{cut}, \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info} (see \code{\link[=kits_provenance]{kits_provenance()}}).
+\item \code{cut}, \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info} (see \link{kits_info}).
 }
 }
 \description{

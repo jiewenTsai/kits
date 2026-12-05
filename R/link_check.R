@@ -5,7 +5,7 @@
 # 篩點前的線（intercept0、slope0）和最後的線（intercept、slope）在 theta 的值和差；有重抽時也除以 theta 的連結誤差
 # （Kolen & Brennan, 2014, pp. 190, 202-203：比較有和沒有離群題的結果）
 screening_shift <- function(link, theta) {
-  abort_if(!inherits(link, "kits_link"), "`link` must be a link (kits_linking(), kits_link_line()).")
+  abort_if(!inherits(link, "kits_link"), "`link` must be a link (kits_linking()).")
   need_theta(theta, ", on the scale where the link starts")
   theta <- as.vector(theta)
   first <- list(intercept = link$intercept0, slope = link$slope0)
@@ -55,7 +55,7 @@ screening_shift <- function(link, theta) {
 #'   * `waves`: one row per shared wave (NULL when none): `n`, latent `mean`, `sd` and their SEs of
 #'     each cohort (`_from`, `_to`), and `converged`.
 #'   * `concurrent`: the concurrent [kits_item()]; `lines`: the lines of the separate calibrations on its scale.
-#'   * `from_scale`, `to_scale`, `settings` (`tol`), `diagnostics` (see [kits_check()]) and `info` (see [kits_provenance()]).
+#'   * `from_scale`, `to_scale`, `settings` (`tol`), `diagnostics` (see [kits_check()]) and `info` (see [kits_info]).
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}
@@ -157,7 +157,8 @@ method_z_row <- function(m, d) {
   status <- if (z > 2) "note" else "ok"
   units <- if (own) "SEs (the linking error and the sampling error of the groups combined)" else "linking errors"
   detail <- if (z > 2) " (beyond 2: the methods disagree more than these errors explain)" else ""
-  diag_row(m, z, status, sprintf("largest |difference| from the link: %.3g, %.2f %s%s", max(abs(d$diff)), z, units, detail))
+  diag_row(m, z, status, sprintf("largest |difference| from the link: %.3g, %.2f %s%s", max(abs(d$diff)), z, units, detail),
+           group = method_waves(m))
 }
 
 # 沒有重抽時：一個方法和連結差多少，和 tol 比
@@ -167,7 +168,12 @@ method_tol_row <- function(m, d, tol) {
   message <- sprintf(paste0("largest |difference| from the link: %.3g (tolerance %s; give the link n_boot > 0 to compare with ",
                             "its linking error)"),
                      big, format(tol))
-  diag_row(m, big, status, message)
+  diag_row(m, big, status, message, group = method_waves(m))
+}
+
+# 同齡組的方法名稱裡的波次（"same-age groups, waves 12 + 24" 的 "12 + 24"），放進診斷的 group；其他方法 NA
+method_waves <- function(m) {
+  if (grepl("^same-age groups, waves? ", m)) sub("^same-age groups, waves? ", "", m) else NA_character_
 }
 
 # 兩個世代的人的資料：persons（兩個世代的 visit_id 不重複時）或 persons_from 和 persons_to（重複時）
@@ -356,7 +362,7 @@ link_check_diagnostics <- function(x, draws, has_persons) {
   for (m in x$methods$method[-1]) {
     d <- filter(as.data.frame(at), method == m)
     if (all(is.na(d$diff))) {
-      rows[[length(rows) + 1]] <- diag_row(m, NA, "note", "could not be computed")
+      rows[[length(rows) + 1]] <- diag_row(m, NA, "note", "could not be computed", group = method_waves(m))
       next
     }
     rows[[length(rows) + 1]] <- if (draws) method_z_row(m, d) else method_tol_row(m, d, x$settings$tol)

@@ -1,14 +1,15 @@
 # 診斷表：每個主要結果記下檢查的結果（list 放在 x$diagnostics，data.frame 放在 attr(x, "diagnostics")）。
-# 欄位：check、value、status（"ok"、"note"、"warn"）、message、id。
+# 欄位：check、group、value、status（"ok"、"note"、"warn"）、message、id。
 # id（0.35.0）：檢查的固定代碼。check 是給人看的文字，可能改；程式要比對時用 id。0.35 放在最後一欄，舊程式照欄名讀不受影響。
+# group（1.0）：帶波次、世代（或題本、常模的組）的檢查，把它放在這一欄（字串）；不適用時 NA。一種檢查一個 id（spec §10 第 10 點）。
 
-diag_row <- function(check, value, status, message) {
-  data.frame(check = check, value = as.numeric(value), status = status, message = message, id = diag_id(check),
-             stringsAsFactors = FALSE)
+diag_row <- function(check, value, status, message, group = NA_character_) {
+  data.frame(check = check, group = as.character(group), value = as.numeric(value), status = status, message = message,
+             id = diag_id(check), stringsAsFactors = FALSE)
 }
 
 # check 的文字對到 id：照順序，第一個符合的。有些 check 後面接波次、題本、世代（"reliability, wave 12"），
-# 用開頭比對。kits() 的診斷在 check 前加了 "item: "、"subj: "，先拿掉。
+# 用開頭比對。kits_omni() 的診斷在 check 前加了 "item: "、"subj: "，先拿掉。
 DIAG_IDS <- c(
   "^Hessian positive definite$" = "hessian_pd",
   "^coefficients at their limits$" = "coef_at_limits",
@@ -86,9 +87,14 @@ diag_id <- function(check) {
   hit
 }
 
-# 0.35 以前存下來的物件沒有 id：取診斷時補上
+# 0.35 以前存下來的物件沒有 id，1.0 以前的沒有 group：取診斷時補上（group 放在 check 後面）
 with_diag_id <- function(d) {
   if (is.data.frame(d) && "check" %in% names(d) && !"id" %in% names(d)) d$id <- diag_id(d$check)
+  if (is.data.frame(d) && "check" %in% names(d) && !"group" %in% names(d)) {
+    d$group <- rep(NA_character_, nrow(d))
+    at <- match("check", names(d))
+    d <- d[c(names(d)[seq_len(at)], "group", setdiff(names(d)[-seq_len(at)], "group"))]
+  }
   d
 }
 
@@ -144,7 +150,8 @@ print.kits_diagnostics <- function(x, ...) {
   if (ncol(d) == 0 || nrow(d) == 0) {
     return(invisible(x))
   }
-  std <- c("object", "status", "check", "value", "message")   # 整張表：照這個順序
+  if ("group" %in% names(d) && all(is.na(d$group))) d$group <- NULL   # 沒有組時不印這一欄
+  std <- c("object", "status", "check", "group", "value", "message")   # 整張表：照這個順序
   if (all(std[-1] %in% names(d))) d <- d[c(intersect(std, names(d)), setdiff(names(d), std))]
   cols <- map(d, \(v) if (is.numeric(v)) diag_number(v) else ifelse(is.na(v), "", as.character(v)))
   last <- if (names(cols)[length(cols)] == "message") length(cols) else 0
@@ -174,19 +181,19 @@ diag_number <- function(v) ifelse(is.na(v), "", formatC(signif(v, 3), format = "
 #' * [kits_item()]: convergence, gradient, Hessian, extreme estimates, category counts, item
 #'   pattern sizes (note below 400 person-waves) and item fit (infit or outfit outside 0.6 to 1.4).
 #' * [kits_subj()]: shares of zero, perfect and misfit scores, and the reliability of each wave.
-#' * [kits_subj_table()]: person-waves who answered items outside the standard form of their wave.
+#' * `as.data.frame(scores, what = "raw_table")`: person-waves who answered items outside the standard form of their wave.
 #' * [kits_itemfit()]: whether the item parameters were calibrated on these data.
-#' * Links ([kits_linking()], [kits_link_steps]): points kept and dropped, the correlation of the
+#' * Links ([kits_linking()]): points kept and dropped, the correlation of the
 #'   kept points, the linking error, slope vs 1, the common-item share and the domain balance.
 #' * [kits_link_check()]: a check method that differs from the link by more than 2 errors
 #'   (or `tol`).
-#' * [kits_item_table()] with `data`: items separated by age.
+#' * `as.data.frame(item, what = "table")` with `data`: items separated by age.
 #' * [kits_norms()]: convergence, gradient, coefficients at their limits, the largest delta, and
 #'   the same-age z by age decile.
 #' * [kits_norm_screen()]: waves left out. [kits_drift()]: drifted items.
 #' * [kits_dif()]: the LR test, the largest step difference, the overall DIF test, the largest |dif|,
 #'   items not compared, steps not observed in a group.
-#' * [kits_vertical()]: scale shrinkage, falling means, and cohorts that differ at a shared wave.
+#' * `summary(scores, by = c("cohort", "wave_m"))`: scale shrinkage, falling means, and cohorts that differ at a shared wave.
 #' * [kits_precision()]: the usable range of each form.
 #'
 #' Details: `vignette("kits-flow", package = "kits")`, section 6.
@@ -198,8 +205,8 @@ diag_number <- function(v) ifelse(is.na(v), "", formatC(signif(v, 3), format = "
 #' 3. Double link: a second route to the target scale ([kits_link_check()]; pp. 295-296).
 #' 4. Item pattern n: about 400 person-waves per form (p. 304; the check of [kits_item()]).
 #' 5. Common-item share: at least 20% of the items, a content miniature ([kits_linking()]).
-#' 6. Consistency with the other cohort at the same age (p. 333; [kits_vertical()]).
-#' 7. md5 provenance: compare the fingerprints of [kits_provenance()] (p. 333).
+#' 6. Consistency with the other cohort at the same age (p. 333; `summary(scores, by = c("cohort", "wave_m"))`).
+#' 7. md5 provenance: compare the fingerprints of [kits_info] (p. 333).
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}
@@ -207,9 +214,11 @@ diag_number <- function(v) ifelse(is.na(v), "", formatC(signif(v, 3), format = "
 #' @param ... Results of kits, named or not (the names label the rows).
 #' @param all `FALSE` (the default) keeps only notes and warnings; `TRUE` keeps every check.
 #' @return A table (a data.frame), warnings first: `object`, and the diagnostics columns `check`,
-#'   `value`, `status` (`"ok"`, `"note"` or `"warn"`), `message` and `id`. `id` (since 0.35.0) is a
-#'   fixed code for the check (for example `"slope_vs_1"`, `"reliability_wave"`): match `id` in code,
-#'   since the text of `check` and `message` may change. `id` is not printed.
+#'   `group`, `value`, `status` (`"ok"`, `"note"` or `"warn"`), `message` and `id`. `id` (since 0.35.0)
+#'   is a fixed code for the check (for example `"slope_vs_1"`, `"reliability_wave"`): match `id` in
+#'   code, since the text of `check` and `message` may change; one kind of check has one id. `group`
+#'   (since 1.0) is the wave, cohort, form or norm group a check is about (for example `"12"` for
+#'   the reliability at wave 12), `NA` when it is about the whole result. `id` is not printed.
 #' @examples
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 #' X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
@@ -286,21 +295,48 @@ print.kits_check <- function(x, ...) {
 #' Details: tutorial_algorithms/05_checks.html.
 #'
 #' @param object A result of kits: [kits_item()], [kits_subj()], [kits_itemfit()],
-#'   [kits_subj_table()], [kits()], a link ([kits_linking()], [kits_link_line()]), [kits_drift()],
-#'   [kits_norm_screen()], [kits_norms()], [kits_dif()], [kits_vertical()], [kits_precision()] or
+#'   [kits_omni()], a link ([kits_linking()]), [kits_drift()],
+#'   [kits_norm_screen()], [kits_norms()], [kits_dif()], [kits_precision()] or
 #'   [kits_link_check()].
 #' @param digits Decimals to print.
 #' @param theta For a link: optional values on the scale the link starts from, for example the
 #'   median theta of each wave.
+#' @param by For scores ([kits_subj()], stacked with `rbind()` when there are several cohorts):
+#'   `c("cohort", "wave_m")` or `"wave_m"` gives the statistics of a vertical scale per group, in
+#'   `vertical` (see below). Default `NULL`: none.
+#' @param extremes With `by`: use the children with a zero or a perfect score (`flag`) in
+#'   `sd_true`? `TRUE` (the default) uses every child; `FALSE` leaves them out of both the SD and
+#'   the mean error variance.
 #' @param ... Not used.
-#' @return A `kits_summary` (printed): `object` and `diagnostics`, and
+#' @return A `kits_summary` (printed): `object` and `diagnostics`; for a calibration, a link, a
+#'   drift check and a one-shot run also `overview`, a one-row data.frame to stack with
+#'   `dplyr::bind_rows()` (its columns: [as.data.frame.kits]); and
 #'   * for a link with `theta`: `screening`, a table with `theta`, `before` (intercept0 + slope0
 #'     theta), `after` (intercept + slope theta), `shift`, and with draws `se_link` and
 #'     `z` = shift / se_link, on the scale where the link ends (`attr(, "scale")`);
 #'   * for converted scores: `conversion`, a list with `chain` (one row per link: `step`, `from`,
 #'     `to`, `intercept`, `slope`), the composed `intercept` and `slope`, `from_scale`, `to_scale`,
 #'     `theta_mean`, `value_mean` and `se_link` (NA when a link has no draws); one list per
-#'     calibration for stacked scores.
+#'     calibration for stacked scores;
+#'   * for scores with `by`: `vertical`, a `kits_vertical` table with one row per cohort x wave
+#'     (Kolen & Brennan, 2014, pp. 461-469), in the order of cohort and wave: `cohort` (when in
+#'     `by` and in the scores), `wave_m`, `n`, `age_med` (median age, when the scores have
+#'     `age_m`), `mean`, `sd`, `median`, `P25`, `P75`, `sd_true` (the SD without measurement error;
+#'     NA without `se`, or with fewer than 2 children without a zero or perfect score), `growth`,
+#'     `effect_size` (Yen, 1986), `p_sup` (P(this wave > the previous wave); NA for the first
+#'     wave of a cohort) and `se_link` (the linking error of the mean, when the scores have
+#'     `se_link`). `attr(, "cohorts")` compares cohorts at shared waves (`z`, `z_link`,
+#'     `sd_ratio`); its `se_link` is the linking error of the difference: when both cohorts'
+#'     scores know their chain of links (with resamples), the chains are resampled together, so a
+#'     link both cohorts pass through cancels; otherwise the two errors are added as if
+#'     independent. `plot()` draws it (see [plot.kits_vertical()]). Until kits 1.0 this table
+#'     came from `kits_vertical()`.
+#' @references
+#' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
+#' \doi{10.1007/978-1-4939-0317-7}
+#'
+#' Yen, W. M. (1986). The choice of scale for educational measurement: An IRT perspective.
+#' *Journal of Educational Measurement, 23*(4), 299-325. \doi{10.1111/j.1745-3984.1986.tb00252.x}
 #' @examples
 #' library(dplyr)
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
@@ -321,19 +357,17 @@ print.kits_check <- function(x, ...) {
 #' s_summary$conversion$se_link
 #'
 #' # A link: how much the screening moves the converted values
-#' points <- tibble(
-#'   id = paste0("p", 1:8),
-#'   item = paste0("p", 1:8),
-#'   from = c(-2, -1, 0, 1, 2, 3, 0.5, 1.5),
-#'   to = c(-1, 0, 1, 2, 3, 4, 1.5, 5.5)
-#' )
-#' link <- points |>
-#'   kits_link_screen() |>
-#'   kits_link_line() |>
-#'   kits_link_error(n_boot = 100)
-#' link_summary <- summary(link, theta = c(-1, 0, 1, 2))
+#' link_summary <- summary(d_link, theta = c(-1, 0, 1, 2))
 #' link_summary
 #' link_summary$screening
+#'
+#' # A vertical scale: growth, variability and separation by cohort x wave
+#' persons <- tibble(visit_id = rownames(X), cohort = "M03", wave_m = rep(c(12, 24), each = 150))
+#' s_waves <- kits_subj(X, item, persons = persons)
+#' v <- summary(s_waves, by = c("cohort", "wave_m"))$vertical
+#' v
+#' p <- plot(v, type = "median")
+#' if (interactive()) p
 #' @name summary.kits
 NULL
 
@@ -344,27 +378,51 @@ kits_summary <- function(object, digits = 2, ...) {
 
 #' @rdname summary.kits
 #' @export
-summary.kits_item <- kits_summary
-#' @rdname summary.kits
-#' @export
-summary.kits_table <- function(object, digits = 2, ...) {
+summary.kits_item <- function(object, digits = 2, ...) {
   out <- kits_summary(object, digits)
-  out$conversion <- conversion_summary(object)   # 換算過的分數：一串連結合成的線（R/line.R）
+  out$overview <- item_overview(object)   # 一列的摘要（0.34 的 as.data.frame(item)）
   out
 }
 #' @rdname summary.kits
 #' @export
-summary.kits <- kits_summary
+summary.kits_table <- function(object, digits = 2, by = NULL, extremes = TRUE, ...) {
+  out <- kits_summary(object, digits)
+  out$conversion <- conversion_summary(object)   # 換算過的分數：一串連結合成的線（R/line.R）
+  if (!is.null(by)) out$vertical <- summary_by(object, by, extremes, call_text(sys.call(), "summary"))
+  out
+}
+
+# summary(scores, by = c("cohort", "wave_m"))（1.0，原 kits_vertical()）：每個世代 x 波次的垂直量尺統計。
+# by 只能是 wave_m，或 cohort 和 wave_m；只有 wave_m 時不分世代（cohort 欄不用）。
+summary_by <- function(x, by, extremes, call) {
+  abort_if(!is.character(by) || length(by) == 0 || anyNA(by) || !all(by %in% c("cohort", "wave_m")) ||
+             !"wave_m" %in% by || anyDuplicated(by) > 0,
+           "`by` must be c(\"cohort\", \"wave_m\") or \"wave_m\".", class = "kits_error_input")
+  if (!"cohort" %in% by && "cohort" %in% names(x)) x$cohort <- NULL
+  kits_vertical(x, extremes = extremes, call = call)
+}
+#' @rdname summary.kits
+#' @export
+summary.kits_omni <- function(object, digits = 2, ...) {
+  out <- kits_summary(object, digits)
+  out$overview <- omni_overview(object)
+  out
+}
 #' @rdname summary.kits
 #' @export
 summary.kits_link <- function(object, digits = 2, theta = NULL, ...) {
   out <- kits_summary(object, digits)
+  out$overview <- link_overview(object)   # 一列的摘要（0.34 的 as.data.frame(link)）
   if (!is.null(theta)) out$screening <- screening_shift(object, theta)
   out
 }
 #' @rdname summary.kits
 #' @export
-summary.kits_drift <- kits_summary
+summary.kits_drift <- function(object, digits = 2, ...) {
+  out <- kits_summary(object, digits)
+  out$overview <- drift_overview(object)
+  out
+}
 #' @rdname summary.kits
 #' @export
 summary.kits_norm_screen <- kits_summary
@@ -384,6 +442,11 @@ print.kits_summary <- function(x, ...) {
     print(format_table(x$screening, x$digits), row.names = FALSE, right = TRUE)
   }
   if (!is.null(x$conversion)) print_conversion(x$conversion, x$digits)
+  if (!is.null(x$vertical)) {
+    cat("By ", paste(setdiff(c("cohort", "wave_m"), if (!"cohort" %in% names(x$vertical)) "cohort"), collapse = " x "),
+        " ($vertical):\n", sep = "")
+    print(x$vertical, digits = x$digits)
+  }
   if (is.null(x$diagnostics)) {
     cat("No diagnostics recorded.\n")
   } else {
@@ -411,12 +474,6 @@ table_header <- function(x, digits = 2) {
     return(sprintf("<kits_itemfit> %d items; infit %s to %s, outfit %s to %s", nrow(x), fmt(min(x$infit, na.rm = TRUE), digits),
                    fmt(max(x$infit, na.rm = TRUE), digits), fmt(min(x$outfit, na.rm = TRUE), digits),
                    fmt(max(x$outfit, na.rm = TRUE), digits)))
-  }
-  if (inherits(x, "kits_dif")) {
-    g <- attr(x, "groups")
-    if (is.null(g)) return(sprintf("<kits_dif> %d groups; no item DIF", NROW(attr(x, "lrtest")$groups)))
-    return(sprintf("<kits_dif> %d items; %s minus %s; dif %s to %s", nrow(x), g$ref, g$focal, fmt(min(x$dif), digits),
-                   fmt(max(x$dif), digits)))
   }
   if (inherits(x, "kits_subj_table")) {
     return(sprintf("<kits_subj_table> standard form of %d wave(s), %d rows; scale: %s", length(unique(x$wave_m)), nrow(x),

@@ -21,7 +21,7 @@ warning, until kits 1.0.}
 \value{
 A data.frame, one row per item: \code{item_id}, \code{dif_} for each cohort, \code{dir_} for each cohort,
 and the combined \code{DIF} (\code{"none"}, \code{"favors girls"}, \code{"favors boys"} or \code{"inconsistent"} with
-\code{ref = "boy"}), which \code{\link[=kits_item_table]{kits_item_table()}} uses to colour the items.
+\code{ref = "boy"}), which \code{as.data.frame(item, what = "table")} uses to colour the items.
 }
 \description{
 Decides the direction of each item in each cohort (beyond \code{cut} favors the focal group, below

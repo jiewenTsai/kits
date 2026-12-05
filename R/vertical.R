@@ -55,7 +55,7 @@ mean_link_se <- function(theta, se_link, links = NULL) {
 #'   `attr(, "cohorts")` compares cohorts at shared waves; its `se_link` is the linking error of
 #'   the difference: when both cohorts' scores know their chain of links (with resamples), the
 #'   chains are resampled together, so a link both cohorts pass through (for example M03 -> D)
-#'   cancels; otherwise the two errors are added as if independent. Diagnostics and [kits_provenance()] too.
+#'   cancels; otherwise the two errors are added as if independent. Diagnostics and [kits_info] too.
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}
@@ -84,10 +84,9 @@ mean_link_se <- function(theta, se_link, links = NULL) {
 #' both <- list(lan = v, motor = motor) |>
 #'   list_rbind(names_to = "domain")
 #' p <- plot(both)
-#' @export
-kits_vertical <- function(x, extremes = TRUE, s) {
+#' @noRd
+kits_vertical <- function(x, extremes = TRUE, s, call = call_text(sys.call())) {
   if (!missing(s)) return(renamed_call(sys.call(), parent.frame(), "s", "x"))
-  call <- call_text(sys.call())
   abort_if(!is.data.frame(x), "`x` must be a kits_subj() result or a data.frame with theta and wave_m.")
   need_cols(x, c("theta", "wave_m"), "x")
   abort_if(!is.numeric(x$theta) || !is.numeric(x$wave_m), "`x$theta` and `x$wave_m` must be numbers.")
@@ -295,7 +294,7 @@ shrinkage_row <- function(idx, spread, label, what) {
   } else {
     sprintf("%s of the oldest wave / the largest earlier %s", label, label)
   }
-  diag_row(paste("scale shrinkage,", what), ratio, status, message)
+  diag_row(paste("scale shrinkage,", what), ratio, status, message, group = what)
 }
 
 # 兩個世代的平均差，以連結誤差為單位；超過 2 註記
@@ -308,21 +307,23 @@ link_z_row <- function(wave, zl) {
     ""
   }
   diag_row(sprintf("cohorts at wave %s vs linking error", wave), zl, status,
-           sprintf("mean difference / linking error = %.2f%s", zl, detail))
+           sprintf("mean difference / linking error = %.2f%s", zl, detail), group = wave)
 }
 
 # 平均比前一波低的波次
 growth_rows <- function(tab, cohort) {
   down <- which(is.finite(tab$growth) & tab$growth < 0)
   map(down, \(i) diag_row(paste("mean below the previous wave,", vertical_label(cohort[i], tab$wave_m[i])), tab$growth[i],
-                          "note", "the mean is lower than at the previous wave"))
+                          "note", "the mean is lower than at the previous wave",
+                          group = vertical_label(cohort[i], tab$wave_m[i])))
 }
 
 # sd_true 是 0 的波次：測量誤差至少和觀察到的變異一樣大
 zero_true_sd_rows <- function(tab, cohort, has_se) {
   zero <- which(has_se & is.finite(tab$sd_true) & tab$sd_true == 0)
   map(zero, \(i) diag_row(paste("sd_true is 0,", vertical_label(cohort[i], tab$wave_m[i])), 0, "note",
-                          "the measurement error is at least the observed variance: the wave cannot separate children"))
+                          "the measurement error is at least the observed variance: the wave cannot separate children",
+                          group = vertical_label(cohort[i], tab$wave_m[i])))
 }
 
 # 兩個世代都有的波次：平均差的 z、和連結誤差比、SD 的比
@@ -341,13 +342,13 @@ cohort_pair_rows <- function(pair) {
   if (!is.finite(z)) {
     return(list(diag_row(sprintf("cohorts at wave %s", wave), z, "note",
       sprintf("%s minus %s: mean %.2f; z cannot be computed (a cohort has fewer than 2 persons here)",
-              pair$cohort_2, pair$cohort_1, pair$mean_diff))))
+              pair$cohort_2, pair$cohort_1, pair$mean_diff), group = wave)))
   }
   z_status <- if (abs(z) > 2) "note" else "ok"
   z_detail <- if (abs(z) > 2) " (beyond 2 SE: check the cohort link)" else ""
   z_message <- sprintf("%s minus %s: mean %.2f, SD %.2f; z = %.2f%s", pair$cohort_2, pair$cohort_1,
                        pair$mean_diff, pair$sd_diff, z, z_detail)
-  rows <- list(diag_row(sprintf("cohorts at wave %s", wave), z, z_status, z_message))
+  rows <- list(diag_row(sprintf("cohorts at wave %s", wave), z, z_status, z_message, group = wave))
   zl <- pair$z_link
   if (!is.null(zl) && is.finite(zl)) {
     rows <- c(rows, list(link_z_row(wave, zl)))
@@ -356,7 +357,8 @@ cohort_pair_rows <- function(pair) {
   if (is.finite(r) && (r < 0.8 || r > 1.2)) {
     rows <- c(rows, list(diag_row(sprintf("cohorts at wave %s, SD ratio", wave), r, "note",
       sprintf(paste("SD of %s / SD of %s = %.2f, outside 0.8 to 1.2: the slope of the cohort link may be off",
-                    "(Kolen & Brennan p. 301 use this range for group differences)"), pair$cohort_2, pair$cohort_1, r))))
+                    "(Kolen & Brennan p. 301 use this range for group differences)"), pair$cohort_2, pair$cohort_1, r),
+      group = wave)))
   }
   rows
 }
@@ -364,11 +366,8 @@ cohort_pair_rows <- function(pair) {
 vertical_label <- function(cohort, wave) if (is.na(cohort)) sprintf("wave %s", format(wave)) else sprintf("%s wave %s", cohort,
     format(wave))
 
-#' @rdname kits_vertical
-#' @param x A `kits_vertical`.
-#' @param digits Decimals to print.
-#' @param ... Not used.
 #' @export
+#' @noRd
 print.kits_vertical <- function(x, digits = 2, ...) {
   need_digits(digits)
   cat(sprintf("<kits_vertical> %d cohort x wave group(s); scale: %s\n", nrow(x), scale_label(scale_of(x))))
@@ -383,14 +382,39 @@ print.kits_vertical <- function(x, digits = 2, ...) {
 }
 
 
-#' @rdname kits_vertical
+#' Plot a vertical scale
+#'
+#' Draws the `vertical` table of `summary(scores, by = c("cohort", "wave_m"))`: the mean +/- SD
+#' (or the median and quartiles) of each cohort at the median age of each wave (the wave when the
+#' scores have no `age_m`). Tables of several domains stacked with a `domain` column (for example
+#' `purrr::list_rbind(names_to = "domain")`) give one panel per domain.
+#'
+#' @param x The `vertical` table of [summary()][summary.kits] of scores with `by` (class `kits_vertical`).
 #' @param type What `plot()` draws: `"mean"` (the mean +/- SD) or `"median"` (the median, bars from
 #'   P25 to P75).
 #' @param cohorts Which cohorts to draw, in this order (the first blue circles, the second orange
 #'   squares);
 #'   by default all of them.
-#' @param age_ticks Age ticks.
+#' @param age_ticks Age ticks (default 3, 6, 12, 18, 24, 36, 48, 60, 72, 84, 96 months).
 #' @param y_range The range of the y axis, the same in every panel; by default from the data.
+#' @param ... Not used.
+#' @return A plotly plot.
+#' @examples
+#' library(dplyr)
+#' library(purrr)
+#' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
+#' X <- kits_sim(rnorm(400, rep(c(-0.5, 0.5), each = 200)), betas, seed = 1)
+#' item <- kits_item(X, scale = "demo")
+#' persons <- tibble(visit_id = rownames(X), cohort = "M03", wave_m = rep(c(12, 24), each = 200))
+#' s <- kits_subj(X, item, persons = persons)
+#' v <- summary(s, by = c("cohort", "wave_m"))$vertical
+#' p <- plot(v, type = "median")
+#'
+#' # Two domains stacked: one panel per domain
+#' both <- list(lan = v, motor = v) |>
+#'   list_rbind(names_to = "domain")
+#' p <- plot(both)
+#' if (interactive()) p
 #' @export
 plot.kits_vertical <- function(x, type = c("mean", "median"), cohorts = NULL, age_ticks = AGE_TICKS,
                                y_range = NULL, ...) {

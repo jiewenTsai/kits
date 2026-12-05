@@ -102,7 +102,7 @@ test_that("plot(kits_vertical)：月齡的註記、hover 的月齡、cohorts 的
 # ---- 泛型、套件裡面不叫被取代的函數 -----------------------------------------------------------------------------
 
 test_that("kits_information()、kits_expected_score()：kits_item、kits、kits_fit、參數表的結果相同", {
-  k <- kits(X03, scale = "lan M03")
+  k <- kits_omni(X03, scale = "lan M03")
   th <- c(-2, 0, 2)
   for (f in list(kits_information, kits_expected_score)) {
     ref <- f(k$item)(th)
@@ -121,14 +121,21 @@ test_that("0.22.0 停用的函數拿掉了；平常的用法沒有 kits_warning_
             "kits_inter",   # 0.23.1 拿掉
             "kits_lrtest", "kits_age_pass",   # 0.25.0 併進 kits_dif()、kits_item_table(data = )
             "kits_code", "kits_equations", "kits_rtmb_code",   # 0.25.0 拿掉
-            "kits_raw_equate")   # 0.25.0：kits_subj_table() 的 WLE 加 kits_expected_score()
+            "kits_raw_equate",   # 0.25.0：kits_subj_table() 的 WLE 加 kits_expected_score()
+            # 1.0：0.35.0 預告要拿掉的、改成查詢或資料的
+            "kits_expected_score", "kits_information", "kits_pcm_prob", "kits_norm_z", "kits_norm_table",
+            "kits_norm_data", "kits_norm_fit", "kits_link_points", "kits_link_screen", "kits_link_line",
+            "kits_link_error", "kits_link_has_error", "kits_screen_rule", "kits_stats", "kits_cml",
+            "kits_thresholds", "kits_save_plot", "kits_provenance", "kits_info", "kits_item_table",
+            "kits_subj_table", "kits_vertical", "kits_anchors", "AGE_TICKS", "NORM_PCT", "kits")
   expect_false(any(gone %in% getNamespaceExports("kits")))
   # 0.23.0：加 kits_esf、kits_item_restscore、kits_lrtest、kits_pcm_prob；0.23.1：拿掉 kits_inter；
   # 0.25.0：kits_algorithm() 取代 kits_code()、kits_equations()、kits_rtmb_code()；拿掉 kits_raw_equate()
   # 0.27.0：加 kits_marginal_rel()
   # 0.34.0：加 kits_provenance()（kits_info() 留到 1.0）
-  expect_length(grep("^algo_", getNamespaceExports("kits"), invert = TRUE, value = TRUE), 46)
-  expect_length(grep("^algo_", getNamespaceExports("kits"), value = TRUE), 12)   # 0.25.0：演算法層
+  # 1.0：拿掉 25 個（上面），kits() 改名 kits_omni()；algo_ 留在內部
+  expect_length(grep("^algo_", getNamespaceExports("kits"), invert = TRUE, value = TRUE), 21)
+  expect_length(grep("^algo_", getNamespaceExports("kits"), value = TRUE), 0)
   no_old <- function(expr) {
     stop_old <- function(w) stop("deprecated warning: ", conditionMessage(w))
     withCallingHandlers(expr, kits_warning_deprecated = stop_old)
@@ -150,4 +157,6 @@ test_that("kits_vertical()：一個世代在共同波次只有 1 人時不停下
   row <- ck[ck$check == "cohorts at wave 36", ]
   expect_equal(row$status, "note")
   expect_match(row$message, "z cannot be computed", fixed = TRUE)
+  expect_identical(row$group, "36")
+  expect_identical(row$id, "cohorts_at_wave")
 })

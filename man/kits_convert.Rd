@@ -8,10 +8,10 @@ kits_convert(x, ..., from = NULL)
 }
 \arguments{
 \item{x}{Scores or thresholds: a \code{\link[=kits_subj]{kits_subj()}} result or a data.frame with \code{theta} (and \code{se});
-a \code{\link[=kits_subj_table]{kits_subj_table()}}; a \code{\link[=kits_item]{kits_item()}} or its \code{coef()} (\code{thr}, \code{thr_se}; \code{beta} is not
+a raw-score table (\code{as.data.frame(item, what = "raw_table")}); a \code{\link[=kits_item]{kits_item()}} or its \code{coef()} (\code{thr}, \code{thr_se}; \code{beta} is not
 converted); or a numeric vector of theta (give \code{from}). Other columns are kept.}
 
-\item{...}{One or more links (\code{\link[=kits_linking]{kits_linking()}}, \link{kits_link_steps}), applied in this order.}
+\item{...}{One or more links (\code{\link[=kits_linking]{kits_linking()}}), applied in this order.}
 
 \item{from}{The scale of \code{x} when \code{x} does not record it (for example a numeric vector).}
 }

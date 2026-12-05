@@ -21,8 +21,8 @@ Each is a list with two elements.
 \item{domain}{\code{"lan"} (language) or \code{"motor"}.}
 }
 
-\code{anchors} is a data.frame with the columns of \code{\link[=kits_anchors]{kits_anchors()}}: \code{item_id}, \code{gsed_item}, \code{key},
-\code{tau}, \code{note}.
+\code{anchors} is a data.frame with the columns of \link{gsed_anchors}: \code{item_id}, \code{gsed_item}, \code{key},
+\code{tau}, \code{note}, \code{domain}.
 
 An object of class \code{list} of length 2.
 }
@@ -42,7 +42,7 @@ run \code{rename(visit_id = person_id, subj_id = pid, cohort = sample)} once and
 Each cohort is a list of two tables:
 \itemize{
 \item \code{responses}: the responses, in long format (see below).
-\item \code{anchors}: the anchor key for the items of this cohort, from \code{\link[=kits_anchors]{kits_anchors()}} (key \code{gsed2406}):
+\item \code{anchors}: the anchor key for the items of this cohort, from \link{gsed_anchors} (key \code{gsed2406}):
 KIT items matched to GSED items, with their GSED difficulty \code{tau}. Use it to link to D with
 \code{kits_linking(items, anchors)}. \code{kitm03} has 27 anchors, \code{kitm36} 12.
 }

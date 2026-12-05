@@ -63,7 +63,7 @@ since the text of \code{method} may change (the same-age text names the waves).
 \item \code{waves}: one row per shared wave (NULL when none): \code{n}, latent \code{mean}, \code{sd} and their SEs of
 each cohort (\verb{_from}, \verb{_to}), and \code{converged}.
 \item \code{concurrent}: the concurrent \code{\link[=kits_item]{kits_item()}}; \code{lines}: the lines of the separate calibrations on its scale.
-\item \code{from_scale}, \code{to_scale}, \code{settings} (\code{tol}), \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info} (see \code{\link[=kits_provenance]{kits_provenance()}}).
+\item \code{from_scale}, \code{to_scale}, \code{settings} (\code{tol}), \code{diagnostics} (see \code{\link[=kits_check]{kits_check()}}) and \code{info} (see \link{kits_info}).
 }
 }
 \description{

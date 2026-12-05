@@ -17,10 +17,10 @@ kits_linking(
 )
 }
 \arguments{
-\item{from}{The calibration to be converted: a \code{\link[=kits_item]{kits_item()}} result (for example the M36 cohort), a \code{\link[=kits]{kits()}},
+\item{from}{The calibration to be converted: a \code{\link[=kits_item]{kits_item()}} result (for example the M36 cohort), a \code{\link[=kits_omni]{kits_omni()}},
 its thresholds table (optionally with a \code{domain} column), or a named list of them, one per domain.}
 
-\item{to}{The target: a calibration (\code{\link[=kits_item]{kits_item()}}, \code{\link[=kits]{kits()}} or a thresholds table), or a
+\item{to}{The target: a calibration (\code{\link[=kits_item]{kits_item()}}, \code{\link[=kits_omni]{kits_omni()}} or a thresholds table), or a
 data.frame of anchor items with \code{item_id}, \code{tau} and optionally \code{step} (the pass step).}
 
 \item{step}{Which step of each item gives the points.
@@ -50,7 +50,8 @@ an item with a flagged point).}
 A \code{kits_link}: a list that prints briefly (\code{\link[=print.kits_link]{print.kits_link()}}). Its elements:
 \itemize{
 \item \code{intercept}, \code{slope}: the line after screening (the B and A of Kolen & Brennan, 2014).
-\item \code{intercept_error}, \code{slope_error}, \code{n_failed}: the linking error (NA when \code{n_boot = 0}).
+\item \code{intercept_error}, \code{slope_error}: the linking error; \code{n_failed}: the resamples that could not
+be computed. All three are NA when there are no resamples (\code{n_boot = 0}).
 \item \code{draws}, \code{vcov} (only when \code{n_boot > 0}): the resampled lines and their 2 x 2 covariance.
 \item \code{intercept0}, \code{slope0}: the line before screening.
 \item \code{n}: the number of points.
@@ -59,7 +60,7 @@ A \code{kits_link}: a list that prints briefly (\code{\link[=print.kits_link]{pr
 \code{flagged}, \code{dropped} (and \code{se_from}, \code{se_to}, \code{step}, \code{domain} when they apply).
 \item \code{settings}: \code{cut}, \code{n_boot}, \code{seed}, \code{spread}, \code{unit}, \code{kind}, \code{step} (and \code{key}).
 \item \code{from_scale}, \code{to_scale}: the scales the line converts from and to (NA when not given).
-\item \code{diagnostics}: the checks of the link (see \code{\link[=kits_check]{kits_check()}}); \code{info}: see \code{\link[=kits_provenance]{kits_provenance()}}.
+\item \code{diagnostics}: the checks of the link (see \code{\link[=kits_check]{kits_check()}}); \code{info}: see \link{kits_info}.
 \item \code{n_items} and, between two calibrations, \code{items_total}.
 \item \code{domains} (with domains): \code{domain}, \code{n}, \code{intercept}, and the shared \code{slope}.
 }
@@ -69,7 +70,7 @@ Fits a straight mean/sigma line, new value = intercept + slope x old value, with
 screening, and (with \code{n_boot > 0}) a linking error that resamples whole items.
 Between two calibrations each common step is one point; to an external scale each anchor item
 is one point (its pass step on this scale against its \code{tau}). Several domains can share one
-line. The four steps are also functions of their own (\link{kits_link_steps}).
+line.
 Details: \code{jw.tutor::tutor("link")} and tutorial_algorithms/03_linking.html.
 }
 \examples{

@@ -49,26 +49,29 @@ test_that("管線：順序錯了還是停下來（kits_error_scale），數字�
   expect_error(coef(item36_p) |> kits_convert(d_link_p), class = "kits_error_scale")
 })
 
-test_that("kits_anchors()：兩個 key 的列數和欄；gsed2510 有警告；兩個 key 疊在一起時 kits_linking() 停下來", {
-  a <- kits_anchors()
-  expect_s3_class(a, "data.frame")
-  expect_identical(class(a), "data.frame")
+test_that("gsed_anchors：兩個 key 的列數和欄；gsed2510 的連結有警告；兩個 key 疊在一起時 kits_linking() 停下來", {
+  expect_identical(class(gsed_anchors), "data.frame")
+  expect_equal(nrow(gsed_anchors), 37)
+  expect_equal(names(gsed_anchors), c("item_id", "gsed_item", "key", "tau", "note", "domain"))
+  a <- gsed_anchors[gsed_anchors$key == "gsed2406", ]
+  rownames(a) <- NULL
   expect_equal(nrow(a), 29)
-  expect_equal(names(a), c("item_id", "gsed_item", "key", "tau", "note", "domain"))
-  expect_true(all(a$key == "gsed2406"))
   expect_false(anyDuplicated(a$item_id) > 0)
-  expect_identical(kits_anchors("gsed2406"), a)
-  expect_warning(b <- kits_anchors("gsed2510"), class = "kits_warning_anchors")
+  expect_identical(kits_anchors("gsed2406"), a)   # 內部的 kits_anchors() 和資料相同
+  b <- gsed_anchors[gsed_anchors$key == "gsed2510", ]
+  rownames(b) <- NULL
+  expect_identical(kits_anchors("gsed2510"), b)
   expect_equal(nrow(b), 8)
-  expect_equal(names(b), names(a))
   expect_true(all(b$item_id %in% a$item_id))
   expect_error(kits_anchors("gsed2212"), class = "kits_error_input")
-  both <- rbind(a, b)
-  ids <- a$item_id[1:6]
+  ids <- b$item_id[1:6]
   betas <- stats::setNames(as.list(seq(-2, 2, length.out = 6)), ids)
   X <- kits_sim(rnorm(500, 0, 1.5), betas, seed = 3)
   item <- kits_item(X, scale = "sim M03")
-  expect_error(kits_linking(item, both), "choose one key", class = "kits_error_input")
+  expect_error(kits_linking(item, gsed_anchors), "choose one key", class = "kits_error_input")
+  expect_warning(l <- kits_linking(item, b), class = "kits_warning_anchors")
+  expect_equal(l$settings$key, "gsed2510")
+  expect_no_warning(kits_linking(item, a))
 })
 
 test_that("kits_anchors()：用 KIT 題號的模擬資料連到 D；連結記下 key", {

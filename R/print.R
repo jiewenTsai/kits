@@ -1,6 +1,6 @@
 #' Print a kits table
 #'
-#' Tables from kits (for example [kits_subj()], [kits_itemfit()], [kits_subj_table()], `coef()` of
+#' Tables from kits (for example [kits_subj()], [kits_itemfit()], `as.data.frame(item, what = "raw_table")`, `coef()` of
 #' [kits_item()]) are data.frames that print `digits` decimals (2 by default; the object keeps its
 #' full precision); a table that keeps diagnostics ends with one line, "Checks: ...".
 #' A table of up to 30 rows prints in full, a longer one its first 10 rows (`print(x, n = 50)` prints
@@ -147,7 +147,17 @@ rbind.kits_table <- function(..., deparse.level = 1) {
 
 #' @rdname print.kits_table
 #' @export
-rbind.kits_subj <- rbind.kits_table
+rbind.kits_subj <- function(..., deparse.level = 1) {
+  parts <- compact(list(...))
+  scales <- recorded(map_chr(Filter(\(p) inherits(p, "kits_table"), parts), scale_of))
+  abort_if(length(scales) > 1, "The score tables are on different scales: ", paste(scales, collapse = " and "),
+           ". Convert them to one scale with kits_convert() first.", class = "kits_error_scale")
+  out <- rbind.kits_table(..., deparse.level = deparse.level)
+  # 1.0（spec §2.4）：疊完的 info 記下每張表原本的 info（parts）
+  infos <- map(parts, \(p) if (is.data.frame(p)) attr(p, "info"))
+  attr(out, "info") <- make_info("rbind()", list(), list(n_rows = nrow(out)), parts = infos)   # rbind() 的呼叫拿不到名字
+  out
+}
 
 # 疊起來的表的診斷：kits_subj 從疊好的表重算；其他的表把各表的診斷疊起來，檢查的名字前面加 "table i: "
 # （各表的診斷還是描述它自己的列）。沒有任何診斷時是 NULL。

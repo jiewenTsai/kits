@@ -30,7 +30,7 @@ item36 <- kits_item(X36)
 test_that("results carry diagnostics with an id on every row; kits_check keeps it; print hides it", {
   s <- kits_subj(X03, item03)
   link <- kits_linking(item36, item03, n_boot = 20, seed = 1)
-  k <- kits(X03)
+  k <- kits_omni(X03)
   dif <- suppressMessages(kits_dif(X03, item03, group = rep(c("b", "g"), 250)))
   for (x in list(item03, s, link, k, dif)) {
     d <- kits:::diagnostics_of(x)
@@ -89,7 +89,7 @@ test_that("predict(item) equals kits_expected_score, kits_information and kits_p
   pid <- item03$design$pattern_id[1]
   expect_equal(predict(item03, th, pattern_id = pid), kits_expected_score(item03, pattern_id = pid)(th))
   expect_equal(predict(item03, th, type = "prob"), kits_pcm_prob(item03, th)$prob)
-  k <- kits(X03)
+  k <- kits_omni(X03)
   expect_equal(predict(k, th), predict(k$item, th))
   expect_error(predict(item03), "abilities", class = "kits_error_input")
   expect_error(predict(item03, th, type = "prob", pattern_id = pid), "pattern_id", class = "kits_error_input")
@@ -139,27 +139,4 @@ test_that("update(link) on a link to D with domains equals kits_linking", {
   new <- suppressWarnings(update(link, cut = 1.5))
   ref <- suppressWarnings(kits_linking(list(lan = lan, motor = mot), anc, cut = 1.5))
   for (f in c("intercept", "slope", "dropped", "points", "domains", "settings")) expect_equal(new[[f]], ref[[f]], info = f)
-})
-
-test_that("deprecated exports warn once per session when called from outside kits, never from inside", {
-  rm(list = ls(kits:::deprecated_seen), envir = kits:::deprecated_seen)
-  withr::defer(mark_deprecated_seen())
-  data_env <- list2env(list(X03 = X03, X36 = X36, item03 = item03), parent = globalenv())
-  outside <- function(expr) eval(substitute(expr), new.env(parent = data_env))
-  # kits 的主要函數從外面呼叫：內部用到要拿掉的函數，不說
-  expect_no_warning(outside({
-    i <- kits::kits_item(X03, scale = "A")
-    s <- kits::kits_subj(X03, i)
-    l <- kits::kits_linking(kits::kits_item(X36, scale = "B"), i, n_boot = 5)
-    set.seed(1)
-    age <- runif(800, 3, 24)
-    n <- kits::kits_norms(20 + 15 * log(age) + rnorm(800, 0, 3), age, ages = 3:24, degrees = c(3, 2, 1, 1))
-  }))
-  expect_warning(outside(st <- kits::kits_stats(X03)), "kits_stats\\(\\) will be removed",
-                 class = "kits_warning_deprecated")
-  expect_no_warning(outside(kits::kits_stats(X03)))      # 第二次不說
-  expect_warning(outside(kits::algo_pcm(0, 0.5)), "predict\\(item, theta, type = \"prob\"\\)", class = "kits_warning_deprecated")
-  expect_warning(outside(kits::kits_expected_score(item03)), "predict\\(item, theta\\)", class = "kits_warning_deprecated")
-  expect_setequal(names(kits:::DEPRECATED_EXPORTS),
-                  intersect(names(kits:::DEPRECATED_EXPORTS), getNamespaceExports("kits")))
 })

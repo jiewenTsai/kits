@@ -12,13 +12,13 @@ SYM_TWO <- c("circle", "square")
 
 #' Age ticks for plots
 #'
-#' The default `age_ticks` of the plots against age: `plot()` of a [kits_item_table()], of a
-#' [kits_norms()] by group and of a [kits_vertical()].
+#' The default `age_ticks` of the plots against age: `plot()` of a `as.data.frame(item, what = "table")`, of a
+#' [kits_norms()] by group and of a `summary(scores, by = c("cohort", "wave_m"))`.
 #'
 #' @format A numeric vector: 3, 6, 12, 18, 24, 36, 48, 60, 72, 84, 96.
 #' @examples
 #' AGE_TICKS
-#' @export
+#' @noRd
 AGE_TICKS <- c(3, 6, 12, 18, 24, 36, 48, 60, 72, 84, 96)
 
 
@@ -309,72 +309,3 @@ norm_panel_title <- function(sc, sx) {
   panel_title(text)
 }
 
-# 存 html 要 pandoc（htmlwidgets 的 selfcontained = TRUE）：找不到時先停下來，說怎麼設定
-need_pandoc <- function() {
-  found <- if (requireNamespace("rmarkdown", quietly = TRUE)) rmarkdown::pandoc_available() else nzchar(Sys.which("pandoc"))
-  abort_if(!found, "Saving html needs pandoc, which was not found. RStudio and Quarto come with pandoc: ",
-           "set the environment variable RSTUDIO_PANDOC to the folder that holds it, for example ",
-           paste0("Sys.setenv(RSTUDIO_PANDOC = \"/usr/lib/rstudio/resources/app/bin/quarto/bin/tools\") or the tools folder ",
-                  "of Quarto "),
-           paste0("(on Windows \"C:/Program Files/RStudio/resources/app/bin/quarto/bin/tools\"), or install pandoc from ",
-                  "https://pandoc.org. "), "Then call kits_save_plot() again.")
-}
-
-#' Save a plot: interactive html and static png
-#'
-#' The html is an interactive plot (zoom, hover); the png is a browser screenshot of the same plot.
-#' Saving html needs pandoc (RStudio and Quarto come with it); when it is not found, the function
-#' stops (class `kits_error_input`) and says how to set `RSTUDIO_PANDOC`.
-#' Saving png needs the webshot2 package and a Chromium-based browser (its path in
-#' `CHROMOTE_CHROME`).
-#'
-#' @param p A plotly plot.
-#' @param html The html file name; it must end in `.html`.
-#' @param png The png file name. Omit it when no png is wanted.
-#' @param width,height Width and height of the png (pixels).
-#' @return The saved file names (invisibly).
-#' @examples
-#' library(dplyr)
-#' set.seed(1)
-#' s <- tibble(cohort = rep(c("M03", "M36"), each = 200), wave_m = 36, theta = rnorm(400, 68, 4))
-#' p <- s |>
-#'   kits_vertical() |>
-#'   plot(type = "median")
-#' html_file <- file.path(tempdir(), "cohort.html")
-#' \donttest{
-#' # Save html only (needs pandoc)
-#' if (rmarkdown::pandoc_available()) kits_save_plot(p, html_file)
-#' }
-#' \dontrun{
-#' # Also save png (needs webshot2 and a browser)
-#' png_file <- file.path(tempdir(), "cohort.png")
-#' kits_save_plot(p, html_file, png_file, width = 800, height = 420)
-#' }
-#' @section Lifecycle:
-#' Since 0.35.0 `kits_save_plot()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
-#' * `kits_save_plot()`: use `htmlwidgets::saveWidget()` (kitsUI keeps its own copy).
-#' @export
-kits_save_plot <- function(p, html, png = NULL, width = 1200, height = 800) {
-  deprecated_export("kits_save_plot")
-  abort_if(!inherits(p, "plotly"), "`p` must be a plotly plot (for example from plot()).")
-  abort_if(!grepl("\\.html$", html), "`html` must end with .html")
-  need_pandoc()
-  name <- sub("\\.html$", "", basename(html))
-  htmlwidgets::saveWidget(p, html, selfcontained = TRUE, title = name)
-  unlink(sub("\\.html$", "_files", html), recursive = TRUE)
-  if (is.null(png)) {
-    return(invisible(html))
-  }
-
-  abort_if(!requireNamespace("webshot2", quietly = TRUE),
-           "Saving png needs the webshot2 package: install.packages(\"webshot2\")")
-  still <- p |>
-    plotly::layout(margin = list(t = 90)) |>
-    plotly::config(displayModeBar = FALSE)
-  still$width <- width     # 圖的大小設在 htmlwidget 上（plotly 不再建議用 layout() 設）
-  still$height <- height
-  tmp <- file.path(tempdir(), paste0(name, ".html"))
-  htmlwidgets::saveWidget(still, tmp, selfcontained = TRUE)
-  webshot2::webshot(tmp, png, vwidth = width, vheight = height, zoom = 2, quiet = TRUE)
-  invisible(c(html, png))
-}

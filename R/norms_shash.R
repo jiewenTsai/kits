@@ -18,7 +18,7 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #' transformed age (by default the square root), and returns the norm table: the parameters and the
 #' percentiles at each age of `ages`. Scores can be 0 or negative.
 #' Norms are given only within the age range of the data, rounded out to whole months.
-#' Screen the waves first with [kits_norm_screen()]; the three steps are [kits_norm_steps].
+#' Screen the waves first with [kits_norm_screen()].
 #'
 #' Details: `jw.tutor::tutor("norms")` and tutorial_algorithms/04_norms.html; the
 #' models tutorial (tutorial_models/kits_models.html), section 8.
@@ -43,25 +43,27 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #'   group columns (one row per score). No group may be NA.
 #' @param ... Not used: an argument the function does not have stops with an error (class
 #'   `kits_error_input`).
-#' @return A `kits_norms` (a data.frame; `plot()` draws the percentile curves) with one row per age:
-#'   * `age_m`, and `mu`, `sigma`, `epsilon`, `delta`: location, scale, skewness, tail weight.
-#'   * `n`, `neg_loglik` (the -log-likelihood of the kept solution).
-#'   * the percentiles `P3`, `P5`, ...
-#'   * `attr(, "kits_args")`: the settings (`ages_in`, `degrees`, `pad`, `delta_starts`, `age_x`,
-#'     `pct`, `delta_max`).
-#'   * `attr(, "scale")`, `attr(, "diagnostics")` ([kits_check()]), `attr(, "info")`
-#'     ([kits_provenance()]).
-#'   * With `by`: the group columns first; `attr(, "by")` names them, `attr(, "groups")` keeps
-#'     each norm.
+#' @return A `kits_norms`, a list (since 1.0; before, a table with attributes) with the fields
+#'   * `table`: one row per age (and group): `age_m` (with `by`, the group columns first), and
+#'     `mu`, `sigma`, `epsilon`, `delta` (location, scale, skewness, tail weight), `n`,
+#'     `neg_loglik` (the -log-likelihood of the kept solution) and the percentiles `P3`, `P5`, ...
+#'     `as.data.frame(x)` gives this table; `plot()` draws its percentile curves.
+#'   * `coef`: the shash coefficients of each norm (one element per group, named like
+#'     `"sex = boy"`, or `"all"` without `by`): `mu_est`, `sigma_est`, `epsilon_est`, `delta_est`.
+#'   * `degrees`: the four degrees. `by`: the group columns, or NULL.
+#'   * `fitted`: `from`, `to`, the ages of the norm (and `set_by` when [kits_norm_ages()] set them).
+#'   * `scale`, `diagnostics` ([kits_check()]) and `info` (the provenance, with the settings; see
+#'     `summary(x)`).
 #'
-#'   Pass it to [kits_norm_z()] for same-age z-scores.
+#'   `predict(x, newdata)` gives same-age z-scores (or percentiles); `logLik(x)`, `nobs(x)` and
+#'   `update(x, ...)` work as for a model.
 #' @examples
 #' library(dplyr)
 #' set.seed(1)
 #' age <- runif(600, 3, 36)
 #' D <- 20 + 15 * log(age) + rnorm(600, 0, 3)
 #' norm <- kits_norms(D, age, ages = seq(3, 36, by = 3), degrees = c(3, 2, 1, 1))
-#' norm |>
+#' as.data.frame(norm) |>
 #'   select(age_m, P10, P50, P90)
 #'
 #' # The same norm in three steps
@@ -69,7 +71,7 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #' fit <- kits_norm_fit(norm_data, degrees = c(3, 2, 1, 1))
 #' kits_norm_table(fit) |>
 #'   pull(P50) |>
-#'   all.equal(pull(norm, P50))
+#'   all.equal(norm$table$P50)
 #'
 #' # The children binned: no single child in the plot
 #' scores <- tibble(theta = D, age_m = age)
@@ -85,9 +87,9 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #'   degrees = c(3, 2, 1, 1),
 #'   by = tibble(sex = sex)
 #' )
-#' by_sex |>
+#' as.data.frame(by_sex) |>
 #'   select(sex, age_m, P50)
-#' kits_norm_z(c(50, 60), age_m = c(12, 24), by_sex, by = tibble(sex = c("boy", "girl")))
+#' predict(by_sex, tibble(D = c(50, 60), age_m = c(12, 24), sex = c("boy", "girl")))
 #' @export
 kits_norms <- function(x, ...) {
   if ("d" %in% ...names()) return(renamed_call(sys.call(), parent.frame(), "d", "x"))
@@ -110,7 +112,7 @@ kits_norms.default <- function(x, age_m, ages, degrees = c(5, 4, 3, 2), age_x = 
   settings <- list(degrees = degrees, age_x = age_x, age_x_text = age_x_text, pct = pct, pad = pad,
                    delta_starts = delta_starts, delta_max = delta_max)
   groups <- by_frame(by, length(x))
-  fit_norms_by(x, age_m, ages, settings, NA_character_, call, input, groups)
+  norms_result(fit_norms_by(x, age_m, ages, settings, NA_character_, call, input, groups))
 }
 
 #' @rdname kits_norms
@@ -140,7 +142,44 @@ kits_norms.kits_subj <- function(x, ages, degrees = c(5, 4, 3, 2), age_x = sqrt,
   if (auto) attr(out, "fitted")$set_by <- "kits_norm_ages()"
   info$settings$unscreened <- unscreened_waves(s)
   attr(out, "info") <- info
-  out
+  norms_result(out)
+}
+
+# 1.0（spec §2.8）：常模表（計算時的表加屬性，類別 kits_norm_table）改成 list。欄位的順序固定：
+# table, coef, degrees, by, fitted, scale, diagnostics, info
+norms_result <- function(tab) {
+  by <- attr(tab, "by")
+  parts <- attr(tab, "groups")
+  if (is.null(parts)) {
+    parts <- list(all = tab)
+  } else {
+    keys <- distinct(as.data.frame(tab)[by])
+    names(parts) <- map_chr(seq_len(nrow(keys)), \(i) group_label(keys[i, , drop = FALSE]))
+  }
+  table <- kits_table(data.frame(unclass(tab), check.names = FALSE))   # 只有表：計算時的屬性不跟著
+  attr(table, "scale") <- attr(tab, "scale")
+  fitted <- attr(tab, "fitted")
+  structure(list(table = table,
+                 coef = map(parts, \(g) attr(g, "coef")),
+                 degrees = attr(tab, "kits_args")$degrees,
+                 by = by,
+                 fitted = fitted[intersect(c("from", "to", "set_by"), names(fitted))],
+                 scale = scale_of(tab),
+                 diagnostics = attr(tab, "diagnostics"),
+                 info = attr(tab, "info")),
+            class = "kits_norms")
+}
+
+# 常模的表，by 和量尺放在屬性（同齡 z、通過月齡、畫圖用）：kits_norms（1.0 的 list）拿 $table；
+# 自己做的表（age_m、mu、sigma、epsilon、delta）照原樣
+norm_rows <- function(norm) {
+  if (!inherits(norm, "kits_norms") || is.data.frame(norm)) {
+    return(norm)
+  }
+  tab <- norm$table
+  attr(tab, "by") <- norm$by
+  attr(tab, "scale") <- norm$scale
+  tab
 }
 
 # 沒有先篩的波次：kits_norm_screen() 會拿掉的波次（20% 以上在最低分）；沒有時 NULL
@@ -253,9 +292,10 @@ grouped_norms <- function(norms, keys, call, input, fingerprint) {
   })
   diagnostics <- map(seq_along(norms), \(i) {
     label <- group_label(keys[i, , drop = FALSE])
-    mutate(as.data.frame(attr(norms[[i]], "diagnostics")), check = paste0(label, ": ", check))
+    mutate(as.data.frame(attr(norms[[i]], "diagnostics")), check = paste0(label, ": ", check),
+           group = dplyr::coalesce(group, label))
   })
-  out <- kits_table(list_rbind(rows), "kits_norms")
+  out <- kits_table(list_rbind(rows), "kits_norm_table")
   first <- norms[[1]]
   settings <- c(attr(first, "info")$settings, list(by = names(keys)))
   attr(out, "kits_args") <- c(attr(first, "kits_args"), list(by = names(keys)))
@@ -333,8 +373,9 @@ norm_table_step <- function(fit, pct, delta_max, call, input = NULL) {
   out <- bind_cols(out, norm_percentiles(out, pct))
   args <- list(ages_in = setting$ages_in, degrees = fit$degrees, pad = setting$pad,
                delta_starts = fit$delta_starts, age_x = setting$age_x_text, pct = pct, delta_max = delta_max)
-  out <- kits_table(out, "kits_norms")
+  out <- kits_table(out, "kits_norm_table")
   attr(out, "kits_args") <- args
+  attr(out, "coef") <- fit$model[c("mu_est", "sigma_est", "epsilon_est", "delta_est")]   # shash 的係數（norms$coef）
   attr(out, "scale") <- setting$scale
   attr(out, "diagnostics") <- norm_diagnostics(fit$model, par, delta_max, fit$data, setting$age_x)
   # kits_provenance() 的設定：同樣的值（拿掉 ages_in、pct），加上常模的月齡範圍
@@ -453,28 +494,40 @@ z_by_age_decile <- function(z, age_m) {
 print.kits_norms <- function(x, digits = 2, n = NULL, ...) {
   need_digits(digits)
   need_rows(n)
-  cat(sprintf("<kits_norms> scale: %s\n", scale_label(scale_of(x))))
-  fitted <- attr(x, "fitted")
+  cat(sprintf("<kits_norms> scale: %s\n", scale_label(x$scale)))
+  fitted <- x$fitted
   if (!is.null(fitted)) {
     from <- fitted$set_by
-    by <- attr(x, "by")
-    shown <- if (nrow(x) < fitted$rows) sprintf("; showing %s", plural(nrow(x), "row"))
-    cat(sprintf("  norm fitted on %s to %s months%s%s%s\n", format(fitted$from), format(fitted$to),
+    by <- x$by
+    cat(sprintf("  norm fitted on %s to %s months%s%s\n", format(fitted$from), format(fitted$to),
                 if (is.null(from)) "" else sprintf(" (set by %s)", from),
-                if (is.null(by)) "" else sprintf("; one norm per %s", paste(by, collapse = " x ")),
-                if (is.null(shown)) "" else shown))
+                if (is.null(by)) "" else sprintf("; one norm per %s", paste(by, collapse = " x "))))
   }
-  print_rows(x, digits, n, ...)
-  unscreened <- attr(x, "info")$settings$unscreened
+  print_rows(x$table, digits, n, ...)
+  unscreened <- x$info$settings$unscreened
   if (length(unscreened) > 0) {
     cat(sprintf("Note: wave(s) %s have 20%% or more at the lowest score; ",
                 paste(unscreened, collapse = ", ")),
         "kits_norm_screen() leaves them out. ",
         "Screen first: s |> filter(kits_norm_screen(s)$normed) |> kits_norms().\n", sep = "")
   }
-  cat("Next: kits_norm_z(scores, x), plot(x), plot(x, scores = scores).\n")
-  checks_line(attr(x, "diagnostics"))
+  cat("Next: predict(x, newdata), plot(x), plot(x, scores = scores).\n")
+  checks_line(x$diagnostics)
   invisible(x)
+}
+
+#' @rdname kits_norms
+#' @param object A `kits_norms`.
+#' @export
+summary.kits_norms <- function(object, digits = 2, ...) kits_summary(object, digits)
+
+#' @rdname kits_norms
+#' @param row.names,optional Not used (as in [base::as.data.frame()]).
+#' @param what `"table"`: the norm table (the only table of a norm; `plot(x)` draws its percentiles).
+#' @export
+as.data.frame.kits_norms <- function(x, row.names = NULL, optional = FALSE, what = "table", ...) {
+  match_option(what, "table", "what")
+  drop_table_class(as.data.frame(x$table))
 }
 
 
@@ -485,7 +538,7 @@ print.kits_norms <- function(x, digits = 2, n = NULL, ...) {
 #' A norm by group (`kits_norms(..., by = )`): one panel per domain x group, each group in its own
 #' colour.
 #'
-#' @seealso `plot()` of a [kits_item_table()]: the growth curves with the items.
+#' @seealso `plot()` of a `as.data.frame(item, what = "table")`: the growth curves with the items.
 #' @param x The result of [kits_norms()] (it can have a `segment` column).
 #' @param scores Optional: the scores of the children (a [kits_subj()] result, or a data.frame with
 #'   `theta` and `age_m`; for a norm by group also the group columns), drawn behind the curves.
@@ -501,20 +554,6 @@ print.kits_norms <- function(x, digits = 2, n = NULL, ...) {
 #' @return A plotly plot.
 #' @examples
 #' library(dplyr)
-#' norm <- data.frame(
-#'   age_m = c(6, 12, 18),
-#'   mu = c(40, 55, 62),
-#'   sigma = 5,
-#'   epsilon = 0,
-#'   delta = 1,
-#'   P3 = c(31, 46, 53),
-#'   P50 = c(40, 55, 62),
-#'   P97 = c(49, 64, 71)
-#' )
-#' class(norm) <- c("kits_norms", "kits_table", "data.frame")
-#' p <- plot(norm, pct = c(3, 50, 97))
-#' if (interactive()) p
-#'
 #' # One norm per sex: one panel per sex
 #' set.seed(1)
 #' age <- runif(1200, 3, 24)
@@ -532,6 +571,7 @@ plot.kits_norms <- function(x, scores = NULL, pct = c(3, 10, 50, 90, 97),
   need_number(min_cell, "min_cell", "one number of at least 1", lower = 1)
   abort_if(length(pct) == 0, "`pct` needs at least one percentile.")
   children <- norm_children(scores)
+  x <- norm_rows(x)   # kits_norms：它的表（by、量尺在屬性）
   if (!is.null(attr(x, "by"))) {
     return(norm_groups_plot(x, pct, age_ticks, y_range, children, persons, min_cell))
   }

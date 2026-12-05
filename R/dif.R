@@ -59,25 +59,31 @@
 #'   of every group and of the joint calibration (as eRm's `LRtest()`).
 #' @param anchor The origin of the item DIF (two groups): `"mean"` (default) or `"gini"`; see
 #'   Details.
-#' @return A data.frame (class `kits_dif`): with two groups one row per compared item, `item_id`
-#'   and `dif` (logits; no rows with more groups), and the attributes
+#' @return A `kits_dif`, a list (since 1.0; before, a table with attributes) with the fields
+#'   * `items`: with two groups one row per compared item (no rows with more groups): `item_id`,
+#'     `dif` (logits) and `se`; `as.data.frame(x)` gives this table, `confint(x)` its intervals and
+#'     `vcov(x)` the covariance matrix of `dif`;
+#'   * `steps`: one row per pair of groups and step: `item_id`, `item_score`, `group_1`, `group_2`,
+#'     `diff` (beta in `group_2` minus beta in `group_1`), `se`, `z`;
 #'   * `lrtest`: `LR`, `df`, `p`, `split` (how the groups were formed), `rule` (`unobserved`) and
 #'     `groups`, one row per group: `group`, `n`, `n_info` (informative person-waves), `n_items`,
-#'     `n_steps` (steps estimated), `n_par` (free step parameters), `logLik`;
-#'   * `steps`: one row per group and estimated step: `group`, `item_id`, `item_score`, `beta`, `se`
-#'     (on the origin of the joint calibration);
-#'   * `full`: the joint calibration: `item_id`, `item_score`, `beta`, `se`, with attributes
-#'     `logLik` and `n_par`;
-#'   * `diff`: one row per pair of groups and step: `item_id`, `item_score`, `group_1`, `group_2`,
-#'     `diff` (beta in `group_2` minus beta in `group_1`), `se`, `z`;
+#'     `n_steps` (steps estimated), `n_par` (free step parameters), `logLik`. `logLik(x)` is the
+#'     model with DIF (each group its own steps): the sum of the groups' `logLik`, df the sum of
+#'     their `n_par`;
+#'   * with two groups (otherwise NULL): `overall` (`stat`, `df`, `p`: the test that any item has
+#'     DIF), `groups` (`ref`, `focal` and the person-waves `n` of each), `anchor` (`method` and the
+#'     anchor `items`) and `left_out` (items not compared: in one group only, or with different
+#'     scores);
 #'   * `unobserved`: the steps of answered items that a group does not estimate: `group`, `item_id`,
 #'     `item_score`, `reason`, `left_out` (the item's responses in that group are left out of the
 #'     joint calibration too);
-#'   * with two groups (otherwise NULL): `overall` (`stat`, `df`, `p`: the test that any item has
-#'     DIF), `groups` (`ref`, `focal` and the person-waves `n` of each), `se` (of each `dif`),
-#'     `anchor` (`method` and the anchor `items`) and
-#'     `left_out` (items not compared: in one group only, or with different scores);
-#'   * `diagnostics` (see [kits_check()]) and `info` (see [kits_provenance()]).
+#'   * `scale` (`NA`: DIF is not on a named scale), `diagnostics` (see [kits_check()]) and `info`
+#'     (the provenance; see `summary(x)`).
+#'
+#'   Not part of the object spec (they may change): `group_steps` (one row per group and estimated
+#'   step: `group`, `item_id`, `item_score`, `beta`, `se`, on the origin of the joint calibration),
+#'   `full` (the joint calibration: `item_id`, `item_score`, `beta`, `se`) and `vcov`.
+#'   `as.data.frame(x, what = "steps")` gives the points of `plot(x, type = "steps")`.
 #' @seealso [kits_dif_combine()] to combine two cohorts, [kits_drift()], [kits_itemfit()].
 #' @references
 #' Andersen, E. B. (1973). A goodness of fit test for the Rasch model. *Psychometrika, 38*, 123-140.
@@ -102,7 +108,7 @@
 #' dif <- X |>
 #'   kits_dif(sex)
 #' dif
-#' attr(dif, "lrtest")$p
+#' dif$lrtest$p
 #'
 #' # Andersen's median split; do the steps stay the same across waves?
 #' kits_dif(X, "raw")
@@ -158,7 +164,31 @@ kits_dif <- function(data, group, item = NULL, ref = NULL, by = NULL, persons = 
                                  data_fingerprint(all_resp),
                                  persons = persons_fingerprint(distinct(resp, visit_id, group)),
                                  input = data_input(data, data_expr))
-  out
+  dif_result(out)
+}
+
+# 1.0（spec §2.6）：計算時的表加屬性，改成 list。欄位的順序固定：items, steps, lrtest, overall, groups, anchor,
+# left_out, unobserved, scale, diagnostics, info；後面是不列入規格的 group_steps（每組的步驟參數）、
+# full（全部一起的校準）、vcov（items$dif 的共變異）
+dif_result <- function(out) {
+  se <- attr(out, "se")
+  items <- data.frame(item_id = as.character(out$item_id), dif = as.numeric(out$dif),
+                      se = if (is.null(se)) rep(NA_real_, nrow(out)) else unname(se[out$item_id]))
+  structure(list(items = kits_table(items),
+                 steps = attr(out, "diff"),
+                 lrtest = attr(out, "lrtest"),
+                 overall = attr(out, "overall"),
+                 groups = attr(out, "groups"),
+                 anchor = attr(out, "anchor"),
+                 left_out = attr(out, "left_out"),
+                 unobserved = attr(out, "unobserved"),
+                 scale = NA_character_,
+                 diagnostics = attr(out, "diagnostics"),
+                 info = attr(out, "info"),
+                 group_steps = attr(out, "steps"),
+                 full = attr(out, "full"),
+                 vcov = attr(out, "vcov")),
+            class = "kits_dif")
 }
 
 # 沒有給 group：kits_resp 的 by 欄（預設 sex）
@@ -169,13 +199,13 @@ dif_by <- function(data, by, persons) {
   if (is.null(by)) "sex" else by
 }
 
-# item：NULL（在這裡校準），或同一份資料的 kits_item（kits() 的結果也可以）。
+# item：NULL（在這裡校準），或同一份資料的 kits_item（kits_omni() 的結果也可以）。
 # 回傳可以直接用的 item（沒有固定參數的自由校準），否則 NULL
 lrt_check_item <- function(item, all_resp) {
   if (is.null(item)) {
     return(NULL)
   }
-  if (inherits(item, "kits")) item <- item$item
+  if (inherits(item, "kits_omni")) item <- item$item
   abort_if(!inherits(item, "kits_item"),
            "`item` must be the kits_item() calibration of `data`, or NULL (the joint model is ",
            "then calibrated here).")
@@ -415,11 +445,11 @@ lrt_tell_unobserved <- function(tab) {
     kits_inform(sprintf("%d step(s) are not observed in a group, so that group does not estimate ",
                         length(ids$steps)),
                 "them (each group uses the steps it observes): ", some_ids(ids$steps, 6),
-                ". See attr(x, \"unobserved\").", class = "kits_message_data")
+                ". See x$unobserved.", class = "kits_message_data")
   }
   if (length(ids$items) > 0) {
     kits_warn("Item(s) left out of a group and of the joint calibration: ", some_ids(ids$items, 10),
-              ". See attr(x, \"unobserved\") for the reasons.", class = "kits_warning_data")
+              ". See x$unobserved for the reasons.", class = "kits_warning_data")
   }
 }
 
@@ -511,7 +541,7 @@ lrt_diff <- function(steps, levels) {
 # 分數有缺）這組不用。兩組都有、分數也相同的題才比較。多於兩組（或可以比的題少於 2 題、一組不能
 # 校準）時沒有列
 dif_items <- function(resp, levels, ref, anchor = "mean") {
-  out <- kits_table(data.frame(item_id = character(), dif = numeric()), "kits_dif")
+  out <- kits_table(data.frame(item_id = character(), dif = numeric()))   # 計算時的表；kits_dif() 最後改成 list
   if (length(levels) != 2) {
     return(out)
   }
@@ -538,9 +568,10 @@ dif_items <- function(resp, levels, ref, anchor = "mean") {
   out <- data.frame(item_id = steps[[ref]]$item_id, dif = rel[[ref]] - rel[[focal]]) |>
     summarise(dif = mean(dif), .by = item_id) |>
     arrange(sort_rank(item_id)) |>
-    kits_table("kits_dif")
+    kits_table()
   attr(out, "overall") <- dif_overall(steps)
   attr(out, "se") <- dif_se(steps, out$item_id)
+  attr(out, "vcov") <- dif_vcov(steps, out$item_id)
   attr(out, "anchor") <- list(method = "mean", items = character(0))
   if (anchor == "gini") out <- dif_anchor_gini(out, steps)
   attr(out, "groups") <- list(ref = ref, focal = focal, n = n)
@@ -629,6 +660,7 @@ dif_anchor_gini <- function(out, steps) {
   out$dif <- out$dif - out$dif[j]
   out$dif[j] <- 0
   attr(out, "se") <- stats::setNames(se, out$item_id)
+  attr(out, "vcov") <- structure(V, dimnames = list(out$item_id, out$item_id))   # 錨題的列和欄是 0
   attr(out, "anchor") <- list(method = "gini", items = out$item_id[j])
   out
 }
@@ -651,6 +683,16 @@ dif_se <- function(steps, items) {
     sqrt(drop(t(w) %*% S %*% w))
   })
   stats::setNames(se, items)
+}
+
+# items$dif 的共變異（vcov(dif)）：W C (V_1 + V_2) C' W'，W 的一列是一題的步驟的權重（和 dif_se() 同一個 S）
+dif_vcov <- function(steps, items) {
+  n <- length(steps[[1]]$beta)
+  C <- diag(n) - matrix(1 / n, n, n)
+  S <- C %*% (steps[[1]]$V + steps[[2]]$V) %*% t(C)
+  ids <- steps[[1]]$item_id
+  W <- matrix(t(vapply(items, \(it) (ids == it) / sum(ids == it), numeric(n))), nrow = length(items))
+  structure(W %*% S %*% t(W), dimnames = list(items, items))
 }
 
 dif_diagnostics <- function(x, n_na) {
@@ -707,9 +749,9 @@ lrt_largest <- function(d) {
 #' @export
 print.kits_dif <- function(x, digits = 2, n = NULL, ...) {
   need_digits(digits)
-  lr <- attr(x, "lrtest")
+  lr <- x$lrtest
   if (!is.null(lr)) {
-    big <- lrt_largest(attr(x, "diff"))
+    big <- lrt_largest(x$steps)
     cat(sprintf("<kits_dif> groups by %s\n", lr$split))
     cat(strwrap(paste0("Groups: ", paste0(lr$groups$group, " (n = ", lr$groups$n, ")", collapse = ", ")),
                 width = 100, exdent = 2), sep = "\n")
@@ -717,14 +759,14 @@ print.kits_dif <- function(x, digits = 2, n = NULL, ...) {
                 format.pval(lr$p, digits = 3)))
     cat(sprintf("Largest |step difference|: %s logits (%s)\n", fmt(big$value, digits), big$text))
   }
-  g <- attr(x, "groups")
+  g <- x$groups
   if (!is.null(g)) {
-    ov <- attr(x, "overall")
+    ov <- x$overall
     cat(sprintf("Item DIF in logits: %s minus %s (positive = harder for %s, favors %s)\n", g$ref,
                 g$focal, g$ref, g$focal))
     cat(sprintf("Overall DIF test: chi-square = %s, df = %d, p = %s\n", fmt(ov$stat, digits), ov$df,
                 format.pval(ov$p, digits = 3)))
-    an <- attr(x, "anchor")
+    an <- x$anchor
     if (!is.null(an)) {
       cat(if (an$method == "gini") {
         sprintf("Anchor: %s (Gini; its dif is 0 by definition and is not tested)\n", an$items)
@@ -732,16 +774,16 @@ print.kits_dif <- function(x, digits = 2, n = NULL, ...) {
         "Anchor: the mean of all compared items\n"
       })
     }
-    print_rows(x, digits, n, ...)
-    left <- attr(x, "left_out")
+    print_rows(x$items, digits, n, ...)
+    left <- x$left_out
     if (length(left) > 0) cat("Left out (not in both groups with the same scores):", left, "\n")
   }
-  if (NROW(attr(x, "unobserved")) > 0) {
-    ids <- lrt_unobserved_ids(attr(x, "unobserved"))
-    cat(sprintf("Not estimated in a group: %d step(s), %d item(s); see attr(x, \"unobserved\")\n",
+  if (NROW(x$unobserved) > 0) {
+    ids <- lrt_unobserved_ids(x$unobserved)
+    cat(sprintf("Not estimated in a group: %d step(s), %d item(s); see x$unobserved\n",
                 length(ids$steps), length(ids$items)))
   }
-  checks_line(attr(x, "diagnostics"))
+  checks_line(x$diagnostics)
   invisible(x)
 }
 
@@ -751,9 +793,9 @@ print.kits_dif <- function(x, digits = 2, n = NULL, ...) {
 summary.kits_dif <- function(object, digits = 2, n = 10, ...) {
   need_digits(digits)
   need_rows(n)
-  d <- as.data.frame(attr(object, "diff"))
+  d <- as.data.frame(object$steps)
   structure(list(object = object, largest = kits_table(utils::head(d[order(-abs(d$diff)), ], n)),
-                 n_diff = nrow(d), digits = digits), class = "kits_dif_summary")
+                 n_diff = nrow(d), diagnostics = object$diagnostics, digits = digits), class = "kits_dif_summary")
 }
 
 #' @rdname kits_dif
@@ -763,18 +805,52 @@ print.kits_dif_summary <- function(x, ...) {
   print(x$object, digits = digits)
   cat(paste0("\nGroups (n = person-waves; n_info = informative; n_par = free step parameters; ",
              "logLik = conditional):\n"))
-  print(format_table(attr(x$object, "lrtest")$groups, digits), row.names = FALSE, right = TRUE)
+  print(format_table(x$object$lrtest$groups, digits), row.names = FALSE, right = TRUE)
   cat(sprintf("\nLargest step differences (%d of %d; diff = beta in group_2 minus group_1):\n",
               nrow(x$largest), x$n_diff))
   print(format_table(x$largest, digits), row.names = FALSE, right = TRUE)
-  u <- as.data.frame(attr(x$object, "unobserved"))
+  u <- as.data.frame(x$object$unobserved)
   if (nrow(u) > 0) {
     u <- summarise(u, n = n(), .by = group)
     cat(sprintf("\nSteps not estimated in a group: %s\n", paste0(u$group, ": ", u$n, collapse = ", ")))
   }
   cat("\nDiagnostics:\n")
-  print(attr(x$object, "diagnostics"))
+  print(x$object$diagnostics)
   invisible(x)
+}
+
+#' @rdname kits_dif
+#' @export
+as.data.frame.kits_dif <- function(x, row.names = NULL, optional = FALSE, what = c("items", "steps"), ...) {
+  what <- match_option(what, c("items", "steps"), "what")
+  if (what == "items") {
+    return(drop_table_class(as.data.frame(x$items)))
+  }
+  pts <- dif_steps_points(x, unique(as.data.frame(x$full)$item_id))
+  list_rbind(unname(pts))
+}
+
+#' @rdname kits_dif
+#' @export
+logLik.kits_dif <- function(object, ...) {
+  g <- object$lrtest$groups   # 允許 DIF 的全模型：每組各自的步驟參數
+  structure(sum(g$logLik), df = sum(g$n_par), nobs = sum(g$n), class = "logLik")
+}
+
+#' @rdname kits_dif
+#' @export
+vcov.kits_dif <- function(object, ...) {
+  abort_if(is.null(object$vcov), "This DIF result has no item DIF (it needs two groups).", class = "kits_error_input")
+  object$vcov
+}
+
+#' @rdname kits_dif
+#' @export
+nobs.kits_dif <- function(object, ...) sum(object$lrtest$groups$n)
+
+# kits_dif 的每題 DIF 表（kits_dif_combine()、kits_item_table() 也收一般的表：item_id、dif）
+dif_table <- function(dif) {
+  if (inherits(dif, "kits_dif") && !is.data.frame(dif)) dif$items else dif
 }
 
 
@@ -797,7 +873,7 @@ print.kits_dif_summary <- function(x, ...) {
 #'   warning, until kits 1.0.
 #' @return A data.frame, one row per item: `item_id`, `dif_` for each cohort, `dir_` for each cohort,
 #'   and the combined `DIF` (`"none"`, `"favors girls"`, `"favors boys"` or `"inconsistent"` with
-#'   `ref = "boy"`), which [kits_item_table()] uses to colour the items.
+#'   `ref = "boy"`), which `as.data.frame(item, what = "table")` uses to colour the items.
 #' @examples
 #' library(dplyr)
 #' d1 <- tibble(item_id = c("a1", "a2", "a3", "a4"), dif = c(0.1, 0.5, 0.4, -0.5))
@@ -817,6 +893,8 @@ kits_dif_combine <- function(..., cut = 0.3, cohorts = NULL, d1, d2) {
   }
   difs <- list(...)
   abort_if(length(difs) < 2, "Give the kits_dif() results of at least two cohorts.")
+  sides <- lapply(difs, dif_sides)
+  difs <- lapply(difs, dif_table)
   if (is.null(cohorts)) cohorts <- dots_names(substitute(list(...)), names(difs))
   abort_if(length(cohorts) != length(difs) || anyNA(cohorts) || anyDuplicated(cohorts) > 0,
            sprintf("`cohorts` needs %d different names, one per cohort.", length(difs)))
@@ -826,7 +904,6 @@ kits_dif_combine <- function(..., cut = 0.3, cohorts = NULL, d1, d2) {
              sprintf("The DIF of cohort %s must have one row per item.", cohorts[k]))
   }
   need_dif_cut(cut)
-  sides <- lapply(difs, dif_sides)
   g <- sides[[1]]
   for (k in seq_along(sides)[-1]) {
     abort_if(!identical(c(g$ref, g$focal), c(sides[[k]]$ref, sides[[k]]$focal)),
@@ -892,7 +969,7 @@ dif_labels <- function(focal, ref) {
 
 # 一個 kits_dif() 的兩組（ref、focal）；沒記錄的表（例如自己做的）照 ref = "boy"
 dif_sides <- function(dif) {
-  g <- attr(dif, "groups")
+  g <- if (inherits(dif, "kits_dif") && !is.data.frame(dif)) dif$groups else attr(dif, "groups")
   if (is.null(g)) list(ref = "boy", focal = "girl") else list(ref = g$ref, focal = g$focal)
 }
 

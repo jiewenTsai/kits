@@ -57,8 +57,8 @@ test_that("kits_dif(): the warm start gives the same estimates as starting from 
     local_mocked_bindings(cml_start = function(...) NULL)
     suppressMessages(kits_dif(X, group = group))
   })
-  expect_equal(attr(warm, "lrtest")$LR, attr(cold, "lrtest")$LR, tolerance = 1e-6)
-  num <- vapply(warm, is.numeric, TRUE)
+  expect_equal(warm$lrtest$LR, cold$lrtest$LR, tolerance = 1e-6)
+  num <- vapply(warm$items, is.numeric, TRUE)
   expect_equal(as.data.frame(warm)[num], as.data.frame(cold)[num], tolerance = 1e-6)
 })
 

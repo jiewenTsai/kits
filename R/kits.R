@@ -35,11 +35,11 @@
 #' @return A `kits_item`: a list that prints briefly. Its elements:
 #'   * `thresholds`: one row per step: `item_id`, `item_score` (the step), `beta`, `beta_se`, `thr`,
 #'   `thr_se`. Also returned by `coef()`.
-#'   * `fit`: the CML fit (class `kits_fit`, see [kits_cml()]). It carries the scale and the
+#'   * `fit`: the CML fit (class `kits_fit`). It carries the scale and the
 #'     left-out fixed items, so it can stand in for the result; its `inputs$design` holds the item
 #'     patterns of the calibration itself (without left-out items), numbered on their own: use
 #'     `design` (below) for the `pattern_id` of the result.
-#'   * `stats`: the sufficient statistics of the CML (class `kits_stats`, see [kits_stats()]).
+#'   * `stats`: the sufficient statistics of the CML (class `kits_stats`).
 #'   * `n_persons`: the number of person-waves in the calibration.
 #'   * `left_out`: fixed items left out of the calibration (no 0 score, or one score only, and
 #'   no score above their fixed steps).
@@ -48,7 +48,7 @@
 #'   * `itemfit`: the conditional item fit on the calibration data, as [kits_itemfit()] (NULL when
 #'   it cannot be computed).
 #'   * `diagnostics`: the checks of the calibration (see [kits_check()]).
-#'   * `info`: the call, settings and data fingerprint (see [kits_provenance()]).
+#'   * `info`: the call, settings and data fingerprint (see [kits_info]).
 #' @examples
 #' library(dplyr)
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
@@ -397,7 +397,7 @@ itemfit_row <- function(itemfit) {
   diag_row("item fit", length(bad), "note", msg)
 }
 
-# 印出的題目適配一行（太長時兩行）；where 是物件的名字（kits() 裡是 x$item）。
+# 印出的題目適配一行（太長時兩行）；where 是物件的名字（kits_omni() 裡是 x$item）。
 # 沒有 itemfit 這個元素（舊的物件）時不印
 itemfit_lines <- function(x, where = "x") {
   if (!"itemfit" %in% names(x)) {
@@ -494,7 +494,7 @@ print.kits_item <- function(x, digits = 2, n = 6, ...) {
   invisible(x)
 }
 
-# print.kits_item() 和 print.kits() 的前半：標題、量尺、門檻表、沒放進校準的題。物件不完整時 FALSE
+# print.kits_item() 和 print.kits_omni() 的前半：標題、量尺、門檻表、沒放進校準的題。物件不完整時 FALSE
 print_item_head <- function(x, digits, n) {
   thr <- x$thresholds
   if (!is.data.frame(thr) || is.null(x$fit)) {
@@ -563,20 +563,20 @@ coef.kits_item <- function(object, rp = 0.5, ...) {
 #'
 #' @inheritParams kits_item
 #' @inheritParams kits_subj
-#' @return A `kits`: a list with `item` (the [kits_item()] result), `subj` (the [kits_subj()] result),
+#' @return A `kits_omni`: a list with `item` (the [kits_item()] result), `subj` (the [kits_subj()] result),
 #'   `scale`, `diagnostics` (those of `item` and `subj`) and `info`.
 #' @examples
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 #' X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
-#' k <- kits(X)
+#' k <- kits_omni(X)
 #' k
 #' k$subj |>
 #'   head()
 #' p <- plot(k)
 #' if (interactive()) p
 #' @export
-kits <- function(data, ..., scale = NULL, fixed_params = NULL, persons = NULL) {
-  no_extra_args(..., fun = "kits")
+kits_omni <- function(data, ..., scale = NULL, fixed_params = NULL, persons = NULL) {
+  no_extra_args(..., fun = "kits_omni")
   call <- call_text(sys.call())
   data_expr <- substitute(data)
   resp <- resp_mark(resp_long(data, gaps = is.null(fixed_params)))   # 已經檢查過、轉成長格式
@@ -593,15 +593,15 @@ kits <- function(data, ..., scale = NULL, fixed_params = NULL, persons = NULL) {
     d
   }
   diagnostics <- kits_table(rbind(pre(item$diagnostics, "item"), pre(attr(subj, "diagnostics"), "subj")), "kits_diagnostics")
-  structure(list(item = item, subj = subj, scale = item$scale, diagnostics = diagnostics, info = item$info), class = "kits")
+  structure(list(item = item, subj = subj, scale = item$scale, diagnostics = diagnostics, info = item$info), class = "kits_omni")
 }
 
 
-#' @rdname kits
-#' @param x A `kits`.
+#' @rdname kits_omni
+#' @param x A `kits_omni`.
 #' @param digits Decimals to print (only the printout is rounded; the object keeps full precision).
 #' @export
-print.kits <- function(x, digits = 2, ...) {
+print.kits_omni <- function(x, digits = 2, ...) {
   need_digits(digits)
   # 題目參數的前半和題目適配；最後只印一行 Checks（item 和 subj 合起來），下一步是計分之後的
   if (print_item_head(x$item, digits, n = 6)) cat(itemfit_lines(x$item, "x$item"), sep = "\n")
@@ -612,21 +612,21 @@ print.kits <- function(x, digits = 2, ...) {
   cat(sprintf("Abilities (WLE, $subj): %d person-waves, theta mean %s, SD %s, range %s to %s\n",
               length(th), fmt(mean(th), digits), fmt(stats::sd(th), digits), fmt(min(th), digits),
               fmt(max(th), digits)))
-  cat("Next: plot(x) (Wright map), x$subj |> kits_subj_table(),\n",
+  cat("Next: plot(x) (Wright map), as.data.frame(x$subj, what = \"raw_table\"),\n",
       "      kits_linking(x$item, ...) to link this scale to another.\n", sep = "")
   checks_line(x$diagnostics)
   invisible(x)
 }
 
 
-#' @rdname kits
+#' @rdname kits_omni
 #' @param ... Not used.
 #' @export
-plot.kits <- function(x, ...) {
+plot.kits_omni <- function(x, ...) {
   wright_plot(x$item$thresholds, x$subj$theta)
 }
 
-# Wright map（內部用；plot(kits) 和 plot(item, type = "wright", scores = )）：左邊孩子的能力（分組的人數），
+# Wright map（內部用；plot(kits_omni) 和 plot(item, type = "wright", scores = )）：左邊孩子的能力（分組的人數），
 # 右邊每題每個步驟的門檻，題目照 milestone step 由易到難排
 wright_plot <- function(thresholds, theta) {
   levels <- thresholds |>

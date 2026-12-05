@@ -14,7 +14,7 @@ test_that("the main results pass the spec", {
     resp = kits_resp(A),
     item = ia,
     subj = kits_subj(A, ia),
-    kits = kits(A),
+    kits = kits_omni(A),
     link = kits_linking(ib, ia, n_boot = 10),
     link_anchors = suppressWarnings(kits_linking(list(
       lan = kits_item(kits_resp(dplyr::filter(kitm03$responses, domain == "lan")), scale = "lan M03"),
@@ -28,6 +28,21 @@ test_that("the main results pass the spec", {
   for (nm in names(objs)) {
     expect_no_error(validate_kits(objs[[nm]]), message = nm)
   }
+})
+
+test_that("kits_link keeps n_failed: a count with resamples, NA without (spec 2.5)", {
+  ia <- kits_item(A, scale = "A")
+  ib <- kits_item(B, scale = "B")
+  boot <- kits_linking(ib, ia, n_boot = 10)
+  expect_true("n_failed" %in% names(boot))
+  expect_true(is.numeric(boot$n_failed) && boot$n_failed >= 0)
+  expect_equal(nrow(boot$draws), 10 - boot$n_failed)
+  none <- kits_linking(ib, ia)
+  expect_true("n_failed" %in% names(none))
+  expect_true(is.na(none$n_failed))
+  bad <- boot
+  bad$n_failed <- NULL
+  expect_error(validate_kits(bad), "n_failed", class = "kits_error_spec")
 })
 
 test_that("validate_kits names what is missing", {

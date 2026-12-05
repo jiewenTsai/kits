@@ -15,7 +15,7 @@ as_forms <- function(forms, parms) {
     if (is.null(names(out))) names(out) <- paste("form", seq_along(out))
     names(out)[names(out) == ""] <- paste("form", which(names(out) == ""))
   } else {
-    kits_abort("`forms` must be a kits_subj_table() result, ",
+    kits_abort("`forms` must be an as.data.frame(scores, what = \"raw_table\") result, ",
                "a named list of item patterns (character vectors), ",
                "or one item pattern.", class = "kits_error_input")
   }
@@ -36,7 +36,7 @@ as_links <- function(link) {
   }
   if (inherits(link, "kits_link")) link <- list(link)
   abort_if(!is.list(link) || !all(map_lgl(link, \(l) inherits(l, "kits_link"))),
-           "`link` must be a link (kits_linking(), kits_link_line()) or a list of links, ",
+           "`link` must be a link (kits_linking()) or a list of links, ",
            "in the order they are applied.")
   link
 }
@@ -63,8 +63,8 @@ usable_run <- function(ok, best) {
 #' Details: `jw.tutor::tutor("information")` and tutorial_algorithms/06_scale.html.
 #'
 #' @param item The item parameters: a [kits_item()] result (its step parameters `beta`, on its calibration scale),
-#'   or a [kits()], or a data.frame with `item_id`, `item_score`, `beta`.
-#' @param forms The forms: a [kits_subj_table()] result (the standard form of each wave, from `attr(, "forms")`),
+#'   or a [kits_omni()], or a data.frame with `item_id`, `item_score`, `beta`.
+#' @param forms The forms: an `as.data.frame(scores, what = "raw_table")` result (the standard form of each wave, from `attr(, "forms")`),
 #'   a named list of item patterns (character vectors of item ids), or one item pattern.
 #' @param theta The grid, on the calibration scale of `item` (logits).
 #' @param link Optional: a link or a list of links (applied in order) to report the results on another scale, for example
@@ -76,7 +76,7 @@ usable_run <- function(ok, best) {
 #'   `bias`, `sd`, `rmse`; on the scale in `attr(, "scale")`.
 #'   `attr(, "ranges")`: one row per form, `form`, `n_items`, `max_raw`, `from`, `to` (the usable range; NA when no
 #'   point of the grid reaches the criterion), `min_rmse` and `at` (where it is smallest).
-#'   `attr(, "criterion")`, diagnostics and [kits_provenance()] too. `plot()` draws the RMSE curves.
+#'   `attr(, "criterion")`, diagnostics and [kits_info] too. `plot()` draws the RMSE curves.
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}
@@ -161,12 +161,12 @@ precision_diagnostics <- function(ranges, criterion) {
     if (is.na(r$from)) {
       return(diag_row(paste("usable range,", r$form), NA, "note",
                       sprintf("RMSE never below %.3g on the grid (smallest %.3g): the form is too short for this criterion",
-                              criterion, r$min_rmse)))
+                              criterion, r$min_rmse), group = r$form))
     }
     status <- if (r$at_edge) "note" else "ok"
     detail <- if (r$at_edge) "; the range reaches the end of the grid, so widen `theta`" else ""
     diag_row(paste("usable range,", r$form), r$to - r$from, status,
-             sprintf("RMSE < %.3g from %.2f to %.2f%s", criterion, r$from, r$to, detail))
+             sprintf("RMSE < %.3g from %.2f to %.2f%s", criterion, r$from, r$to, detail), group = r$form)
   })
   diag_table(rows)
 }

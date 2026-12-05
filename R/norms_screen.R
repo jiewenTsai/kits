@@ -18,7 +18,7 @@
 #'   * `waves`: one row per (cohort x) wave: `cohort` (when given), `wave_m`, `n`, `floor_pct` (the
 #'     percentage at the lowest score), `normed` (`FALSE` means left out of the norms).
 #'   * `normed`: one `TRUE`/`FALSE` per person-wave, in input order (NA in `x` is `FALSE`).
-#'   * `cut`, `diagnostics` (see [kits_check()]) and `info` (see [kits_provenance()]).
+#'   * `cut`, `diagnostics` (see [kits_check()]) and `info` (see [kits_info]).
 #' @param ... Not used: an argument the function does not have stops with an error (class
 #'   `kits_error_input`).
 #' @examples

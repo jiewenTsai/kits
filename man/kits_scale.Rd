@@ -2,28 +2,21 @@
 % Please edit documentation in R/accessors.R
 \name{kits_scale}
 \alias{kits_scale}
-\alias{kits_screen_rule}
-\alias{kits_link_has_error}
-\title{The scale, the screening rule and the linking error of a result}
+\title{The scale of a result}
 \usage{
 kits_scale(x, what = c("scale", "beta"))
-
-kits_screen_rule(x)
-
-kits_link_has_error(x)
 }
 \arguments{
-\item{x}{A kits result: \code{\link[=kits_item]{kits_item()}}, \code{\link[=kits]{kits()}}, \code{\link[=kits_subj]{kits_subj()}}, \code{\link[=kits_drift]{kits_drift()}}, a link, a table
-of kits, or (for the two link functions) \code{\link[=kits_linking]{kits_linking()}} or \code{\link[=kits_link_line]{kits_link_line()}}.}
+\item{x}{A kits result: \code{\link[=kits_item]{kits_item()}}, \code{\link[=kits_omni]{kits_omni()}}, \code{\link[=kits_subj]{kits_subj()}}, \code{\link[=kits_drift]{kits_drift()}}, a link, a table
+of kits.}
 
 \item{what}{\code{"scale"} (the scale of the values) or \code{"beta"} (the scale of the step parameters).}
 }
 \value{
-\code{kits_scale()}: one string or \code{NA}; \code{kits_screen_rule()}: one string;
-\code{kits_link_has_error()}: \code{TRUE} or \code{FALSE}.
+One string or \code{NA}.
 }
 \description{
-Small accessors for packages that read kits results (for example jw.tutor, which explains
+An accessor for packages that read kits results (for example jw.tutor, which explains
 them), so they need no internal functions.
 }
 \details{
@@ -34,27 +27,10 @@ was recorded, or the result is not on a named scale (responses, DIF). Since 0.35
 reads \code{\link[=kits_drift]{kits_drift()}} (its \code{scale}), and a link or \code{\link[=kits_link_check]{kits_link_check()}} (the scale it links
 to, \code{to_scale}; the other end is \code{x$from_scale}). Use it instead of \code{attr(x, "scale")} or
 \code{x$scale}: it works for tables and lists alike.
-\item \code{kits_screen_rule()}: the screening rule of a link as one line, for example
-\code{"|e| > 2 SD(e)"}.
-\item \code{kits_link_has_error()}: whether a link carries resamples for its linking error
-(\code{n_boot > 0}).
-}
-}
-\section{Lifecycle}{
-Since 0.35.0 these are scheduled to be removed in kits 1.0. They still work and give the same numbers; called from outside kits, each warns once per R session (class \code{kits_warning_deprecated}).
-\itemize{
-\item \code{kits_link_has_error()}: use \code{!is.null(link$draws)}.
-\item \code{kits_screen_rule()}: use \code{link$settings} (cut, spread, unit).
 }
 }
 \examples{
 betas <- list(a1 = c(-1, 0), a2 = 0.5, a3 = -0.5)
 item <- kits_item(kits_sim(rnorm(300), betas, seed = 1), scale = "demo")
 kits_scale(item)
-
-own <- data.frame(id = paste0("p", 1:6), item = paste0("p", 1:6), from = c(-2, -1, 0, 1, 2, 3),
-                  to = c(-1, 0, 1, 2, 3, 4.5))
-link <- kits_link_error(kits_link_line(kits_link_screen(own)), n_boot = 50, seed = 1)
-kits_screen_rule(link)
-kits_link_has_error(link)
 }

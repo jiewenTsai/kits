@@ -17,7 +17,7 @@ kits_item_restscore(data, item, min_n = 100, ...)
 \code{\link[=kits_resp]{kits_resp()}} table (its columns of the child are then the \code{persons}). One domain only;
 gaps in the observed scores are allowed.}
 
-\item{item}{The item parameters: the result of \code{\link[=kits_item]{kits_item()}} (or its \code{fit}), or a \code{\link[=kits]{kits()}},
+\item{item}{The item parameters: the result of \code{\link[=kits_item]{kits_item()}} (or its \code{fit}), or a \code{\link[=kits_omni]{kits_omni()}},
 or a data.frame with \code{item_id}, \code{item_score}, \code{beta}.}
 
 \item{min_n}{Smallest number of persons in an item pattern for it to be tested (skipped

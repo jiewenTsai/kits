@@ -13,9 +13,11 @@ kits_check(..., all = FALSE)
 }
 \value{
 A table (a data.frame), warnings first: \code{object}, and the diagnostics columns \code{check},
-\code{value}, \code{status} (\code{"ok"}, \code{"note"} or \code{"warn"}), \code{message} and \code{id}. \code{id} (since 0.35.0) is a
-fixed code for the check (for example \code{"slope_vs_1"}, \code{"reliability_wave"}): match \code{id} in code,
-since the text of \code{check} and \code{message} may change. \code{id} is not printed.
+\code{group}, \code{value}, \code{status} (\code{"ok"}, \code{"note"} or \code{"warn"}), \code{message} and \code{id}. \code{id} (since 0.35.0)
+is a fixed code for the check (for example \code{"slope_vs_1"}, \code{"reliability_wave"}): match \code{id} in
+code, since the text of \code{check} and \code{message} may change; one kind of check has one id. \code{group}
+(since 1.0) is the wave, cohort, form or norm group a check is about (for example \code{"12"} for
+the reliability at wave 12), \code{NA} when it is about the whole result. \code{id} is not printed.
 }
 \description{
 Every main result of kits checks itself when it is made and keeps a diagnostics table
@@ -30,19 +32,19 @@ The checks:
 \item \code{\link[=kits_item]{kits_item()}}: convergence, gradient, Hessian, extreme estimates, category counts, item
 pattern sizes (note below 400 person-waves) and item fit (infit or outfit outside 0.6 to 1.4).
 \item \code{\link[=kits_subj]{kits_subj()}}: shares of zero, perfect and misfit scores, and the reliability of each wave.
-\item \code{\link[=kits_subj_table]{kits_subj_table()}}: person-waves who answered items outside the standard form of their wave.
+\item \code{as.data.frame(scores, what = "raw_table")}: person-waves who answered items outside the standard form of their wave.
 \item \code{\link[=kits_itemfit]{kits_itemfit()}}: whether the item parameters were calibrated on these data.
-\item Links (\code{\link[=kits_linking]{kits_linking()}}, \link{kits_link_steps}): points kept and dropped, the correlation of the
+\item Links (\code{\link[=kits_linking]{kits_linking()}}): points kept and dropped, the correlation of the
 kept points, the linking error, slope vs 1, the common-item share and the domain balance.
 \item \code{\link[=kits_link_check]{kits_link_check()}}: a check method that differs from the link by more than 2 errors
 (or \code{tol}).
-\item \code{\link[=kits_item_table]{kits_item_table()}} with \code{data}: items separated by age.
+\item \code{as.data.frame(item, what = "table")} with \code{data}: items separated by age.
 \item \code{\link[=kits_norms]{kits_norms()}}: convergence, gradient, coefficients at their limits, the largest delta, and
 the same-age z by age decile.
 \item \code{\link[=kits_norm_screen]{kits_norm_screen()}}: waves left out. \code{\link[=kits_drift]{kits_drift()}}: drifted items.
 \item \code{\link[=kits_dif]{kits_dif()}}: the LR test, the largest step difference, the overall DIF test, the largest |dif|,
 items not compared, steps not observed in a group.
-\item \code{\link[=kits_vertical]{kits_vertical()}}: scale shrinkage, falling means, and cohorts that differ at a shared wave.
+\item \code{summary(scores, by = c("cohort", "wave_m"))}: scale shrinkage, falling means, and cohorts that differ at a shared wave.
 \item \code{\link[=kits_precision]{kits_precision()}}: the usable range of each form.
 }
 
@@ -57,8 +59,8 @@ A short checklist, after Kolen and Brennan (2014; Table 8.8, p. 336, and p. 333)
 \item Double link: a second route to the target scale (\code{\link[=kits_link_check]{kits_link_check()}}; pp. 295-296).
 \item Item pattern n: about 400 person-waves per form (p. 304; the check of \code{\link[=kits_item]{kits_item()}}).
 \item Common-item share: at least 20\% of the items, a content miniature (\code{\link[=kits_linking]{kits_linking()}}).
-\item Consistency with the other cohort at the same age (p. 333; \code{\link[=kits_vertical]{kits_vertical()}}).
-\item md5 provenance: compare the fingerprints of \code{\link[=kits_provenance]{kits_provenance()}} (p. 333).
+\item Consistency with the other cohort at the same age (p. 333; \code{summary(scores, by = c("cohort", "wave_m"))}).
+\item md5 provenance: compare the fingerprints of \link{kits_info} (p. 333).
 }
 }
 

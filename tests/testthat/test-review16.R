@@ -36,7 +36,7 @@ test_that("A1 預設的量尺標籤不帶資料：名字，否則 \"scale 1\"（
   expect_equal(suppressMessages(kits_item(young))$scale, "young")
   expect_message(lab <- do.call(kits_item, list(young))$scale, "scale 1", class = "kits_message_scale")
   expect_equal(lab, "scale 1")
-  expect_message(kits(young[1:300, ]), "scale 1", class = "kits_message_scale")
+  expect_message(kits_omni(young[1:300, ]), "scale 1", class = "kits_message_scale")
   # two unlabelled calibrations cannot be linked by mistake
   a <- suppressMessages(kits_item(young[1:250, ]))
   b <- suppressMessages(kits_item(young[251:500, ]))
@@ -151,9 +151,9 @@ test_that("A4 DIF 的整體檢定：有題沒有比較時（只有一組答）�
   }
   set.seed(1)
   d1 <- one(1)
-  expect_equal(attr(d1, "left_out"), "a8")
-  expect_gt(attr(d1, "overall")$p, 1e-3)        # 0.15.0: chi-square 67, p = 1.7e-11, although no item has DIF
-  p <- vapply(1:40, \(r) attr(one(r), "overall")$p, numeric(1))
+  expect_equal(d1$left_out, "a8")
+  expect_gt(d1$overall$p, 1e-3)        # 0.15.0: chi-square 67, p = 1.7e-11, although no item has DIF
+  p <- vapply(1:40, \(r) one(r)$overall$p, numeric(1))
   expect_lt(mean(p < 0.05), 0.15)               # 0.15.0: 1 (every replicate rejected)
   # the statistic does not depend on the origin of either calibration
   st <- list(list(beta = c(-1, 0.2, 0.8), V = diag(c(0.02, 0.03, 0.02))), list(beta = c(-0.9, 0.1, 0.7), V = diag(0.02, 3)))
@@ -307,16 +307,13 @@ test_that("A11 世代和性別的名字從資料拿：plot(kits_vertical)、照�
 
 # ---- B 常模的警告、存圖 --------------------------------------------------------------------------------------
 
-test_that("B 常模的警告說出參數 degrees 和建議的值；存 html 找不到 pandoc 時有 kits 的錯誤", {
+test_that("B 常模的警告說出參數 degrees 和建議的值", {
   expect_match(kits:::lower_degrees_advice(c(5, 4, 3, 2)), "`degrees`.*c\\(3, 2, 1, 1\\)")
   set.seed(2)
   age <- c(stats::runif(150, 5, 7), stats::runif(150, 11, 13))
   D <- 20 + 15 * log(age) + stats::rnorm(300, 0, 3)
   w <- tryCatch(kits_norms(D, age, ages = 6:12), warning = conditionMessage)
   if (is.character(w)) expect_match(w, "degrees")
-  testthat::local_mocked_bindings(pandoc_available = function(...) FALSE, .package = "rmarkdown")
-  p <- plot(link_oy)
-  expect_error(kits_save_plot(p, file.path(tempdir(), "x.html")), "RSTUDIO_PANDOC", class = "kits_error_input")
 })
 
 # ---- C 專家的小問題 ----------------------------------------------------------------------------------------

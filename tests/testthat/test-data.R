@@ -84,12 +84,11 @@ test_that("沒有作答的題和人次拿掉，有訊息（kits_message_data）"
   options(op)
 })
 
-test_that("kits_subj(persons = )：人的欄位接在 flag 後面；有波次時每個波次的信度；指紋", {
+test_that("kits_subj(persons = )：人的欄位接在 visit_id 後面（1.0）；有波次時每個波次的信度；指紋", {
   s <- kits_subj(X, item, persons = persons[sample(400), ])
   expect_equal(names(s),
-               c("pattern_id", "visit_id", "raw", "raw_max", "theta", "se", "infit", "outfit",
-                 "flag",
-                           "wave_m", "age_m", "sex"))
+               c("visit_id", "wave_m", "age_m", "sex", "pattern_id", "raw", "raw_max", "theta", "se", "infit",
+                 "outfit", "flag"))
   expect_equal(s$wave_m, wave)
   expect_equal(s$theta, kits_subj(X, item)$theta)
   dg <- attr(s, "diagnostics")
@@ -111,12 +110,12 @@ test_that("kits_subj(persons = )：人的欄位接在 flag 後面；有波次時
   expect_error(kits_subj(X, item, persons = persons["visit_id"]), "none of the columns",
                class = "kits_error_input")
   expect_error(kits_subj(X, item, persons = 1:3), class = "kits_error_input")
-  # kits() 也收 persons
-  expect_equal(kits(X, persons = persons)$subj$wave_m, wave)
+  # kits_omni() 也收 persons
+  expect_equal(kits_omni(X, persons = persons)$subj$wave_m, wave)
 })
 
 test_that("kits_dif() 的 group：一列一個值、或用 visit_id 命名、長格式一個作答一個值", {
-  dif_of <- function(...) suppressWarnings(kits_dif(...), classes = "kits_warning_data")$dif
+  dif_of <- function(...) suppressWarnings(kits_dif(...), classes = "kits_warning_data")$items$dif
   ref <- dif_of(X, group = sex)
   expect_equal(dif_of(X, group = stats::setNames(rev(sex), rev(rownames(X)))), ref)
   expect_equal(dif_of(wide_id, group = sex), ref)
@@ -141,10 +140,10 @@ test_that("kits_subj_table(scores)：矩陣、寬的、長的資料相同；沒�
   expect_output(print(one), "Wave all|standard form")
 })
 
-test_that("kits_itemfit、kits_drift、kits() 收三種形式", {
+test_that("kits_itemfit、kits_drift、kits_omni() 收三種形式", {
   expect_equal(as.data.frame(kits_itemfit(wide_id, item)), as.data.frame(kits_itemfit(X, item)), ignore_attr = "info")
   expect_equal(kits_drift(long_full, item)$items, kits_drift(X, item)$items)
-  expect_equal(coef(kits(wide_rn)$item)$thr, coef(item)$thr)
+  expect_equal(coef(kits_omni(wide_rn)$item)$thr, coef(item)$thr)
 })
 
 test_that("age_pass(pass, age_m, wave_m, step) 的 p50：分數 >= step 是通過；邏輯值照用", {
@@ -179,10 +178,10 @@ test_that("常模函數收 kits_subj：和向量的寫法相同；不在 D 時�
   ages <- seq(4, 28, by = 2)
   norm_s <- suppressWarnings(kits_norms(s, ages, degrees = c(3, 2, 1, 1)))
   norm_v <- suppressWarnings(kits_norms(D, age_n, ages, degrees = c(3, 2, 1, 1)))
-  expect_equal(norm_s$P50, norm_v$P50)
-  expect_equal(attr(norm_s, "scale"), "D")
-  expect_true(is.na(attr(norm_v, "scale")))
-  expect_equal(suppressWarnings(kits_norms(s, ages = ages, degrees = c(3, 2, 1, 1)))$P50, norm_v$P50)
+  expect_equal(norm_s$table$P50, norm_v$table$P50)
+  expect_equal(norm_s$scale, "D")
+  expect_true(is.na(norm_v$scale))
+  expect_equal(suppressWarnings(kits_norms(s, ages = ages, degrees = c(3, 2, 1, 1)))$table$P50, norm_v$table$P50)
   expect_equal(kits_norm_z(s, norm_s)$z, kits_norm_z(D, age_n, norm_v))
   expect_equal(kits_norm_z(s, norm = norm_s)$z, kits_norm_z(D, age_n, norm_v))
   expect_error(kits_norms(s, age_n, ages), class = "kits_error_input")

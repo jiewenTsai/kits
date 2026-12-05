@@ -20,7 +20,7 @@ kits_itemfit(data, item, type = c("conditional", "wle"), ...)
 \code{\link[=kits_resp]{kits_resp()}} table (its columns of the child are then the \code{persons}). One domain only;
 gaps in the observed scores are allowed.}
 
-\item{item}{The item parameters: the result of \code{\link[=kits_item]{kits_item()}} (or its \code{fit}), or a \code{\link[=kits]{kits()}},
+\item{item}{The item parameters: the result of \code{\link[=kits_item]{kits_item()}} (or its \code{fit}), or a \code{\link[=kits_omni]{kits_omni()}},
 or a data.frame with \code{item_id}, \code{item_score}, \code{beta}.}
 
 \item{type}{What \code{plot()} draws: \code{"both"} (the default; infit and outfit), \code{"infit"} or

@@ -11,21 +11,22 @@ by_sex <- kits_norms(D, age, ages = 3:30, degrees = c(3, 2, 1, 1), by = data.fra
 
 # 一組的列，拿掉組的欄
 group_rows <- function(norm, keep) {
-  as.data.frame(norm)[keep, setdiff(names(norm), attr(norm, "by"))]
+  as.data.frame(norm)[keep, setdiff(names(norm$table), norm$by)]
 }
 
 test_that("每組的常模和只用這組的 kits_norms() 完全相同（容許誤差 0）；組的欄在前", {
   for (g in c("boy", "girl")) {
     alone <- kits_norms(D[sex == g], age[sex == g], ages = 3:30, degrees = c(3, 2, 1, 1))
-    mine <- group_rows(by_sex, by_sex$sex == g)
+    mine <- group_rows(by_sex, by_sex$table$sex == g)
     expect_equal(mine, as.data.frame(alone), tolerance = 0, ignore_attr = TRUE)
   }
-  expect_identical(names(by_sex)[1:2], c("sex", "age_m"))
+  expect_identical(names(by_sex$table)[1:2], c("sex", "age_m"))
   expect_s3_class(by_sex, "kits_norms")
-  expect_identical(attr(by_sex, "by"), "sex")
+  expect_identical(by_sex$by, "sex")
   expect_identical(kits_provenance(by_sex)$settings$by, "sex")
-  expect_length(attr(by_sex, "groups"), 2)
-  expect_true(all(grepl("^sex = (boy|girl): ", attr(by_sex, "diagnostics")$check)))
+  expect_named(by_sex$coef, c("sex = boy", "sex = girl"))
+  expect_true(all(grepl("^sex = (boy|girl): ", by_sex$diagnostics$check)))
+  expect_true(all(by_sex$diagnostics$group %in% c("sex = boy", "sex = girl")))
 })
 
 test_that("kits_subj 的 by 是欄名：領域和性別兩欄；和數字的 by 相同", {
@@ -33,13 +34,13 @@ test_that("kits_subj 的 by 是欄名：領域和性別兩欄；和數字的 by 
                             domain = domain),
                  class = c("kits_subj", "kits_table", "data.frame"), scale = "D")
   two <- kits_norms(s, ages = 3:30, degrees = c(3, 2, 1, 1), by = c("domain", "sex"))
-  expect_identical(names(two)[1:3], c("domain", "sex", "age_m"))
+  expect_identical(names(two$table)[1:3], c("domain", "sex", "age_m"))
   num <- kits_norms(D, age, ages = 3:30, degrees = c(3, 2, 1, 1),
                     by = data.frame(domain = domain, sex = sex))
   expect_equal(as.data.frame(two), as.data.frame(num), tolerance = 0, ignore_attr = TRUE)
   keep <- domain == "motor" & sex == "girl"
   alone <- kits_norms(D[keep], age[keep], ages = 3:30, degrees = c(3, 2, 1, 1))
-  mine <- group_rows(two, two$domain == "motor" & two$sex == "girl")
+  mine <- group_rows(two, two$table$domain == "motor" & two$table$sex == "girl")
   expect_equal(mine, as.data.frame(alone), tolerance = 0, ignore_attr = TRUE)
   expect_error(kits_norms(s, ages = 3:30, by = "cohort"), "cohort", class = "kits_error_input")
   expect_error(kits_norms(D, age, ages = 3:30, by = "sex"), "data.frame",
@@ -61,7 +62,7 @@ test_that("一組太小時，錯誤說出是哪一組；by 有 NA 時停下來",
 test_that("kits_norm_z()：每個孩子用自己那組的曲線；沒有組的欄時說清楚；沒有常模的組是 NA", {
   z <- kits_norm_z(D, age, by_sex, by = data.frame(sex = sex))
   for (g in c("boy", "girl")) {
-    curve <- group_rows(by_sex, by_sex$sex == g)
+    curve <- group_rows(by_sex, by_sex$table$sex == g)
     expect_identical(z[sex == g], kits_norm_z(D[sex == g], age[sex == g], curve))
   }
   expect_error(kits_norm_z(D, age, by_sex), "by = data.frame", class = "kits_error_input")
@@ -86,7 +87,8 @@ test_that("plot()：一個分數 x 一組一格；分數也是組時一列一個
   two <- kits_norms(D, age, ages = 3:30, degrees = c(3, 2, 1, 1),
                     by = data.frame(domain = domain, sex = sex))
   expect_length(plotly::plotly_build(plot(two))$x$data, 20)
-  motor <- dplyr::filter(two, domain == "motor")
+  motor <- two
+  motor$table <- dplyr::filter(two$table, domain == "motor")   # 只畫一部分：表的子集
   expect_length(plotly::plotly_build(plot(motor, pct = c(10, 50, 90)))$x$data, 6)
   children <- data.frame(theta = D, age_m = age, sex = sex)
   with_children <- plotly::plotly_build(plot(by_sex, scores = children))$x$data

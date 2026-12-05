@@ -36,7 +36,7 @@ of a longer table. \code{Inf} prints every row.}
 \code{print()}: \code{x} (invisibly). \code{rbind()}: the stacked table.
 }
 \description{
-Tables from kits (for example \code{\link[=kits_subj]{kits_subj()}}, \code{\link[=kits_itemfit]{kits_itemfit()}}, \code{\link[=kits_subj_table]{kits_subj_table()}}, \code{coef()} of
+Tables from kits (for example \code{\link[=kits_subj]{kits_subj()}}, \code{\link[=kits_itemfit]{kits_itemfit()}}, \code{as.data.frame(item, what = "raw_table")}, \code{coef()} of
 \code{\link[=kits_item]{kits_item()}}) are data.frames that print \code{digits} decimals (2 by default; the object keeps its
 full precision); a table that keeps diagnostics ends with one line, "Checks: ...".
 A table of up to 30 rows prints in full, a longer one its first 10 rows (\code{print(x, n = 50)} prints

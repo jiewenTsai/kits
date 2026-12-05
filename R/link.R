@@ -17,7 +17,7 @@ mean_sigma_shared_slope <- function(from, to, group) {
 # kits_item -> 它的門檻表；data.frame 照用。
 # domains = TRUE 時也收有名字的 list（一個領域一個 kits_item 或門檻表），疊起來並加 domain 欄。
 as_steps <- function(x, arg, domains = FALSE) {
-  if (inherits(x, "kits")) x <- x$item
+  if (inherits(x, "kits_omni")) x <- x$item
   if (inherits(x, "kits_item")) return(x$thresholds)
   if (domains && is.list(x) && !is.data.frame(x)) {
     abort_if(is.null(names(x)) || any(names(x) == "") || anyDuplicated(names(x)),
@@ -250,7 +250,7 @@ domain_rows <- function(x) {
 #' `plot()` draws every point (`from` against `to`) with the final line, the line before
 #' screening and the screening band (dashed); dropped points are marked.
 #'
-#' @param x The result of [kits_linking()] or [kits_link_line()].
+#' @param x The result of [kits_linking()].
 #' @param digits Decimals to print (only the printout is rounded; the object keeps full precision).
 #' @param ... Not used.
 #' @return `print()`: `x` (invisibly). `plot()`: a plotly plot. `coef()`: `c(intercept = , slope =
@@ -346,16 +346,16 @@ plot.kits_link <- function(x, ...) {
 #' screening, and (with `n_boot > 0`) a linking error that resamples whole items.
 #' Between two calibrations each common step is one point; to an external scale each anchor item
 #' is one point (its pass step on this scale against its `tau`). Several domains can share one
-#' line. The four steps are also functions of their own ([kits_link_steps]).
+#' line.
 #' Details: `jw.tutor::tutor("link")` and tutorial_algorithms/03_linking.html.
 #'
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}
 #'
-#' @param from The calibration to be converted: a [kits_item()] result (for example the M36 cohort), a [kits()],
+#' @param from The calibration to be converted: a [kits_item()] result (for example the M36 cohort), a [kits_omni()],
 #'   its thresholds table (optionally with a `domain` column), or a named list of them, one per domain.
-#' @param to The target: a calibration ([kits_item()], [kits()] or a thresholds table), or a
+#' @param to The target: a calibration ([kits_item()], [kits_omni()] or a thresholds table), or a
 #'   data.frame of anchor items with `item_id`, `tau` and optionally `step` (the pass step).
 #' @param step Which step of each item gives the points.
 #'   Between two calibrations: `NULL` (every common step) or one whole number.
@@ -375,7 +375,8 @@ plot.kits_link <- function(x, ...) {
 #'   Your current random state is left unchanged.
 #' @return A `kits_link`: a list that prints briefly ([print.kits_link()]). Its elements:
 #'   * `intercept`, `slope`: the line after screening (the B and A of Kolen & Brennan, 2014).
-#'   * `intercept_error`, `slope_error`, `n_failed`: the linking error (NA when `n_boot = 0`).
+#'   * `intercept_error`, `slope_error`: the linking error; `n_failed`: the resamples that could not
+#'   be computed. All three are NA when there are no resamples (`n_boot = 0`).
 #'   * `draws`, `vcov` (only when `n_boot > 0`): the resampled lines and their 2 x 2 covariance.
 #'   * `intercept0`, `slope0`: the line before screening.
 #'   * `n`: the number of points.
@@ -384,7 +385,7 @@ plot.kits_link <- function(x, ...) {
 #'   `flagged`, `dropped` (and `se_from`, `se_to`, `step`, `domain` when they apply).
 #'   * `settings`: `cut`, `n_boot`, `seed`, `spread`, `unit`, `kind`, `step` (and `key`).
 #'   * `from_scale`, `to_scale`: the scales the line converts from and to (NA when not given).
-#'   * `diagnostics`: the checks of the link (see [kits_check()]); `info`: see [kits_provenance()].
+#'   * `diagnostics`: the checks of the link (see [kits_check()]); `info`: see [kits_info].
 #'   * `n_items` and, between two calibrations, `items_total`.
 #'   * `domains` (with domains): `domain`, `n`, `intercept`, and the shared `slope`.
 #' @examples
@@ -491,11 +492,12 @@ anchor_points <- function(steps, anchors, step) {
     abort_if(length(keys) > 1,
              "The anchors (`to`) have repeated item_id (for example ", dup, ") because they hold more than one key (",
              paste(keys, collapse = ", "), "). The keys put D on different metrics: choose one key, ",
-             "e.g. kits_anchors(\"gsed2406\").")
+             "e.g. filter(gsed_anchors, key == \"gsed2406\").")
     kits_abort("The anchors (`to`) have repeated item_id: ", dup, ". Give each anchor item once ",
                "(with anchors of several keys, choose one key).", class = "kits_error_input")
   }
   abort_if(!is.numeric(anchors$tau) || any(!is.finite(anchors$tau)), "`to$tau` must be finite numbers.")
+  if (identical(anchor_key(anchors), "gsed2510")) warn_gsed2510()
   pass_step <- step   # 錨題表的 step 欄是 NA 時用這個
   anchors <- anchors |>
     as.data.frame() |>

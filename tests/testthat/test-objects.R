@@ -46,7 +46,7 @@ test_that("kits_item：分數不連續時停下來；沒有 0 分的題停下來
 test_that("kits_subj：欄位、順序、raw_max、flag；收 kits_item、fit、門檻表；長格式也收", {
   s <- kits_subj(X03, item03)
   expect_equal(names(s),
-               c("pattern_id", "visit_id", "raw", "raw_max", "theta", "se", "infit", "outfit",
+               c("visit_id", "pattern_id", "raw", "raw_max", "theta", "se", "infit", "outfit",
                  "flag"))
   expect_equal(s$visit_id, rownames(X03))
   expect_equal(s$pattern_id, rep("bk1", 500))
@@ -81,7 +81,7 @@ test_that("WLE 是 Warm 的加權概似最大值：梯度在估計值是 0", {
     info <- 0
     for (i in unique(parms$item_id)) {
       b <- parms$beta[parms$item_id == i]
-      p <- kits::algo_pcm(theta, b)$P
+      p <- kits:::algo_pcm(theta, b)$P
       k <- seq_along(p) - 1
       out <- out - log(sum(exp(k * theta - c(0, cumsum(b)))))
       info <- info + sum(k^2 * p) - sum(k * p)^2
@@ -153,9 +153,9 @@ test_that("kits_itemfit：雜訊題的 infit、outfit 比較大，rir 比較小�
 })
 
 test_that("kits：校準加計分；印出來簡短；kits 物件可以當 item", {
-  k <- kits(X03)
-  expect_s3_class(k, "kits")
-  expect_equal(k$subj, kits_subj(X03, k$item), ignore_attr = "info")   # info$call 是 kits(X03)
+  k <- kits_omni(X03)
+  expect_s3_class(k, "kits_omni")
+  expect_equal(k$subj, kits_subj(X03, k$item), ignore_attr = "info")   # info$call 是 kits_omni(X03)
   expect_output(print(k), "Abilities")
   expect_equal(kits_subj(X03, k)$theta, k$subj$theta)
   expect_equal(kits_linking(item36, k, n_boot = 0)$intercept,
@@ -228,7 +228,8 @@ test_that("長的表只印前 10 列，最後一行說還有幾列；短的表�
   long <- rbind(pts, pts, pts, pts, pts, pts, pts)
   expect_true(any(grepl("more rows", capture.output(kits:::print.kits_table(long)), fixed = TRUE)))
   expect_false(any(grepl("more rows", capture.output(kits:::print.kits_table(coef(item03))))))
-  norm <- structure(data.frame(age_m = 1:40, mu = 1, sigma = 1, epsilon = 0, delta = 1), class = c("kits_norms", "kits_table", "data.frame"))
+  norm <- structure(list(table = kits_table(data.frame(age_m = 1:40, mu = 1, sigma = 1, epsilon = 0, delta = 1))),
+                    class = "kits_norms")
   expect_true(any(grepl("... 30 more rows", capture.output(print(norm)), fixed = TRUE)))
 })
 

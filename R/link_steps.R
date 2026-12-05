@@ -10,7 +10,7 @@ points_step <- function(from, to, step, to_scale) {
   need_number(step, "step", "NULL or one whole number (1 = the milestone step)", lower = 1, whole = TRUE, finite = FALSE,
               null = TRUE)
   if (!is.null(to_scale)) need_scale_arg(to_scale, "to_scale")
-  is_domains <- is.list(from) && !is.data.frame(from) && !inherits(from, "kits_item") && !inherits(from, "kits")
+  is_domains <- is.list(from) && !is.data.frame(from) && !inherits(from, "kits_item") && !inherits(from, "kits_omni")
   from_scale <- if (is_domains) map_chr(from, scale_of) else scale_of(from)
   need_link_target(to)
   kind <- if (is_anchors(to)) "anchors" else "calibration"
@@ -242,20 +242,19 @@ error_step <- function(link, n_boot, seed) {
 #' own_screened <- kits_link_screen(own, from_scale = "x", to_scale = "y", spread = "mad")
 #' own_screened$dropped
 #' @name kits_link_steps
+#' @noRd
 NULL
 
 #' @rdname kits_link_steps
-#' @export
+#' @noRd
 kits_link_points <- function(from, to, step = NULL, to_scale = NULL) {
-  deprecated_export("kits_link_points")
   points_step(from, to, step, to_scale)
 }
 
 #' @rdname kits_link_steps
-#' @export
+#' @noRd
 kits_link_screen <- function(points, cut = 2, spread = c("sd", "mad", "se"),
                              unit = c("step", "item"), from_scale = NULL, to_scale = NULL) {
-  deprecated_export("kits_link_screen")
   spread <- match_option(spread, c("sd", "mad", "se"), "spread")
   unit <- match_option(unit, c("step", "item"), "unit")
   need_cols(points, c("id", "item", "from", "to"), "points")
@@ -283,24 +282,16 @@ own_points_scales <- function(points, from_scale, to_scale) {
 }
 
 #' @rdname kits_link_steps
-#' @export
+#' @noRd
 kits_link_line <- function(screened) {
-  deprecated_export("kits_link_line")
   abort_if(!inherits(screened, "kits_link_screen") || is.null(attr(screened, "link")),
            "`screened` must be a kits_link_screen() result, e.g. kits_link_line(kits_link_screen(points)).")
   line_step(screened, call_text(sys.call()))
 }
 
 #' @rdname kits_link_steps
-#' @section Lifecycle:
-#' Since 0.35.0 these are scheduled to be removed in kits 1.0. They still work and give the same numbers; called from outside kits, each warns once per R session (class `kits_warning_deprecated`).
-#' * `kits_link_error()`: use `kits_linking(n_boot = )`, or `update(link, n_boot = )`.
-#' * `kits_link_line()`: use `kits_linking()`.
-#' * `kits_link_points()`: use `kits_linking()`.
-#' * `kits_link_screen()`: use `kits_linking()`, and `update(link, cut = , spread = , unit = )` to screen again.
-#' @export
+#' @noRd
 kits_link_error <- function(link, n_boot = 200, seed = 1) {
-  deprecated_export("kits_link_error")
   abort_if(!inherits(link, "kits_link"), "`link` must be a link: a kits_link_line() or kits_linking() result.")
   need_n_boot(n_boot)
   need_seed(seed)

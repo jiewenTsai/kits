@@ -2,13 +2,13 @@
 % Please edit documentation in R/kits-package.R
 \docType{package}
 \name{kits-package}
+\alias{kits}
 \alias{kits-package}
 \title{kits: building the KIT developmental scale (kit scale)}
 \description{
 kits puts children of different ages, who answered different items, on one scale, and builds
 same-age norms; KIT is Kids in Taiwan: National Longitudinal Study of Child Development and Care.
-The workflow functions start with \code{kits_} (kit scale); under them, the \code{algo_} functions hold
-the algorithms alone (numbers in, numbers out; the last item of the workflow below). The data go
+The workflow functions start with \code{kits_} (kit scale). The data go
 in directly, as a response matrix, a wide or a long data.frame (see \code{\link[=kits_item]{kits_item()}}); scores
 start at 0.
 The tutorials: \code{vignette("kits-flow", package = "kits")} (steps 0 to 6),
@@ -23,31 +23,27 @@ The tutorials: \code{vignette("kits-flow", package = "kits")} (steps 0 to 6),
 responses with the columns of the child, \code{\link[=kits_resp]{kits_resp()}}; \code{\link[=kits_sim]{kits_sim()}} simulates responses.
 \item Step 1, calibrate each cohort x domain: \code{\link[=kits_item]{kits_item()}}, the PCM (Masters, 1982) by CML in RTMB
 (Kristensen et al., 2016; Kristensen, 2026). Always give \code{scale}, e.g.
-\code{kits_item(X03, scale = "lan M03")}. Without links, \code{\link[=kits]{kits()}} calibrates and scores in one step.
+\code{kits_item(X03, scale = "lan M03")}. Without links, \code{\link[=kits_omni]{kits_omni()}} calibrates and scores in one step.
 \item Step 2, cohort link (M36 -> M03) through the common items: \code{kits_linking(item36, item03)}.
-\item Step 3, link to D (Weber et al., 2019) through the anchor items of \code{\link[=kits_anchors]{kits_anchors()}}:
-\code{kits_linking(item03, anchors)}. A link in four steps: \link{kits_link_steps}.
+\item Step 3, link to D (Weber et al., 2019) through the anchor items of \link{gsed_anchors}
+(one key): \code{kits_linking(item03, anchors)}.
 \item Step 4, score and convert: \code{\link[=kits_subj]{kits_subj()}} (the WLE, Warm, 1989), then
-\code{s36 |> kits_convert(co) |> kits_convert(d_link)}; raw-score tables: \code{\link[=kits_subj_table]{kits_subj_table()}}.
+\code{s36 |> kits_convert(co) |> kits_convert(d_link)}; raw-score tables: \code{as.data.frame(s36, what = "raw_table")}.
 \item Step 5, norms: \code{\link[=kits_norm_screen]{kits_norm_screen()}}, \code{\link[=kits_norm_ages]{kits_norm_ages()}}, \code{\link[=kits_norms]{kits_norms()}} (shash, Jones &
-Pewsey, 2009, with the model of Lenhard & Lenhard, 2021; in three steps: \link{kits_norm_steps})
-and the same-age z \code{\link[=kits_norm_z]{kits_norm_z()}}.
+Pewsey, 2009, with the model of Lenhard & Lenhard, 2021)
+and the same-age z \code{predict(norm, newdata)}.
 \item Step 6, checks: \code{summary()} and \code{\link[=kits_check]{kits_check()}}; \code{\link[=kits_itemfit]{kits_itemfit()}}, \code{\link[=kits_item_restscore]{kits_item_restscore()}},
-the LR test of \code{\link[=kits_dif]{kits_dif()}}, \code{\link[=kits_esf]{kits_esf()}}, \code{\link[=kits_provenance]{kits_provenance()}}; R's generics \link{kits_methods}; one-row summaries
-\link{as.data.frame.kits}.
+the LR test of \code{\link[=kits_dif]{kits_dif()}}, \code{\link[=kits_esf]{kits_esf()}}, the provenance \link{kits_info}; R's generics \link{kits_methods}; tables and
+plot data \link{as.data.frame.kits}; one-row summaries \code{summary(x)$overview}.
 \item Step 7, items and report plots: DIF \code{\link[=kits_dif]{kits_dif()}} (Bechger & Maris,
-2015) and \code{\link[=kits_dif_combine]{kits_dif_combine()}}, \code{\link[=kits_item_table]{kits_item_table()}}; \code{plot()} of most results (plotly),
-\code{\link[=kits_save_plot]{kits_save_plot()}}.
+2015) and \code{\link[=kits_dif_combine]{kits_dif_combine()}}, \code{as.data.frame(item, what = "table")}; \code{plot()} of most results (plotly;
+save one with \code{htmlwidgets::saveWidget()}).
 \item Step 8, a new wave: \code{\link[=kits_drift]{kits_drift()}}, then \code{kits_item(X_new, fixed_params = drift$fix)}.
-\item Step 9, the algorithms: \code{jw.tutor::tutor()}; the calibration in three steps
-\link{kits_item_steps}; \code{\link[=kits_information]{kits_information()}}, \code{\link[=kits_expected_score]{kits_expected_score()}}, \code{\link[=kits_pcm_prob]{kits_pcm_prob()}}.
+\item Step 9, the algorithms: \code{jw.tutor::tutor()}; \code{predict(item, theta, type = "info")},
+\code{predict(item, theta)}, \code{predict(item, theta, type = "prob")}.
 \item Step 10, properties of the scale (Kolen & Brennan, 2014): \code{se_link} of \code{\link[=kits_convert]{kits_convert()}},
-\code{\link[=kits_vertical]{kits_vertical()}}, \code{\link[=kits_precision]{kits_precision()}}, \code{\link[=kits_link_check]{kits_link_check()}}; raw-score correspondence
-with \code{\link[=kits_subj_table]{kits_subj_table()}} and \code{\link[=kits_expected_score]{kits_expected_score()}}.
-\item The algorithms alone (numbers in, numbers out, no scale labels), which the \code{kits_} functions
-call: \code{\link[=algo_pcm]{algo_pcm()}}, \code{\link[=algo_esf]{algo_esf()}}, \code{\link[=algo_cml]{algo_cml()}}, \code{\link[=algo_thresholds]{algo_thresholds()}}, \code{\link[=algo_jme]{algo_jme()}},
-\code{\link[=algo_screen]{algo_screen()}}, \code{\link[=algo_mean_sigma]{algo_mean_sigma()}}, \code{\link[=algo_link_error]{algo_link_error()}}, \code{\link[=algo_line]{algo_line()}}, \code{\link[=algo_shash]{algo_shash()}},
-\code{\link[=algo_shash_z]{algo_shash_z()}}, \code{\link[=algo_lw]{algo_lw()}}; for example \code{kits_stats(X) |> algo_cml() |> algo_thresholds()}.
+\code{summary(scores, by = c("cohort", "wave_m"))}, \code{\link[=kits_precision]{kits_precision()}}, \code{\link[=kits_link_check]{kits_link_check()}}; raw-score correspondence
+with \code{as.data.frame(item, what = "raw_table")} and \code{predict(item, theta)}.
 }
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{library(dplyr)
@@ -98,7 +94,7 @@ no linking error because all points belong to one item, a domain without kept an
 a kits table stacked with a plain data.frame).
 \item \code{kits_warning_norms}: a norm to check (coefficients at their limits, a large delta).
 \item \code{kits_warning_data}: data left out of a comparison (items with different scores in the two groups of \code{\link[=kits_dif]{kits_dif()}}).
-\item \code{kits_warning_anchors}: anchors to use with care (\code{\link[=kits_anchors]{kits_anchors()}} with \code{key = "gsed2510"}, another D metric).
+\item \code{kits_warning_anchors}: anchors to use with care (\code{\link[=kits_linking]{kits_linking()}} with the \link{gsed_anchors} of key \code{"gsed2510"}, another D metric).
 \item \code{kits_message_data}: data dropped or worth knowing (empty rows or items, items not drawn, items in one DIF group only).
 \item \code{kits_message_scale}: scores that are not on the D scale given to the norm functions, a scale labelled
 "scale 1" by default, links that share kept items, and a \code{\link[=kits_convert]{kits_convert()}} that adds no \code{se_link} because a link
