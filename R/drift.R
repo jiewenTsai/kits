@@ -25,7 +25,9 @@
 #'     residual and whether it was dropped.
 #'   * `items`: one row per item: `item_id`, `max_abs_resid` (over the judged steps; NA when none),
 #'     `drift` (NA when not judged),
-#'     `suggest_fix`, `reason` (why the item is not judged).
+#'     `suggest_fix`, `reason` (why the item is not judged), and `reason_id`, a fixed code for the reason
+#'     (`"score_range"`, `"no_zero_or_one_score"`, `"score_gap"`, `"too_little_info"`; `""` for a judged item).
+#'     Match `reason_id` in code: the text of `reason` may change.
 #'   * `steps_free`: the step table of the free calibration of the new data.
 #'   * `scale`: the scale of the `ref` parameters (`beta`, so also of `fix`); `line_scale`: the
 #'     scale of the `ref` thresholds, where the line ends (they differ when `ref` was converted
@@ -129,7 +131,17 @@ drift_items <- function(items, points) {
            drift = if_else(judged, drift, NA),
            suggest_fix = (judged & !drift) |
              reason %in% c("too little information", "no 0 score or one score only", "score range differs")) |>
-    select(item_id, max_abs_resid, drift, suggest_fix, reason)
+    select(item_id, max_abs_resid, drift, suggest_fix, reason) |>
+    mutate(reason_id = drift_reason_id(reason))
+}
+
+# reason 的固定代碼（0.35.0）：程式要比對原因時用 reason_id，不要比對 reason 的文字。判斷了的題是 ""
+DRIFT_REASON_IDS <- c("score range differs" = "score_range", "no 0 score or one score only" = "no_zero_or_one_score",
+                      "score gap" = "score_gap", "too little information" = "too_little_info")
+drift_reason_id <- function(reason) {
+  id <- unname(DRIFT_REASON_IDS[reason])
+  id[reason == ""] <- ""
+  id
 }
 
 # 建議固定的題在 ref 的參數（給 kits_item(fixed_params = )）；ref 沒有 beta 時 NULL

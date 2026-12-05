@@ -22,6 +22,12 @@ Resamples the items \code{n_boot} times and redoes the screening and the mean/si
 draw; the SDs of the intercept and slope over the draws are the linking error. It does not
 track scales or check much; \code{\link[=kits_link_error]{kits_link_error()}} does.
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{algo_link_error()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{algo_link_error()}: use \code{kits_linking(n_boot = )}; the teaching version moves to jw.tutor.
+}
+}
 \examples{
 from <- c(-2, -1.1, 0, 0.9, 2, 3.1, 0.5, 1.4)
 to <- c(-1, 0, 1.1, 2, 3, 4.2, 1.5, 2.4)

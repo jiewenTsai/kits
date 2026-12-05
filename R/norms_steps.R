@@ -58,8 +58,14 @@
 NULL
 
 #' @rdname kits_norm_steps
+#' @section Lifecycle:
+#' Since 0.35.0 these are scheduled to be removed in kits 1.0. They still work and give the same numbers; called from outside kits, each warns once per R session (class `kits_warning_deprecated`).
+#' * `kits_norm_data()`: use `kits_norms()`.
+#' * `kits_norm_fit()`: use `kits_norms()`, and `update(norm, degrees = )` for other degrees.
+#' * `kits_norm_table()`: use `kits_norms()` (its rows are the norm table; `as.data.frame(norm)`).
 #' @export
 kits_norm_data <- function(x, age_m, ages, pad = 1, age_x = sqrt, ...) {
+  deprecated_export("kits_norm_data")
   if ("d" %in% ...names()) return(renamed_call(sys.call(), parent.frame(), "d", "x"))
   no_extra_args(..., fun = "kits_norm_data")
   age_x_text <- age_x_code(substitute(age_x), age_x)
@@ -86,6 +92,7 @@ print.kits_norm_data <- function(x, digits = 2, n = NULL, ...) {
 #' @rdname kits_norm_steps
 #' @export
 kits_norm_fit <- function(norm_data, degrees = c(5, 4, 3, 2), delta_starts = c(0.5, 1, 1.5, 2)) {
+  deprecated_export("kits_norm_fit")
   need_norm_data(norm_data)
   check_norm_fit_settings(degrees, delta_starts)
   norm_fit_step(norm_data, degrees, delta_starts)
@@ -113,6 +120,7 @@ need_norm_data <- function(norm_data) {
 #' @rdname kits_norm_steps
 #' @export
 kits_norm_table <- function(fit, pct = NORM_PCT, delta_max = 3) {
+  deprecated_export("kits_norm_table")
   abort_if(!inherits(fit, "kits_norm_fit"), "`fit` must be a kits_norm_fit() result.")
   norm_table_step(fit, pct, delta_max, call_text(sys.call()))
 }

@@ -1,8 +1,95 @@
 # 診斷表：每個主要結果記下檢查的結果（list 放在 x$diagnostics，data.frame 放在 attr(x, "diagnostics")）。
-# 欄位：check、value、status（"ok"、"note"、"warn"）、message。
+# 欄位：check、value、status（"ok"、"note"、"warn"）、message、id。
+# id（0.35.0）：檢查的固定代碼。check 是給人看的文字，可能改；程式要比對時用 id。0.35 放在最後一欄，舊程式照欄名讀不受影響。
 
 diag_row <- function(check, value, status, message) {
-  data.frame(check = check, value = as.numeric(value), status = status, message = message, stringsAsFactors = FALSE)
+  data.frame(check = check, value = as.numeric(value), status = status, message = message, id = diag_id(check),
+             stringsAsFactors = FALSE)
+}
+
+# check 的文字對到 id：照順序，第一個符合的。有些 check 後面接波次、題本、世代（"reliability, wave 12"），
+# 用開頭比對。kits() 的診斷在 check 前加了 "item: "、"subj: "，先拿掉。
+DIAG_IDS <- c(
+  "^Hessian positive definite$" = "hessian_pd",
+  "^coefficients at their limits$" = "coef_at_limits",
+  "^common items / items$" = "common_item_share",
+  "^(optimizer )?convergence$" = "convergence",
+  "^correlation of kept points$" = "points_cor",
+  "^diagnostics recomputed$" = "diagnostics_recomputed",
+  "^diagnostics$" = "diagnostics_missing",
+  "^domain balance of kept points$" = "domain_balance",
+  "^domains without kept anchors$" = "domains_no_anchor",
+  "^drifted items$" = "drifted_items",
+  "^extreme estimates$" = "extreme_estimates",
+  "^fixed items left out$" = "fixed_left_out",
+  "^groups$" = "groups",
+  "^item fit$" = "item_fit",
+  "^item parameters from these data$" = "same_data",
+  "^item patterns skipped$" = "patterns_skipped",
+  "^item patterns tested$" = "patterns_tested",
+  "^item patterns$" = "patterns",
+  "^items not judged$" = "items_not_judged",
+  "^items separated by age$" = "items_by_age",
+  "^items left out$" = "items_left_out",
+  "^items not compared$" = "items_not_compared",
+  "^steps not observed in a group$" = "steps_unobserved",
+  "^LR test$" = "lr_test",
+  "^overall DIF test$" = "overall_dif_test",
+  "^largest \\|dif\\|$" = "largest_dif",
+  "^largest \\|step difference\\|$" = "largest_step_diff",
+  "^linking error$" = "linking_error",
+  "^max delta$" = "max_delta",
+  "^max \\|domain line - line\\| at domain means$" = "domain_line_gap",
+  "^max \\|gradient\\|$" = "max_gradient",
+  "^missing responses$" = "missing",
+  "^other items" = "other_items",
+  "^person-waves without a group$" = "no_group",
+  "^persons used$" = "persons_used",
+  "^persons$" = "persons",
+  "^points kept$" = "points_kept",
+  "^rows without gamma$" = "rows_no_gamma",
+  "^same-age groups: assumption$" = "same_age_assumption",
+  "^same-age groups: convergence$" = "same_age_convergence",
+  "^same-age groups$" = "same_age_groups",
+  "^same-age z: SD" = "norm_z_sd",
+  "^same-age z: max" = "norm_z_mean",
+  "^screening keeps fewer than half$" = "screen_keeps_few",
+  "^share dropped$" = "share_dropped",
+  "^share of zero" = "share_zero",
+  "^share of perfect" = "share_perfect",
+  "^share of misfit" = "share_misfit",
+  "^slope vs 1$" = "slope_vs_1",
+  "^smallest category count$" = "min_category_n",
+  "^smallest main item pattern$" = "min_pattern_n",
+  "^stacked tables$" = "stacked",
+  "^waves left out$" = "waves_left_out",
+  "^waves$" = "waves",
+  "^reliability, wave" = "reliability_wave",
+  "^usable range," = "usable_range",
+  "^scale shrinkage," = "scale_shrinkage",
+  "^cohorts at wave .* vs linking error$" = "cohorts_vs_link_error",
+  "^cohorts at wave .*, SD ratio$" = "cohorts_sd_ratio",
+  "^cohorts at wave" = "cohorts_at_wave",
+  "^mean below the previous wave," = "mean_falls",
+  "^sd_true is 0," = "sd_true_zero",
+  "^common items" = "method_common_items",
+  "^same-age groups, wave" = "method_same_age",
+  "^concurrent CML" = "method_concurrent"
+)
+
+diag_id <- function(check) {
+  stem <- sub("^(item|subj): ", "", check)
+  hit <- vapply(stem, \(s) {
+    k <- which(vapply(names(DIAG_IDS), \(re) grepl(re, s), logical(1)))
+    if (length(k) == 0) NA_character_ else unname(DIAG_IDS[k[1]])
+  }, character(1), USE.NAMES = FALSE)
+  hit
+}
+
+# 0.35 以前存下來的物件沒有 id：取診斷時補上
+with_diag_id <- function(d) {
+  if (is.data.frame(d) && "check" %in% names(d) && !"id" %in% names(d)) d$id <- diag_id(d$check)
+  d
 }
 
 # 一個是或否的檢查：bad 時是 status 和 bad_msg，否則 "ok" 和 ok_msg（只算用到的那個訊息）
@@ -20,7 +107,7 @@ diagnostics_of <- function(x) {
   if (is.null(d) && inherits(x, "kits_subj") && all(c("theta", "se", "flag") %in% names(x)) && nrow(x) > 0) {
     d <- recomputed_subj_diagnostics(x)
   }
-  d
+  with_diag_id(d)
 }
 
 recomputed_subj_diagnostics <- function(x) {
@@ -53,6 +140,7 @@ checks_line <- function(diag) {
 #' @export
 print.kits_diagnostics <- function(x, ...) {
   d <- as.data.frame(x)
+  d$id <- NULL   # id 給程式用，不印
   if (ncol(d) == 0 || nrow(d) == 0) {
     return(invisible(x))
   }
@@ -119,7 +207,9 @@ diag_number <- function(v) ifelse(is.na(v), "", formatC(signif(v, 3), format = "
 #' @param ... Results of kits, named or not (the names label the rows).
 #' @param all `FALSE` (the default) keeps only notes and warnings; `TRUE` keeps every check.
 #' @return A table (a data.frame), warnings first: `object`, and the diagnostics columns `check`,
-#'   `value`, `status` (`"ok"`, `"note"` or `"warn"`) and `message`.
+#'   `value`, `status` (`"ok"`, `"note"` or `"warn"`), `message` and `id`. `id` (since 0.35.0) is a
+#'   fixed code for the check (for example `"slope_vs_1"`, `"reliability_wave"`): match `id` in code,
+#'   since the text of `check` and `message` may change. `id` is not printed.
 #' @examples
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 #' X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)

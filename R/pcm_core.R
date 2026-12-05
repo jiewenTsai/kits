@@ -131,9 +131,17 @@ shift_cols <- function(g, k, width) {
 #' pp <- kits_pcm_prob(item, seq(-6, 6, by = 0.1), items = c("lana01", "lana02"))
 #' p <- plot(pp, items = "lana02")
 #' if (interactive()) p
+#' @section Lifecycle:
+#' Since 0.35.0 `kits_pcm_prob()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
+#' * `kits_pcm_prob()`: use `predict(item, theta, type = "prob")`.
 #' @export
 kits_pcm_prob <- function(item, theta, items = NULL) {
-  call <- call_text(sys.call())
+  deprecated_export("kits_pcm_prob")
+  pcm_prob_obj(item, theta, items, call_text(sys.call()))
+}
+
+# kits_pcm_prob() 和 predict(item, type = "prob") 共用
+pcm_prob_obj <- function(item, theta, items, call) {
   need_theta(theta)
   theta <- as.numeric(theta)
   sel <- function_steps(item, items, NULL)

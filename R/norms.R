@@ -42,8 +42,12 @@ NORM_PCT <- c(3, 5, 10, 15, 25, 50, 75, 85, 90, 95, 97)
 #' max_raw <- c(8, 8, 8)
 #' kits_norm_z(c(40, 50, 66), age_m = c(6, 9, 12), norm = norm) |>
 #'   replace(raw == max_raw, NA)
+#' @section Lifecycle:
+#' Since 0.35.0 `kits_norm_z()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
+#' * `kits_norm_z()`: use `predict(norm, newdata)`.
 #' @export
 kits_norm_z <- function(x, ...) {
+  deprecated_export("kits_norm_z")
   if ("d" %in% ...names()) return(renamed_call(sys.call(), parent.frame(), "d", "x"))
   UseMethod("kits_norm_z")
 }

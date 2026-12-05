@@ -26,6 +26,12 @@ delta) are polynomials in \code{x}, by nlminb with the exact gradient and Hessia
 automatic differentiation by RTMB), from one start of delta.
 It does not track scales or check its input; \code{\link[=kits_norm_fit]{kits_norm_fit()}} does (several starts).
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{algo_shash()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{algo_shash()}: use \code{kits_norms()}; the teaching version moves to jw.tutor.
+}
+}
 \examples{
 set.seed(1)
 age <- runif(600, 3, 36)

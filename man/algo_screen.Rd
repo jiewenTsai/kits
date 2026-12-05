@@ -39,6 +39,12 @@ Fits the mean/sigma line to all points and flags the points whose residual excee
 the spread; with \code{unit = "item"} every point of a flagged item is dropped. It does not track
 scales or check much; \code{\link[=kits_link_screen]{kits_link_screen()}} does.
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{algo_screen()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{algo_screen()}: use \code{kits_linking()}; the teaching version moves to jw.tutor.
+}
+}
 \examples{
 from <- c(-2, -1, 0, 1, 2, 3, 0.5, 1.5)
 to <- c(-1, 0, 1, 2, 3, 4, 1.5, 5.5)

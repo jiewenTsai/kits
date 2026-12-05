@@ -1,3 +1,52 @@
+# kits 0.35.0
+
+The last version of the second generation. It only adds: every result and number of 0.34.1 stays the same,
+and every old function still works. kits 1.0 (the third generation) will remove what is marked below;
+`remotes::install_github("jiewenTsai/kits@v0.35.0")` keeps this version.
+
+Fixed codes, so that programs match codes instead of text (the text may change):
+
+* Every diagnostics table (`x$diagnostics`, `attr(x, "diagnostics")`, `kits_check()`) has a last column `id`,
+  a fixed code for the check (for example `"slope_vs_1"`, `"reliability_wave"`, `"convergence"`). It is not
+  printed. Results saved by an older kits get it when read.
+* `kits_drift()`: `$items` has a last column `reason_id` (`"score_range"`, `"no_zero_or_one_score"`,
+  `"score_gap"`, `"too_little_info"`; `""` for a judged item).
+* `kits_link_check()`: `$methods` and `$at` have a last column `method_id` (`"common_items"`, `"same_age"`,
+  `"concurrent"`).
+
+Base generics that do what several functions do (the same numbers, from the same code):
+
+* `predict(item, theta)`: the expected raw score (`kits_expected_score()`); `type = "info"`: the test
+  information (`kits_information()`); `type = "prob"`: the category probabilities (`kits_pcm_prob()$prob`).
+  Also on a `kits()` result.
+* `predict(norm, newdata)`: the same-age z (`kits_norm_z()`), or the percentile with `type = "pct"`.
+  `newdata` is a `kits_subj()` or a data.frame with `age_m`, the scores (column `D`, or `score = `) and the
+  group columns of a norm by group.
+* `update(link, cut = , spread = , unit = , n_boot = , seed = )`: the link again with other settings, from
+  its own points; the same as `kits_linking()` with those settings. A link keeps the SEs of its points only
+  when screened with `spread = "se"`, so switching to `"se"` needs `kits_linking()`.
+* `kits_scale()` also reads `kits_drift()` and links (the scale a link goes to). `kits_provenance()` works
+  on every result.
+
+Scheduled to be removed in kits 1.0. Called from outside kits, each warns once per R session (class
+`kits_warning_deprecated`); kits' own functions use them without a warning, and
+`options(kits.quiet_deprecated = TRUE)` turns the warnings off. Each help page has a Lifecycle section:
+
+* `kits_expected_score()`, `kits_information()`, `kits_pcm_prob()`: `predict(item, ...)`.
+* `kits_norm_z()`: `predict(norm, newdata)`. `kits_norm_data()`, `kits_norm_fit()`, `kits_norm_table()`:
+  `kits_norms()`.
+* `kits_link_points()`, `kits_link_screen()`, `kits_link_line()`, `kits_link_error()`: `kits_linking()` and
+  `update(link, ...)`. `kits_link_has_error()`: `!is.null(link$draws)`. `kits_screen_rule()`: `link$settings`.
+* `kits_stats()`, `kits_cml()`, `kits_thresholds()`: `kits_item()` and `coef(item)`.
+* `kits_save_plot()`: `htmlwidgets::saveWidget()`.
+* The 12 `algo_*()` functions: their teaching versions move to jw.tutor.
+
+Not yet marked (their replacements are not decided): `kits_itemfit()`, `kits_item_restscore()`,
+`kits_marginal_rel()`, `kits_precision()`, `kits_esf()`, `kits_norm_ages()`.
+
+For package authors: a new internal spec check (`validate_kits()`, tests/testthat/test-spec.R) covers the
+parts of the object spec that kits 1.0 keeps.
+
 # kits 0.34.1
 
 Faster norms. Same numbers (to about 1e-9; the norms still match the stored cNORM values).

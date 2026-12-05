@@ -54,9 +54,12 @@ a warning, until kits 1.0.}
 \value{
 A \code{kits_link_check}: a list with
 \itemize{
-\item \code{methods}: one row per method: \code{method}, \code{intercept}, \code{slope}, \code{basis} (what it rests on).
-\item \code{at}: one row per method and theta: \code{theta}, \code{method}, \code{value}, \code{diff}, \code{se_method}, and
-with draws \code{se_link}, \code{z} and \code{z_both}.
+\item \code{methods}: one row per method: \code{method}, \code{intercept}, \code{slope}, \code{basis} (what it rests on),
+\code{method_id}.
+\item \code{at}: one row per method and theta: \code{theta}, \code{method}, \code{value}, \code{diff}, \code{se_method}, with
+draws \code{se_link}, \code{z} and \code{z_both}, and \code{method_id}.
+\item \code{method_id} is a fixed code (\code{"common_items"}, \code{"same_age"}, \code{"concurrent"}): match it in code,
+since the text of \code{method} may change (the same-age text names the waves).
 \item \code{waves}: one row per shared wave (NULL when none): \code{n}, latent \code{mean}, \code{sd} and their SEs of
 each cohort (\verb{_from}, \verb{_to}), and \code{converged}.
 \item \code{concurrent}: the concurrent \code{\link[=kits_item]{kits_item()}}; \code{lines}: the lines of the separate calibrations on its scale.

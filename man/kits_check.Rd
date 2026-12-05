@@ -13,7 +13,9 @@ kits_check(..., all = FALSE)
 }
 \value{
 A table (a data.frame), warnings first: \code{object}, and the diagnostics columns \code{check},
-\code{value}, \code{status} (\code{"ok"}, \code{"note"} or \code{"warn"}) and \code{message}.
+\code{value}, \code{status} (\code{"ok"}, \code{"note"} or \code{"warn"}), \code{message} and \code{id}. \code{id} (since 0.35.0) is a
+fixed code for the check (for example \code{"slope_vs_1"}, \code{"reliability_wave"}): match \code{id} in code,
+since the text of \code{check} and \code{message} may change. \code{id} is not printed.
 }
 \description{
 Every main result of kits checks itself when it is made and keeps a diagnostics table

@@ -19,6 +19,12 @@ For one set of items, the elementary symmetric functions gamma_r of CML and, for
 distribution of its score given the raw score r, with its mean and variance. It does not track
 scales or check its input; \code{\link[=kits_esf]{kits_esf()}} does.
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{algo_esf()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{algo_esf()}: use \code{kits_item()}; the teaching version moves to jw.tutor.
+}
+}
 \examples{
 esf <- list(a1 = c(-1, 0.5), a2 = 0.3) |>
   algo_esf()

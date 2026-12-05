@@ -40,6 +40,12 @@ examples). With a norm by group, each child is put on the curves of its group.
 \details{
 Details: \code{jw.tutor::tutor("norms")} and tutorial_algorithms/04_norms.html.
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{kits_norm_z()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{kits_norm_z()}: use \code{predict(norm, newdata)}.
+}
+}
 \examples{
 library(dplyr)
 norm <- tibble(age_m = c(6, 12), mu = c(40, 60), sigma = 5, epsilon = 0, delta = 1)

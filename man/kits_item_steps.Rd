@@ -62,6 +62,14 @@ of every step with its SE. They give the numbers of \code{item$stats}, \code{ite
 Details: \code{jw.tutor::tutor("cml")} and tutorial_algorithms/01_calibration.html;
 the models tutorial (tutorial_models/kits_models.html), sections 2, 3 and 5.
 }
+\section{Lifecycle}{
+Since 0.35.0 these are scheduled to be removed in kits 1.0. They still work and give the same numbers; called from outside kits, each warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{kits_cml()}: use \code{kits_item()} (its \code{coef()}, \code{vcov()} and $fit).
+\item \code{kits_stats()}: use \code{kits_item()} (its $stats).
+\item \code{kits_thresholds()}: use \code{coef(item)}.
+}
+}
 \examples{
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 X <- kits_sim(seq(-3, 3, length.out = 400), betas, seed = 1)

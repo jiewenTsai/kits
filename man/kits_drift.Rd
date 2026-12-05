@@ -46,7 +46,9 @@ fixing, with \code{attr(, "scale")}; NULL when \code{ref} has no \code{beta} col
 residual and whether it was dropped.
 \item \code{items}: one row per item: \code{item_id}, \code{max_abs_resid} (over the judged steps; NA when none),
 \code{drift} (NA when not judged),
-\code{suggest_fix}, \code{reason} (why the item is not judged).
+\code{suggest_fix}, \code{reason} (why the item is not judged), and \code{reason_id}, a fixed code for the reason
+(\code{"score_range"}, \code{"no_zero_or_one_score"}, \code{"score_gap"}, \code{"too_little_info"}; \code{""} for a judged item).
+Match \code{reason_id} in code: the text of \code{reason} may change.
 \item \code{steps_free}: the step table of the free calibration of the new data.
 \item \code{scale}: the scale of the \code{ref} parameters (\code{beta}, so also of \code{fix}); \code{line_scale}: the
 scale of the \code{ref} thresholds, where the line ends (they differ when \code{ref} was converted

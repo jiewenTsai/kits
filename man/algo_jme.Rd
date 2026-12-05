@@ -31,6 +31,12 @@ taken (the value of the objective decides; it is found on a grid of theta, step 
 equally high maxima, the smaller theta. It does not track scales or check its input;
 \code{\link[=kits_subj]{kits_subj()}} and \code{\link[=kits_subj_table]{kits_subj_table()}} do.
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{algo_jme()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{algo_jme()}: use \code{kits_item()}; the teaching version moves to jw.tutor.
+}
+}
 \examples{
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5)
 betas |>

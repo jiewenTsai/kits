@@ -20,6 +20,12 @@ For each step k of each item, the ability where P(X >= k | theta) = \code{rp} (b
 its SE by the delta method with the derivative from RTMB. It does not track scales or check its
 input; \code{\link[=kits_thresholds]{kits_thresholds()}} and \code{\link[=kits_item]{kits_item()}} do.
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{algo_thresholds()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{algo_thresholds()}: use \code{coef(item)}; the teaching version moves to jw.tutor.
+}
+}
 \examples{
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 X <- kits_sim(seq(-3, 3, length.out = 400), betas, seed = 1)

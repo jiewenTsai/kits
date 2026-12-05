@@ -58,7 +58,7 @@
 #' AIC(norm, lower)
 #' nobs(norm)
 #' @name kits_methods
-#' @importFrom stats coef confint vcov logLik nobs simulate update
+#' @importFrom stats coef confint vcov logLik nobs predict simulate update
 NULL
 
 # 常態近似的信賴區間的 z

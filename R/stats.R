@@ -67,6 +67,7 @@ NULL
 #' @rdname kits_item_steps
 #' @export
 kits_stats <- function(data, fixed_params = NULL, ...) {
+  deprecated_export("kits_stats")
   no_extra_args(..., fun = "kits_stats")
   call <- call_text(sys.call())
   data_expr <- substitute(data)
@@ -99,8 +100,14 @@ print.kits_stats <- function(x, n = 6, ...) {
 }
 
 #' @rdname kits_item_steps
+#' @section Lifecycle:
+#' Since 0.35.0 these are scheduled to be removed in kits 1.0. They still work and give the same numbers; called from outside kits, each warns once per R session (class `kits_warning_deprecated`).
+#' * `kits_cml()`: use `kits_item()` (its `coef()`, `vcov()` and $fit).
+#' * `kits_stats()`: use `kits_item()` (its $stats).
+#' * `kits_thresholds()`: use `coef(item)`.
 #' @export
 kits_cml <- function(stats) {
+  deprecated_export("kits_cml")
   abort_if(!inherits(stats, "kits_stats"),
            "`stats` must be a kits_stats() result, e.g. kits_cml(kits_stats(X)) or kits_cml(item$stats).")
   cml_estimate(stats)
@@ -109,6 +116,7 @@ kits_cml <- function(stats) {
 #' @rdname kits_item_steps
 #' @export
 kits_thresholds <- function(fit) {
+  deprecated_export("kits_thresholds")
   abort_if(!inherits(fit, "kits_fit"),
            "`fit` must be a kits_cml() result (or item$fit); for a kits_item, use coef(item).")
   kits_table(item_thresholds(fit))
@@ -148,13 +156,19 @@ kits_thresholds <- function(fit) {
 #' expected(c(-2, 0, 2))
 #' @export
 kits_information <- function(item, items = NULL, pattern_id = NULL, ...) {
+  deprecated_export("kits_information")
   no_extra_args(..., fun = "kits_information")
   pcm_function(item, items, pattern_id, "information")
 }
 
 #' @rdname kits_information
+#' @section Lifecycle:
+#' Since 0.35.0 these are scheduled to be removed in kits 1.0. They still work and give the same numbers; called from outside kits, each warns once per R session (class `kits_warning_deprecated`).
+#' * `kits_expected_score()`: use `predict(item, theta)`.
+#' * `kits_information()`: use `predict(item, theta, type = "info")`.
 #' @export
 kits_expected_score <- function(item, items = NULL, pattern_id = NULL, ...) {
+  deprecated_export("kits_expected_score")
   no_extra_args(..., fun = "kits_expected_score")
   pcm_function(item, items, pattern_id, "expected_score")
 }

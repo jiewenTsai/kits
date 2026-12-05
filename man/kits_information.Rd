@@ -43,6 +43,13 @@ curve). theta is on the calibration scale of the step parameters (\code{beta}).
 Details: \code{jw.tutor::tutor("information")} and tutorial_algorithms/06_scale.html;
 the models tutorial (tutorial_models/kits_models.html), section 1.
 }
+\section{Lifecycle}{
+Since 0.35.0 these are scheduled to be removed in kits 1.0. They still work and give the same numbers; called from outside kits, each warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{kits_expected_score()}: use \code{predict(item, theta)}.
+\item \code{kits_information()}: use \code{predict(item, theta, type = "info")}.
+}
+}
 \examples{
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 X <- kits_sim(seq(-3, 3, length.out = 400), betas, seed = 1)

@@ -247,6 +247,7 @@ NULL
 #' @rdname kits_link_steps
 #' @export
 kits_link_points <- function(from, to, step = NULL, to_scale = NULL) {
+  deprecated_export("kits_link_points")
   points_step(from, to, step, to_scale)
 }
 
@@ -254,6 +255,7 @@ kits_link_points <- function(from, to, step = NULL, to_scale = NULL) {
 #' @export
 kits_link_screen <- function(points, cut = 2, spread = c("sd", "mad", "se"),
                              unit = c("step", "item"), from_scale = NULL, to_scale = NULL) {
+  deprecated_export("kits_link_screen")
   spread <- match_option(spread, c("sd", "mad", "se"), "spread")
   unit <- match_option(unit, c("step", "item"), "unit")
   need_cols(points, c("id", "item", "from", "to"), "points")
@@ -283,14 +285,22 @@ own_points_scales <- function(points, from_scale, to_scale) {
 #' @rdname kits_link_steps
 #' @export
 kits_link_line <- function(screened) {
+  deprecated_export("kits_link_line")
   abort_if(!inherits(screened, "kits_link_screen") || is.null(attr(screened, "link")),
            "`screened` must be a kits_link_screen() result, e.g. kits_link_line(kits_link_screen(points)).")
   line_step(screened, call_text(sys.call()))
 }
 
 #' @rdname kits_link_steps
+#' @section Lifecycle:
+#' Since 0.35.0 these are scheduled to be removed in kits 1.0. They still work and give the same numbers; called from outside kits, each warns once per R session (class `kits_warning_deprecated`).
+#' * `kits_link_error()`: use `kits_linking(n_boot = )`, or `update(link, n_boot = )`.
+#' * `kits_link_line()`: use `kits_linking()`.
+#' * `kits_link_points()`: use `kits_linking()`.
+#' * `kits_link_screen()`: use `kits_linking()`, and `update(link, cut = , spread = , unit = )` to screen again.
 #' @export
 kits_link_error <- function(link, n_boot = 200, seed = 1) {
+  deprecated_export("kits_link_error")
   abort_if(!inherits(link, "kits_link"), "`link` must be a link: a kits_link_line() or kits_linking() result.")
   need_n_boot(n_boot)
   need_seed(seed)

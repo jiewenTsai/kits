@@ -19,6 +19,12 @@ Maximizes the conditional likelihood of the partial credit model from the suffic
 statistics, with the gradient and Hessian from RTMB. It does not track scales or check its
 input; \code{\link[=kits_cml]{kits_cml()}} and \code{\link[=kits_item]{kits_item()}} do.
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{algo_cml()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{algo_cml()}: use \code{kits_item()}; the teaching version moves to jw.tutor.
+}
+}
 \examples{
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 X <- kits_sim(seq(-3, 3, length.out = 400), betas, seed = 1)

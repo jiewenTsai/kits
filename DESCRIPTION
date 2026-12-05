@@ -1,6 +1,6 @@
 Package: kits
 Title: Psychometric Tools for the Kids in Taiwan Developmental Scale
-Version: 0.34.1
+Version: 0.35.0
 Date: 2026-12-03
 Authors@R: person("Jie-Wen", "Tsai", email = "tsai.jiewen@gmail.com", role = c("aut", "cre"))
 Description: Tools for the developmental scale of KIT (Kids in Taiwan: National
@@ -108,6 +108,7 @@ Collate:
     'plots.R'
     'plots_results.R'
     'precision.R'
+    'predict.R'
     'print.R'
     'reliability.R'
     'resp.R'
@@ -117,5 +118,6 @@ Collate:
     'simulate.R'
     'stats.R'
     'utils.R'
+    'validate.R'
     'vctrs.R'
     'vertical.R'

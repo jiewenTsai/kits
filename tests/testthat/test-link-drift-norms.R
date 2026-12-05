@@ -131,7 +131,7 @@ test_that("kits_drift 找到偏移的題，資訊不足的題不判斷；drift$f
   new_betas <- c(modifyList(betas, list(a3 = 2)), list(a8 = c(1, 2)))
   new <- kits_sim(seq(-2, 4, length.out = 400), new_betas, prefix = "n", seed = 2)
   chk <- kits_drift(new, ref)
-  expect_equal(names(chk$items), c("item_id", "max_abs_resid", "drift", "suggest_fix", "reason"))
+  expect_equal(names(chk$items), c("item_id", "max_abs_resid", "drift", "suggest_fix", "reason", "reason_id"))
   expect_true(chk$items$drift[chk$items$item_id == "a3"])
   expect_true(is.na(chk$items$drift[chk$items$item_id == "a7"]))
   expect_equal(chk$items$reason[chk$items$item_id == "a7"], "too little information")

@@ -17,6 +17,12 @@ A list with \code{intercept} and \code{slope}.
 The line new value = intercept + slope x old value with slope = SD(to) / SD(from) and the means
 aligned. It does not track scales or check its input; \code{\link[=kits_link_line]{kits_link_line()}} does.
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{algo_mean_sigma()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{algo_mean_sigma()}: use \code{kits_linking()}; the teaching version moves to jw.tutor.
+}
+}
 \examples{
 from <- c(-2, -1, 0, 1, 2, 3)
 to <- c(-1, 0, 1, 2, 3.2, 6)

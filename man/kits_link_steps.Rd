@@ -79,6 +79,15 @@ The four steps of \code{\link[=kits_linking]{kits_linking()}} as functions of th
 error). Piped in this order they give the same link as \code{kits_linking(..., n_boot = )}.
 Details: \code{jw.tutor::tutor("link")} and tutorial_algorithms/03_linking.html.
 }
+\section{Lifecycle}{
+Since 0.35.0 these are scheduled to be removed in kits 1.0. They still work and give the same numbers; called from outside kits, each warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{kits_link_error()}: use \code{kits_linking(n_boot = )}, or \code{update(link, n_boot = )}.
+\item \code{kits_link_line()}: use \code{kits_linking()}.
+\item \code{kits_link_points()}: use \code{kits_linking()}.
+\item \code{kits_link_screen()}: use \code{kits_linking()}, and \code{update(link, cut = , spread = , unit = )} to screen again.
+}
+}
 \examples{
 library(dplyr)
 # Two calibrations with common items a3, a4, a5

@@ -21,6 +21,12 @@ A line is a list with \code{intercept} and \code{slope} (new value = intercept +
 link is one too. A list of lines is composed in the order applied; \code{invert} gives the inverse;
 with \code{x} the line is applied. It does not track scales; \code{\link[=kits_convert]{kits_convert()}} does.
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{algo_line()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{algo_line()}: use \code{kits_linking()}; the teaching version moves to jw.tutor.
+}
+}
 \examples{
 l1 <- list(intercept = 1, slope = 2)
 l2 <- list(intercept = -1, slope = 0.5)

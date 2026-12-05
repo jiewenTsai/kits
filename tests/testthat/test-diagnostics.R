@@ -14,7 +14,7 @@ pr <- function(x, ...) {
 test_that("診斷表的欄位；kits_item 的檢查都在", {
   dg <- item$diagnostics
   expect_s3_class(dg, "kits_diagnostics")
-  expect_equal(names(dg), c("check", "value", "status", "message"))
+  expect_equal(names(dg), c("check", "value", "status", "message", "id"))
   expect_true(all(dg$status %in% c("ok", "note", "warn")))
   expect_equal(dg$check, c("optimizer convergence", "max |gradient|", "Hessian positive definite", "extreme estimates",
                            "smallest category count",
@@ -132,7 +132,7 @@ test_that("kits_check：一個或多個結果；只留 note 和 warn，warn 在�
   noisy <- link_of_points(1:8, c(1, 5, 2, 7, 3, 4, 8, 6), letters[1:8])
   out <- kits_check(item, s, noisy)
   expect_s3_class(out, "kits_table")
-  expect_equal(names(out), c("object", "check", "value", "status", "message"))
+  expect_equal(names(out), c("object", "check", "value", "status", "message", "id"))
   expect_true(all(out$status != "ok"))
   expect_equal(out$status[1], "warn")
   expect_equal(out$object[1], "noisy")

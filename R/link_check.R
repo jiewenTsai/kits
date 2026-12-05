@@ -46,9 +46,12 @@ screening_shift <- function(link, theta) {
 #'   a warning, until kits 1.0.
 #' @param tol Tolerance for the difference when the link has no bootstrap draws (units of the target scale; default 0.2).
 #' @return A `kits_link_check`: a list with
-#'   * `methods`: one row per method: `method`, `intercept`, `slope`, `basis` (what it rests on).
-#'   * `at`: one row per method and theta: `theta`, `method`, `value`, `diff`, `se_method`, and
-#'     with draws `se_link`, `z` and `z_both`.
+#'   * `methods`: one row per method: `method`, `intercept`, `slope`, `basis` (what it rests on),
+#'     `method_id`.
+#'   * `at`: one row per method and theta: `theta`, `method`, `value`, `diff`, `se_method`, with
+#'     draws `se_link`, `z` and `z_both`, and `method_id`.
+#'   * `method_id` is a fixed code (`"common_items"`, `"same_age"`, `"concurrent"`): match it in code,
+#'     since the text of `method` may change (the same-age text names the waves).
 #'   * `waves`: one row per shared wave (NULL when none): `n`, latent `mean`, `sd` and their SEs of
 #'     each cohort (`_from`, `_to`), and `converged`.
 #'   * `concurrent`: the concurrent [kits_item()]; `lines`: the lines of the separate calibrations on its scale.
@@ -116,6 +119,7 @@ kits_link_check <- function(link, item_from, item_to, data_from, data_to, person
                                         length(link$dropped),
                                         screen_rule_text(link$settings)))
   methods <- bind_rows(methods, same_age$methods, conc$method) |>
+    mutate(method_id = link_method_id(method)) |>
     kits_table()
 
   at <- pmap(list(methods$method, methods$intercept, methods$slope), \(method, intercept, slope) {
@@ -133,6 +137,7 @@ kits_link_check <- function(link, item_from, item_to, data_from, data_to, person
              z = diff / se_link,
              z_both = diff / sqrt(se_link^2 + if_else(is.na(se_method), 0, se_method^2)))
   }
+  at$method_id <- link_method_id(at$method)
   at <- kits_table(at)
   attr(at, "scale") <- link$to_scale
   out <- structure(list(methods = methods, at = at, waves = same_age$waves, concurrent = conc$item, lines = conc$lines,
@@ -401,3 +406,11 @@ print.kits_link_check <- function(x, digits = 2, ...) {
 #' @rdname summary.kits
 #' @export
 summary.kits_link_check <- kits_summary
+
+# 方法的固定代碼（0.35.0）：程式要比對方法時用 method_id，不要比對 method 的文字（同齡組的文字含波次）
+link_method_id <- function(method) {
+  case_when(startsWith(method, "common items") ~ "common_items",
+            startsWith(method, "same-age groups") ~ "same_age",
+            startsWith(method, "concurrent CML") ~ "concurrent",
+            .default = NA_character_)
+}

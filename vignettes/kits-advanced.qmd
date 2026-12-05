@@ -13,6 +13,8 @@ vignette: >
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+# 0.35.0：這份教學一步一步用到 kits 1.0 會拿掉或搬到 jw.tutor 的函數（數字不變），不印提醒
+options(kits.quiet_deprecated = TRUE)
 options(width = 110)
 ```
 

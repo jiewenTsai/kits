@@ -53,6 +53,12 @@ items equal \code{\link[=kits_expected_score]{kits_expected_score()}} and \code{
 \details{
 Details: the models tutorial (tutorial_models/kits_models.html), sections 1 and 9.1.
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{kits_pcm_prob()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{kits_pcm_prob()}: use \code{predict(item, theta, type = "prob")}.
+}
+}
 \examples{
 library(dplyr)
 # One item with two steps, by hand

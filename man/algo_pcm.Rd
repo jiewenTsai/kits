@@ -22,6 +22,12 @@ The partial credit model for one item at abilities \code{theta}: the category pr
 expected score and the variance (the item information). It does not track scales or check its
 input; \code{\link[=kits_pcm_prob]{kits_pcm_prob()}} does.
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{algo_pcm()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{algo_pcm()}: use \code{predict(item, theta, type = "prob")}; the teaching version moves to jw.tutor.
+}
+}
 \examples{
 p <- c(-1, 0, 1) |>
   algo_pcm(beta = c(-0.5, 0.5))

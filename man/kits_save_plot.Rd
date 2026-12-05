@@ -25,6 +25,12 @@ stops (class \code{kits_error_input}) and says how to set \code{RSTUDIO_PANDOC}.
 Saving png needs the webshot2 package and a Chromium-based browser (its path in
 \code{CHROMOTE_CHROME}).
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{kits_save_plot()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{kits_save_plot()}: use \code{htmlwidgets::saveWidget()} (kitsUI keeps its own copy).
+}
+}
 \examples{
 library(dplyr)
 set.seed(1)

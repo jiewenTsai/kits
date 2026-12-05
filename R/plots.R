@@ -350,8 +350,12 @@ need_pandoc <- function() {
 #' png_file <- file.path(tempdir(), "cohort.png")
 #' kits_save_plot(p, html_file, png_file, width = 800, height = 420)
 #' }
+#' @section Lifecycle:
+#' Since 0.35.0 `kits_save_plot()` is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class `kits_warning_deprecated`).
+#' * `kits_save_plot()`: use `htmlwidgets::saveWidget()` (kitsUI keeps its own copy).
 #' @export
 kits_save_plot <- function(p, html, png = NULL, width = 1200, height = 800) {
+  deprecated_export("kits_save_plot")
   abort_if(!inherits(p, "plotly"), "`p` must be a plotly plot (for example from plot()).")
   abort_if(!grepl("\\.html$", html), "`html` must end with .html")
   need_pandoc()

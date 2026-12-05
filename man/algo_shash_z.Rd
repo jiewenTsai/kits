@@ -21,6 +21,12 @@ The parameters of an \code{\link[=algo_shash]{algo_shash()}} model at \code{x} (
 sinh(delta asinh((y - mu) / sigma) + epsilon) of each \code{y}. It does not track scales or check
 its input; \code{\link[=kits_norm_z]{kits_norm_z()}} does (from a norm table).
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{algo_shash_z()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{algo_shash_z()}: use \code{predict(norm, newdata)}; the teaching version moves to jw.tutor.
+}
+}
 \examples{
 set.seed(1)
 age <- runif(600, 3, 36)

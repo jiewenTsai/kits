@@ -19,6 +19,12 @@ P(r | theta) for a set of PCM items by the Lord-Wingersky recursion: adding item
 f_j(x) = sum_k f_(j-1)(x - k) P_jk. It does not track scales or check its input;
 \code{\link[=kits_precision]{kits_precision()}} does.
 }
+\section{Lifecycle}{
+Since 0.35.0 \code{algo_lw()} is scheduled to be removed in kits 1.0. It still works and gives the same numbers; called from outside kits, it warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{algo_lw()}: use \code{kits_subj()}; the teaching version moves to jw.tutor.
+}
+}
 \examples{
 P <- list(a1 = c(-1, 0), a2 = 0.5) |>
   algo_lw(theta = c(-1, 0, 1))

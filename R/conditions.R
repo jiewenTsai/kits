@@ -52,3 +52,51 @@ renamed_call <- function(call, env, old, new) {
   names(call)[names(call) == old] <- new
   eval(call, env)
 }
+
+# 0.35.0：第三代（kits 1.0）會拿掉或搬走的匯出函數。從 kits 外面呼叫時說一次（每個函數每個 R session 一次），
+# kits 自己的函數照常呼叫它們，不說。舊函數的數字不變。options(kits.quiet_deprecated = TRUE) 全部不說（vignette 用）。
+DEPRECATED_EXPORTS <- c(
+  kits_expected_score = "predict(item, theta)",
+  kits_information = "predict(item, theta, type = \"info\")",
+  kits_pcm_prob = "predict(item, theta, type = \"prob\")",
+  kits_norm_z = "predict(norm, newdata)",
+  kits_norm_table = "kits_norms() (its rows are the norm table; as.data.frame(norm))",
+  kits_norm_data = "kits_norms()",
+  kits_norm_fit = "kits_norms(), and update(norm, degrees = ) for other degrees",
+  kits_link_points = "kits_linking()",
+  kits_link_screen = "kits_linking(), and update(link, cut = , spread = , unit = ) to screen again",
+  kits_link_line = "kits_linking()",
+  kits_link_error = "kits_linking(n_boot = ), or update(link, n_boot = )",
+  kits_link_has_error = "!is.null(link$draws)",
+  kits_screen_rule = "link$settings (cut, spread, unit)",
+  kits_stats = "kits_item() (its $stats)",
+  kits_cml = "kits_item() (its coef(), vcov() and $fit)",
+  kits_thresholds = "coef(item)",
+  kits_save_plot = "htmlwidgets::saveWidget() (kitsUI keeps its own copy)",
+  algo_cml = "kits_item(); the teaching version moves to jw.tutor",
+  algo_esf = "kits_item(); the teaching version moves to jw.tutor",
+  algo_jme = "kits_item(); the teaching version moves to jw.tutor",
+  algo_pcm = "predict(item, theta, type = \"prob\"); the teaching version moves to jw.tutor",
+  algo_thresholds = "coef(item); the teaching version moves to jw.tutor",
+  algo_screen = "kits_linking(); the teaching version moves to jw.tutor",
+  algo_mean_sigma = "kits_linking(); the teaching version moves to jw.tutor",
+  algo_line = "kits_linking(); the teaching version moves to jw.tutor",
+  algo_link_error = "kits_linking(n_boot = ); the teaching version moves to jw.tutor",
+  algo_lw = "kits_subj(); the teaching version moves to jw.tutor",
+  algo_shash = "kits_norms(); the teaching version moves to jw.tutor",
+  algo_shash_z = "predict(norm, newdata); the teaching version moves to jw.tutor"
+)
+
+deprecated_seen <- new.env(parent = emptyenv())
+
+# 在要拿掉的函數最前面寫 deprecated_export("kits_cml")
+deprecated_export <- function(fun) {
+  caller <- topenv(parent.frame(2))
+  if (identical(caller, topenv(environment(deprecated_export))) || isTRUE(deprecated_seen[[fun]]) ||
+      isTRUE(getOption("kits.quiet_deprecated"))) {
+    return(invisible())
+  }
+  assign(fun, TRUE, envir = deprecated_seen)
+  kits_warn(sprintf("%s() will be removed in kits 1.0; use %s. (Said once per session.)", fun, DEPRECATED_EXPORTS[[fun]]),
+            class = "kits_warning_deprecated")
+}

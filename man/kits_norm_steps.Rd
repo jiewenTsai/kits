@@ -76,6 +76,14 @@ table:
 \details{
 Details: \code{jw.tutor::tutor("norms")} and tutorial_algorithms/04_norms.html.
 }
+\section{Lifecycle}{
+Since 0.35.0 these are scheduled to be removed in kits 1.0. They still work and give the same numbers; called from outside kits, each warns once per R session (class \code{kits_warning_deprecated}).
+\itemize{
+\item \code{kits_norm_data()}: use \code{kits_norms()}.
+\item \code{kits_norm_fit()}: use \code{kits_norms()}, and \code{update(norm, degrees = )} for other degrees.
+\item \code{kits_norm_table()}: use \code{kits_norms()} (its rows are the norm table; \code{as.data.frame(norm)}).
+}
+}
 \examples{
 set.seed(1)
 age <- runif(600, 3, 36)

@@ -46,6 +46,9 @@ S3method(plot,kits_pcm_prob)
 S3method(plot,kits_precision)
 S3method(plot,kits_resp)
 S3method(plot,kits_vertical)
+S3method(predict,kits)
+S3method(predict,kits_item)
+S3method(predict,kits_norms)
 S3method(print,kits)
 S3method(print,kits_check)
 S3method(print,kits_diagnostics)
@@ -90,6 +93,7 @@ S3method(summary,kits_norm_screen)
 S3method(summary,kits_resp)
 S3method(summary,kits_table)
 S3method(update,kits_item)
+S3method(update,kits_link)
 S3method(update,kits_norms)
 S3method(vcov,kits_item)
 export(AGE_TICKS)
@@ -210,6 +214,7 @@ importFrom(stats,
   confint,
   logLik,
   nobs,
+  predict,
   simulate,
   update,
   vcov
