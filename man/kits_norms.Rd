@@ -5,7 +5,7 @@
 \alias{kits_norms.default}
 \alias{kits_norms.kits_subj}
 \alias{print.kits_norms}
-\title{Fit a continuous norm (shash by maximum likelihood in RTMB)}
+\title{Fit a continuous norm (shash by maximum likelihood)}
 \usage{
 kits_norms(x, ...)
 
@@ -59,7 +59,8 @@ At least \code{10 * sum(degrees + 1)} person-waves must be inside the ages (\cod
 \item{pad}{Use data up to this many months outside the range of \code{ages} (with \code{pad = 0}, data
 outside are not used).}
 
-\item{delta_starts}{Start values for delta: one fit per value, the largest likelihood is kept.}
+\item{delta_starts}{Start values for delta, tried in order: one fit per value, the largest likelihood
+is kept. The rest are skipped once two converged fits agree (-log L within 1e-6).}
 
 \item{delta_max}{When the kept solution's delta exceeds this number, a warning is shown.}
 

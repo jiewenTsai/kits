@@ -1,3 +1,14 @@
+# kits 0.34.1
+
+Faster norms. Same numbers (to about 1e-9; the norms still match the stored cNORM values).
+
+* The shash norm fit (`kits_norms()`, `kits_norm_fit()`, `algo_shash()`) computes the gradient and Hessian
+  by formula instead of automatic differentiation by RTMB. The formulas equal RTMB's to 1e-13, also where
+  coefficients sit at their limits (new tests). With 90,000 person-waves and the default degrees, one norm
+  took 72 s and now takes about 2 s.
+* `delta_starts` are tried in order, and the rest are skipped once two converged fits agree (-log L within
+  1e-6). Before, all four starts were always fitted; they reached the same maximum.
+
 # kits 0.34.0
 
 Names fixed before 1.0. Same numbers: the results are identical to 0.33.0. The old names still

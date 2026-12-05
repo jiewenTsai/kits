@@ -12,7 +12,7 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 }
 
 
-#' Fit a continuous norm (shash by maximum likelihood in RTMB)
+#' Fit a continuous norm (shash by maximum likelihood)
 #'
 #' Fits a sinh-arcsinh (shash) distribution of the scores whose four parameters are polynomials in
 #' transformed age (by default the square root), and returns the norm table: the parameters and the
@@ -35,7 +35,8 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #' @param pct The percentiles to output.
 #' @param pad Use data up to this many months outside the range of `ages` (with `pad = 0`, data
 #'   outside are not used).
-#' @param delta_starts Start values for delta: one fit per value, the largest likelihood is kept.
+#' @param delta_starts Start values for delta, tried in order: one fit per value, the largest likelihood
+#'   is kept. The rest are skipped once two converged fits agree (-log L within 1e-6).
 #' @param delta_max When the kept solution's delta exceeds this number, a warning is shown.
 #' @param by Optional groups, one norm each: with a [kits_subj()], the names of its group columns
 #'   (for example `"sex"`, or `c("domain", "sex")`); with scores as numbers, a data.frame of the
@@ -344,8 +345,15 @@ norm_table_step <- function(fit, pct, delta_max, call, input = NULL) {
 }
 
 # 每個 delta 的起始值配一次，留下概似最大的解；警告先收起來，只發出留下的那個解的
+# 起始值依序配；有兩個收斂的配適 -log L 差不到 1e-6 時，就不再配後面的（同一個最大值，再配只是重複）
 best_shash_fit <- function(x, y, degrees, delta_starts) {
-  fits <- map(delta_starts, \(d0) keep_warnings(algo_shash(x, y, degrees, d0)))
+  fits <- list()
+  for (d0 in delta_starts) {
+    fits[[length(fits) + 1]] <- keep_warnings(algo_shash(x, y, degrees, d0))
+    ok <- Filter(\(f) isTRUE(f$result$converged), fits)
+    values <- map_dbl(ok, \(f) f$result$value)
+    if (length(values) >= 2 && any(stats::dist(values) < 1e-6)) break
+  }
   best <- fits[[which.min(map_dbl(fits, \(f) f$result$value))]]
   messages <- map_chr(best$warnings, conditionMessage)
   walk(best$warnings[!duplicated(messages)], warning)
@@ -639,6 +647,93 @@ shash_link <- function(X, coef, clamp_fn) {
        delta = exp(clamp_fn(drop(X$delta %*% coef$delta), SHASH_BOUNDS[["log_delta"]])))
 }
 
+# algo_shash() 的 -log L、梯度和 Hessian（公式，不經過自動微分；9 萬人次時比 RTMB 的 Hessian 快很多）。
+# par 依序是 mu、sigma、epsilon、delta 的係數。每一筆的參數 th = (mu, log sigma, epsilon, log delta)，
+# 後三個用 ad_clamp() 夾住（夾住的導數：界內 1、界外 0，和 RTMB 對 abs() 的微分相同）。
+# 每一筆的對數密度 l(th)：u = (y - mu) / sigma，A = delta asinh(u) + epsilon，S = sinh(A)，
+#   l = log delta - log sigma - log(2 pi) / 2 - log(1 + u^2) / 2 - S^2 / 2 + log cosh(A)
+# 先對 u、A 微分，再用連鎖律換到 th，最後換到係數：梯度 = -sum X_k' l_k，Hessian 的 (k, m) 塊 = -X_k' diag(l_km) X_m。
+# 回傳和 RTMB::MakeADFun() 一樣用法的 list(par, fn, gr, he)；同一個 par 的中間量只算一次。
+shash_objective <- function(X, y, start) {
+  k <- vapply(X, ncol, integer(1))
+  idx <- split(seq_len(sum(k)), rep(seq_along(k), k))
+  bound <- c(Inf, SHASH_BOUNDS[["log_sigma"]], SHASH_BOUNDS[["epsilon"]], SHASH_BOUNDS[["log_delta"]])
+  logcosh <- function(a) abs(a) + log1p(exp(-2 * abs(a))) - log(2)
+  cache <- new.env()
+  parts <- function(par) {
+    if (identical(cache$par, par)) {
+      return(cache$p)
+    }
+    eta <- lapply(1:4, \(j) drop(X[[j]] %*% par[idx[[j]]]))
+    th <- eta
+    dc <- rep(list(1), 4)
+    for (j in 2:4) {
+      th[[j]] <- ad_clamp(eta[[j]], bound[j])
+      dc[[j]] <- (sign(eta[[j]] + bound[j]) - sign(eta[[j]] - bound[j])) / 2
+    }
+    sigma <- exp(th[[2]])
+    delta <- exp(th[[4]])
+    u <- (y - th[[1]]) / sigma
+    a <- asinh(u)
+    A <- delta * a + th[[3]]
+    S <- sinh(A)
+    C <- cosh(A)
+    Tn <- tanh(A)
+    q <- 1 + u^2
+    r <- 1 / sqrt(q)
+    # 對 u、A 的導數
+    fu <- -u / q
+    fuu <- -(1 - u^2) / q^2
+    fA <- -S * C + Tn
+    fAA <- -(C^2 + S^2) + 1 - Tn^2
+    Au <- delta * r
+    Auu <- -delta * u * r^3
+    Ald <- delta * a
+    # g(u, epsilon, log delta, log sigma) = l，A 看成 u、epsilon、log delta 的函數
+    gu <- fu + fA * Au
+    guu <- fuu + fAA * Au^2 + fA * Auu
+    gue <- fAA * Au
+    guld <- fAA * Au * Ald + fA * Au
+    # 換到 th（u 依賴 mu 和 log sigma：du/dmu = -1/sigma，du/dlog sigma = -u）
+    g <- list(-gu / sigma, -u * gu - 1, fA, 1 + fA * Ald)
+    h <- matrix(list(), 4, 4)
+    h[[1, 1]] <- guu / sigma^2
+    h[[1, 2]] <- (u * guu + gu) / sigma
+    h[[2, 2]] <- u^2 * guu + u * gu
+    h[[1, 3]] <- -gue / sigma
+    h[[1, 4]] <- -guld / sigma
+    h[[2, 3]] <- -u * gue
+    h[[2, 4]] <- -u * guld
+    h[[3, 3]] <- fAA
+    h[[3, 4]] <- fAA * Ald
+    h[[4, 4]] <- fAA * Ald^2 + fA * Ald
+    value <- -sum(log(delta) - log(sigma) - 0.5 * log(2 * pi) - 0.5 * log1p(u^2) - 0.5 * S^2 + logcosh(A))
+    cache$par <- par
+    cache$p <- list(value = value, g = g, h = h, dc = dc)
+    cache$p
+  }
+  gr <- function(par) {
+    p <- parts(par)
+    out <- numeric(sum(k))
+    for (j in 1:4) out[idx[[j]]] <- -drop(crossprod(X[[j]], p$g[[j]] * p$dc[[j]]))
+    out
+  }
+  he <- function(par) {
+    p <- parts(par)
+    H <- matrix(0, sum(k), sum(k))
+    for (j in 1:4) {
+      for (m in j:4) {
+        w <- p$h[[j, m]] * p$dc[[j]] * p$dc[[m]]
+        block <- -crossprod(X[[j]], w * X[[m]])
+        H[idx[[j]], idx[[m]]] <- block
+        if (m != j) H[idx[[m]], idx[[j]]] <- t(block)
+      }
+    }
+    H
+  }
+  list(par = start, fn = function(par) parts(par)$value, gr = gr, he = he)
+}
+
 # 次數太高時的建議：說出參數的名字和較低的值
 lower_degrees_advice <- function(degrees) {
   paste0("Lower the polynomial degrees with the `degrees` argument (now c(", paste(degrees, collapse = ", "), ")), ",
@@ -647,7 +742,7 @@ lower_degrees_advice <- function(degrees) {
          "not 2 to 5 waves. Then check the percentile curves with plot().")
 }
 
-# nlminb 停在梯度還不夠小的地方時（大 N 的 -log L 很平）：在不在界上的係數走牛頓步（RTMB 的 Hessian），
+# nlminb 停在梯度還不夠小的地方時（大 N 的 -log L 很平）：在不在界上的係數走牛頓步（公式的 Hessian），
 # 每一步都要讓 -log L 不變大（容許浮點誤差，和 kits_item() 的 fit_ad() 相同）、留在界內，否則停；在界上的係數不動
 shash_newton <- function(result, obj, lower, upper, max_newton = 5) {
   par <- result$par

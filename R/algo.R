@@ -404,7 +404,8 @@ algo_line <- function(line, x = NULL, invert = FALSE) {
 #' A shash norm model by maximum likelihood
 #'
 #' Fits a sinh-arcsinh (shash) distribution of `y` whose four parameters (mu, sigma, epsilon,
-#' delta) are polynomials in `x`, by nlminb with the gradient and Hessian from RTMB, from one start of delta.
+#' delta) are polynomials in `x`, by nlminb with the exact gradient and Hessian (closed form, the same as
+#' automatic differentiation by RTMB), from one start of delta.
 #' It does not track scales or check its input; [kits_norm_fit()] does (several starts).
 #'
 #' @param x Transformed age (for example `sqrt(age_m)`); it is standardized inside.
@@ -426,7 +427,7 @@ algo_line <- function(line, x = NULL, invert = FALSE) {
 #' fit$value
 #' @export
 algo_shash <- function(x, y, degrees = c(5, 4, 3, 2), delta0 = 1) {
-  # 模型、界限和起始值和 cNORM 的 cnorm.shash() 相同；最佳化用 nlminb（RTMB 的梯度和 Hessian），所以和 cNORM 差到約 1e-6。
+  # 模型、界限和起始值和 cNORM 的 cnorm.shash() 相同；最佳化用 nlminb（梯度和 Hessian 用公式），所以和 cNORM 差到約 1e-6。
   # 對數密度（u = (y - mu) / sigma，S = sinh(delta asinh(u) + epsilon)）：
   #   log f = log delta - log sigma - log(2 pi) / 2 - log(1 + u^2) / 2 - S^2 / 2 + log cosh(delta asinh(u) + epsilon)
   # 和 cNORM 一樣，log sigma、epsilon 限在 -10..10，log delta 限在 -2..2（每一筆資料），係數也有同樣的界。
@@ -436,25 +437,13 @@ algo_shash <- function(x, y, degrees = c(5, 4, 3, 2), delta0 = 1) {
   X_of <- function(degree) outer(xs, 0:degree, "^")
   X <- list(mu = X_of(degrees[1]), sigma = X_of(degrees[2]), epsilon = X_of(degrees[3]),
             delta = X_of(degrees[4]))
-  logcosh <- function(a) abs(a) + log1p(exp(-2 * abs(a))) - log(2)
-  nll <- function(par) {
-    p <- shash_link(X, list(mu = par$c_mu, sigma = par$c_sigma, epsilon = par$c_epsilon,
-                            delta = par$c_delta), ad_clamp)
-    mu <- p$mu
-    sigma <- p$sigma
-    epsilon <- p$epsilon
-    delta <- p$delta
-    u <- (y - mu) / sigma
-    arg <- delta * asinh(u) + epsilon
-    -sum(log(delta) - log(sigma) - 0.5 * log(2 * pi) - 0.5 * log1p(u^2) - 0.5 * sinh(arg)^2 + logcosh(arg))
-  }
   start <- list(c_mu = c(mean(y), rep(0, degrees[1])), c_sigma = c(log(stats::sd(y)), rep(0, degrees[2])),
                 c_epsilon = rep(0, degrees[3] + 1), c_delta = c(log(delta0), rep(0, degrees[4])))
   bound <- SHASH_BOUNDS
   lower <- c(rep(-Inf, degrees[1] + 1), rep(-bound[["log_sigma"]], degrees[2] + 1),
              rep(-bound[["epsilon"]], degrees[3] + 1), rep(-bound[["log_delta"]], degrees[4] + 1))
   upper <- -lower
-  obj <- RTMB::MakeADFun(nll, start, silent = TRUE)
+  obj <- shash_objective(X, y, unlist(start, use.names = FALSE))   # 梯度和 Hessian 用公式（和 RTMB 相同到約 1e-10，見測試）
   fit <- function(p) stats::nlminb(p, obj$fn, obj$gr, obj$he, lower = lower, upper = upper)
   check <- function(r) shash_convergence(r$par, obj$gr, obj$he, lower, upper)
   result <- fit(obj$par)

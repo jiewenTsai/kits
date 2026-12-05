@@ -46,7 +46,7 @@ error, class \code{kits_error_input}). In \code{print()}: not used.}
 \item{degrees}{The degrees of the four polynomials for mu, sigma, epsilon, delta (see
 \code{\link[=kits_norms]{kits_norms()}}); at least \code{10 * sum(degrees + 1)} person-waves are needed (\code{kits_error_data}).}
 
-\item{delta_starts}{Start values for delta.}
+\item{delta_starts}{Start values for delta, tried in order; the rest are skipped once two converged fits agree.}
 
 \item{fit}{A \code{kits_norm_fit()} result.}
 

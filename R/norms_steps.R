@@ -23,7 +23,7 @@
 #' @param norm_data A `kits_norm_data()` result.
 #' @param degrees The degrees of the four polynomials for mu, sigma, epsilon, delta (see
 #'   [kits_norms()]); at least `10 * sum(degrees + 1)` person-waves are needed (`kits_error_data`).
-#' @param delta_starts Start values for delta.
+#' @param delta_starts Start values for delta, tried in order; the rest are skipped once two converged fits agree.
 #' @param fit A `kits_norm_fit()` result.
 #' @param pct The percentiles to output.
 #' @param delta_max When the largest delta exceeds this number, a warning is shown.

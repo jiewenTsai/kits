@@ -22,7 +22,8 @@ A list: the coefficients \code{mu_est}, \code{sigma_est}, \code{epsilon_est}, \c
 }
 \description{
 Fits a sinh-arcsinh (shash) distribution of \code{y} whose four parameters (mu, sigma, epsilon,
-delta) are polynomials in \code{x}, by nlminb with the gradient and Hessian from RTMB, from one start of delta.
+delta) are polynomials in \code{x}, by nlminb with the exact gradient and Hessian (closed form, the same as
+automatic differentiation by RTMB), from one start of delta.
 It does not track scales or check its input; \code{\link[=kits_norm_fit]{kits_norm_fit()}} does (several starts).
 }
 \examples{
