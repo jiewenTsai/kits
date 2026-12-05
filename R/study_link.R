@@ -214,29 +214,15 @@ study_point_se <- function(x, row, pts, fr) {
 
 # ---- 換算路線 ----------------------------------------------------------------------------------------------------
 
-# kitsui_link_path()：一個量尺的分數換到哪裡。先內部連結（不是參照世代、而且有內部連結時），再 D 連結
+# kitsui_link_path()：一個量尺的分數換到哪裡（名稱的部分是 study_path_names()，在 study_query.R）。先內部連結（不是參照世代、而且有內部連結時），再 D 連結
 # （有 D 連結、而且它的 link_from 包含這時的量尺時）。回傳 kits_link 的具名 list（照換算的順序；
 # 不換算時是空的 list），attr(, "scale") 是最後的量尺（"D"，或量尺名稱，例如 "lan M03"）
 study_path <- function(x, domain, cohort) {
   abort_if(!is.character(domain) || length(domain) != 1 || is.na(domain), "`domain` must be one domain name.")
   abort_if(!is.character(cohort) || length(cohort) != 1 || is.na(cohort), "`cohort` must be one cohort name.")
-  li <- x$link_info
-  fr <- x$link_from
-  on <- \(link, d, co) any(fr$link == link & fr$domain == d & fr$cohort == co)
-  path <- character()
-  now <- c(domain, cohort)
-  internal <- li[li$kind == "internal", , drop = FALSE]
-  hit <- which(map_lgl(internal$link, \(l) on(l, domain, cohort)))
-  if (length(hit) > 0) {
-    path <- internal$link[hit[1]]
-    now <- c(internal$to_domain[hit[1]], internal$to_cohort[hit[1]])
-  }
-  final <- study_scale_label(now[1], now[2])
-  d <- li$link[li$kind == "anchors"]
-  if (length(d) > 0 && on(d[1], now[1], now[2])) {
-    path <- c(path, d[1])
-    final <- "D"
-  }
+  p <- study_path_names(x, domain, cohort)
+  path <- p$names
+  final <- p$final
   links <- if (length(path) > 0) study_link_objects(x, path)[path] else stats::setNames(list(), character())
   structure(links, scale = final)
 }

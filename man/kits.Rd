@@ -12,7 +12,15 @@ kits(
   tables = NULL
 )
 
-\method{as.data.frame}{kits}(x, row.names = NULL, optional = FALSE, what = "bank", ...)
+\method{as.data.frame}{kits}(
+  x,
+  row.names = NULL,
+  optional = FALSE,
+  what = "bank",
+  newdata = NULL,
+  bank = NULL,
+  ...
+)
 }
 \arguments{
 \item{reference}{The reference cohort, e.g. \code{"M03"}: the target of the internal links and the
@@ -31,7 +39,36 @@ as the tables of the study; tables not given are empty. They are checked, with t
 \item{row.names, optional}{Not used.}
 
 \item{what}{The table: \code{"bank"} (default), any table of the study (\code{"rounds"}, \code{"versions"},
-\code{"link_info"}, \code{"log"}, ...), \code{"scales"} (one row per scale) or \code{"links"} (one row per link).}
+\code{"link_info"}, \code{"pass_steps"}, \code{"log"}, ...), \code{"scales"} (one row per scale), \code{"links"} (one
+row per link), or a query:
+\itemize{
+\item \code{"plan"}: which bank each data scale and wave of \code{newdata} uses (\code{domain}, \code{cohort},
+\code{wave_m}, \code{bank_cohort}, \code{rule_cohort}, \code{borrowed}, \code{manual}, \code{detail}). Before a round it
+shows what \code{update(x, data = newdata)} will do; with the data of an earlier round, the banks
+that round used. Needs \code{newdata}.
+\item \code{"items"}: the item table, one row per item of each scale: \code{domain}, \code{cohort} (of the
+bank), \code{item_id}, \code{step} (the pass step, from \code{pass_steps}), the threshold of that step on
+the scale of the bank (\code{threshold}), of the reference cohort (\code{threshold_ref}) and on D
+(\code{threshold_d}; \code{NA} where no link reaches), and \code{age50}, the age at which half the children
+of \code{newdata} pass (months only). Without \code{newdata}: every item of the bank, no ages; with
+it: the items that score \code{newdata}.
+\item \code{"raw_table"}: for each scale and wave of \code{newdata}, every raw score of the standard form
+with \code{theta}, \code{se} (bank scale), \code{theta_ref}, \code{se_ref} (reference cohort), \code{score},
+\code{score_se}, \code{se_link}, \code{se_total} (D) and the counts \code{n}, \code{pct}, \code{cum_pct}, \code{wave_n},
+\code{form_pct}. Needs \code{newdata}.
+\item \code{"vertical"}: the medians, P25 and P75 of each cohort and wave by domain, in three stages
+(\code{stage}: \code{"none"}, each cohort on its own scale; \code{"internal"}, on the reference cohort's
+scale; \code{"external"}, on D). The points of \code{newdata} have \code{source = "this"} (\code{round} is the
+round whose data \code{newdata} is, else \code{NA}); the points kept by earlier rounds
+(\code{wave_summary}) have \code{source = "earlier"}. A stage some scale cannot reach has no rows.
+Without \code{newdata}, every point comes from \code{wave_summary}.
+}}
+
+\item{newdata}{Responses in long format, as in \code{update(x, data = )}, for the queries \code{"plan"},
+\code{"items"}, \code{"raw_table"} and \code{"vertical"}. They are scored again from the bank (see
+\code{\link[=predict.kits]{predict.kits()}}); the study does not keep scores.}
+
+\item{bank}{Optional manual choice of banks for \code{newdata}, as in \code{update(x, data = , bank = )}.}
 
 \item{...}{Not used.}
 }
@@ -54,7 +91,14 @@ d <- d[d$domain == "lan" & d$wave_m \%in\% c(3, 6, 12), ]
 st <- update(st, data = d)
 summary(st)
 head(as.data.frame(st))
+
+# Person scores, computed from the bank
+head(predict(st, d))
+# Tables: the plan, the item table, the raw-score table, the vertical summary
+as.data.frame(st, what = "plan", newdata = d)
+head(as.data.frame(st, what = "raw_table", newdata = d))
 }
 \seealso{
-\code{\link[=update.kits]{update.kits()}} to add a round, links or settings; \code{as.data.frame(x, what = )} for the tables (\code{as.data.frame()} gives a data.frame).
+\code{\link[=update.kits]{update.kits()}} to add a round, links, pass steps or settings; \code{\link[=predict.kits]{predict.kits()}} for the person
+scores; \code{as.data.frame(x, what = )} for the tables and queries (a data.frame).
 }
