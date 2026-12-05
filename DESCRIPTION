@@ -119,5 +119,6 @@ Collate:
     'stats.R'
     'utils.R'
     'validate.R'
+    'study.R'
     'vctrs.R'
     'vertical.R'
