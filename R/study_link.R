@@ -13,15 +13,19 @@ STUDY_LINK_LOG_IDS <- c("link_internal", "link_d", "link_skipped")
 
 # ---- update(x, anchors = ) ---------------------------------------------------------------------------------------
 
-# anchors：錨題表（item_id、tau，像 kits_anchors()），或 FALSE（只做內部連結）。
+# anchors：錨題表（item_id、tau，像 filter(gsed_anchors, key == "gsed2406")），或 FALSE（只做內部連結）。
+# 錨題表有好幾個 key 時一開始就停下來（不同 key 的 D 在不同量尺上），不要等到連結時才變成 link_skipped。
 # 已凍結的連結不重做。做不了的連結（例如共同步驟不到 3 個、錨題太少）不讓整個 update 停下來：紀錄 link_skipped，
 # 並說一聲（kits_message_scale）。新連結的 round 是 rounds 的最後一輪
 study_link_impl <- function(x, anchors, ...) {
   no_extra_args(..., fun = "update")
   internal_only <- isFALSE(anchors)
   abort_if(!internal_only && !(is.data.frame(anchors) && all(c("item_id", "tau") %in% names(anchors))),
-           "`anchors` must be an anchor table with item_id and tau (like kits_anchors()), ",
+           "`anchors` must be an anchor table with item_id and tau (like filter(gsed_anchors, key == \"gsed2406\")), ",
            "or FALSE for the internal links only.")
+  keys <- if (!internal_only && "key" %in% names(anchors)) unique(as.character(anchors$key)) else character()
+  abort_if(length(keys) > 1, "The anchors hold more than one key (", paste(keys, collapse = ", "), "), which put D ",
+           "on different metrics: choose one key, e.g. filter(gsed_anchors, key == \"gsed2406\").")
   abort_if(nrow(x$rounds) == 0, "The study has no round yet; links use the bank, so add a round first: ",
            "update(x, data = d).")
   round <- utils::tail(x$rounds$round, 1)

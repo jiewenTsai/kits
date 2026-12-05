@@ -2,6 +2,17 @@
 
 The third generation. Breaking changes follow the gen-3 object spec. Work so far:
 
+* Diagnostics tables have a `group` column after `check` (the wave, form, cohort pair or norm group of a check); old results get NA when read.
+* `as.data.frame(x)` gives the main table of a result (thresholds, link points, drift items, DIF items, norm table); `what =` gives the data of a plot. The one-row summaries of 0.34 moved to `summary(x)$overview`.
+* `kits_dif()` and `kits_norms()` return lists (`items`, `steps`, `lrtest`, ...; `table`, `coef`, `degrees`, `by`, `fitted`, ...). New methods: `logLik()`, `vcov()`, `nobs()` for DIF; `print()`, `summary()`, `as.data.frame()` for norms.
+* `kits_subj()`: `visit_id` is the first column, then the columns of the child. `rbind()` of scores stops on different scales and keeps the `info` of each part.
+* `n_failed` of a link is part of the object spec.
+* Removed (deprecated in 0.35.0): `kits_expected_score()`, `kits_information()`, `kits_pcm_prob()`, `kits_norm_z()`, `kits_norm_data()`, `kits_norm_fit()`, `kits_norm_table()`, `kits_link_points()`, `kits_link_screen()`, `kits_link_line()`, `kits_link_error()`, `kits_link_has_error()`, `kits_screen_rule()`, `kits_stats()`, `kits_cml()`, `kits_thresholds()`, `kits_save_plot()` and the `algo_` functions (now in jw.tutor); also `kits_info()`, `kits_provenance()` (use `x$info`), `AGE_TICKS`, `NORM_PCT` and the option `kits.quiet_deprecated`.
+* Queries replace functions: `as.data.frame(item, what = "table", ...)` (was `kits_item_table()`), `as.data.frame(item or scores, what = "raw_table")` (was `kits_subj_table()`), `summary(scores, by = c("cohort", "wave_m"))$vertical` (was `kits_vertical()`). `rbind()` of item tables keeps a shared norm, so the stacked table still plots.
+* The anchors are package data `gsed_anchors` (every key, with a `key` column; was `kits_anchors(key)`). `kits_linking()` warns for gsed2510 anchors.
+* `kits()` is now `kits_omni()` (class `kits_omni`); the name `kits()` is kept for the study container.
+* The package is described as a measurement workflow (new title and description).
+
 # kits 0.35.0
 
 The last version of the second generation. It only adds: every result and number of 0.34.1 stays the same,

@@ -317,3 +317,8 @@ test_that("the links equal kitsUI's, number for number", {
                      label = paste(sc, collapse = " "))
   }
 })
+
+test_that("anchors with more than one key are refused before any link", {
+  st <- update(study_new(), data = local({d <- as.data.frame(kitm03$responses); d[d$domain == "lan" & d$wave_m %in% c(3, 6), ]}))
+  expect_error(update(st, anchors = gsed_anchors), "more than one key", class = "kits_error_input")
+})

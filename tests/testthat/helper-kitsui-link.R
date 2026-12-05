@@ -73,7 +73,7 @@ kitsui_link_internal <- function(fixed, domain, cohort = NULL, n_boot = 2000, se
 #' 外部連結：參照世代的各領域 -> D（錨題；kits 要求至少 3 個錨題）
 #' @inherit kitsui_link_internal return
 #' @noRd
-kitsui_link_D <- function(fixed, anchors = kits::kits_anchors(), n_boot = 2000,
+kitsui_link_D <- function(fixed, anchors = kits::gsed_anchors[kits::gsed_anchors$key == "gsed2406", ], n_boot = 2000,
                           seed = 1) {
   ref <- kitsui_ref_scales(fixed)
   kitsui_link_once(fixed, "D", "D", function() {
@@ -97,7 +97,7 @@ kitsui_bank_thr <- function(fixed, scale) {
   # 原文：固定檔裡沒有  |  的題目參數，請先做這個量尺的題目校準。
   if (nrow(b) == 0) kitDesign::kit_abort("\u56fa\u5b9a\u6a94\u88e1\u6c92\u6709 ", scale, " \u7684\u984c\u76ee\u53c3\u6578\uff0c\u8acb\u5148\u505a\u9019\u500b\u91cf\u5c3a\u7684\u984c\u76ee\u6821\u6e96\u3002")
   coef <- data.frame(item_id = b$item_id, item_score = b$item_score, beta = b$beta, se = b$beta_se)
-  thr <- kits::algo_thresholds(list(coef = coef, vcov = diag(b$beta_se^2, nrow(b))))
+  thr <- kits:::algo_thresholds(list(coef = coef, vcov = diag(b$beta_se^2, nrow(b))))
   structure(thr, scale = scale)
 }
 
@@ -169,9 +169,9 @@ kitsui_link_rebuild <- function(r, fixed) {
   # 外部連結的點是錨題的通過步（kits_linking() 接錨題時 step = 1）
   if (meta$kind == "anchors") pts$step <- meta$step
   attr(pts, "link") <- meta
-  link <- kits::kits_link_screen(pts, cut = r$cut[1], spread = r$spread[1], unit = r$unit[1]) |>
-    kits::kits_link_line()
-  if (r$n_boot[1] > 0) link <- kits::kits_link_error(link, r$n_boot[1], r$seed[1])
+  link <- kits:::kits_link_screen(pts, cut = r$cut[1], spread = r$spread[1], unit = r$unit[1]) |>
+    kits:::kits_link_line()
+  if (r$n_boot[1] > 0) link <- kits:::kits_link_error(link, r$n_boot[1], r$seed[1])
   link
 }
 
