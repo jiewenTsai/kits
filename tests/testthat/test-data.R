@@ -84,12 +84,11 @@ test_that("沒有作答的題和人次拿掉，有訊息（kits_message_data）"
   options(op)
 })
 
-test_that("kits_subj(persons = )：人的欄位接在 flag 後面；有波次時每個波次的信度；指紋", {
+test_that("kits_subj(persons = )：人的欄位接在 visit_id 後面（1.0）；有波次時每個波次的信度；指紋", {
   s <- kits_subj(X, item, persons = persons[sample(400), ])
   expect_equal(names(s),
-               c("pattern_id", "visit_id", "raw", "raw_max", "theta", "se", "infit", "outfit",
-                 "flag",
-                           "wave_m", "age_m", "sex"))
+               c("visit_id", "wave_m", "age_m", "sex", "pattern_id", "raw", "raw_max", "theta", "se", "infit",
+                 "outfit", "flag"))
   expect_equal(s$wave_m, wave)
   expect_equal(s$theta, kits_subj(X, item)$theta)
   dg <- attr(s, "diagnostics")

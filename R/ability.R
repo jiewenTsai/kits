@@ -22,8 +22,11 @@
 #' @param persons Optional person information to add to the result: a data.frame with `visit_id` and
 #'   any of `subj_id` (the child id, the same in every wave), `wave_m` (wave, months), `age_m` (age,
 #'   months), `sex` and `cohort`; other columns are dropped. Every person-wave needs a row.
-#' @return A data.frame with one row per person, in the order of `data`:
-#'   * `pattern_id`, `visit_id`: the item pattern (the combination of items answered) and the id.
+#' @return A data.frame (class `kits_subj`) with one row per person, in the order of `data`:
+#'   * `visit_id`: the id.
+#'   * With `persons`, then its columns `subj_id`, `cohort`, `wave_m`, `age_m`, `sex` (those
+#'   present; matrix and wide responses without `persons` have none of them).
+#'   * `pattern_id`: the item pattern (the combination of items answered).
 #'   * `raw`: the raw score.
 #'   * `raw_max`: the highest possible raw score on the items answered (`raw == raw_max`: perfect).
 #'   * `theta`, `se`: the WLE and its SE, 1 / sqrt(I(theta)).
@@ -31,8 +34,10 @@
 #'   a perfect score; much below 1 with few items, so compare persons of the same form).
 #'   * `flag`: `"zero"` (zero score), `"perfect"` (perfect score), `"misfit"` (infit or outfit above
 #'   2), or `"ok"`.
-#'   * With `persons`, then its columns `subj_id`, `wave_m`, `age_m`, `sex`, `cohort` (those
-#'   present).
+#'
+#'   Attributes: `scale`, `diagnostics`, `info` and `raw_theta`. `rbind()` stacks score tables on
+#'   one scale only (else `kits_error_scale`); the stacked table's `info` keeps the `info` of each
+#'   table in `parts`.
 #' @examples
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 #' X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
@@ -75,7 +80,8 @@ kits_subj <- function(data, item, persons = NULL, ...) {
     add_booklet_ids()
   est <- sets |>
     add_person_fit(resp, parms) |>
-    join_persons(persons)   # 人的資料接在 flag 後面
+    join_persons(persons) |>
+    relocate(visit_id, any_of(SUBJ_PERSON_ORDER))   # 1.0（spec §2.4）：visit_id 第一欄，孩子的欄接在後面
   est <- kits_table(est, "kits_subj")
   attr(est, "scale") <- beta_scale_of(item)
   attr(est, "raw_theta") <- list(raw_theta_source(parms, beta_scale_of(item), sets))
@@ -135,6 +141,10 @@ raw_theta_source <- function(parms, scale, sets) {
 # 孩子的欄只有這一份清單：分數表留下的欄（照這個順序）；作答表的 RESP_PERSON_COLS（resp.R）是
 # visit_id 加上同一組欄，換成作答表的順序
 KEEP_PERSON_COLS <- c("subj_id", "wave_m", "age_m", "sex", "cohort")
+
+# 分數表的欄的順序（spec §2.4）：visit_id、孩子的欄（照這個順序，有的才有）、pattern_id、raw ... flag。
+# KEEP_PERSON_COLS 的順序不改：人的資料的指紋（persons_md5）照它
+SUBJ_PERSON_ORDER <- c("subj_id", "cohort", "wave_m", "age_m", "sex")
 
 # kits_subj() 可以接上的人的欄（subj_id 以外）
 person_cols <- function(d) intersect(setdiff(KEEP_PERSON_COLS, "subj_id"), names(d))
@@ -272,7 +282,7 @@ print.kits_subj <- function(x, digits = 2, n = NULL, ...) {
 
 # kits_subj() 的整張表：計分的欄都在，順序也沒變（select() 或 relocate() 之後不是）
 whole_subj <- function(x) {
-  core <- c("pattern_id", "visit_id", "raw", "raw_max", "theta", "se", "infit",
+  core <- c("visit_id", "pattern_id", "raw", "raw_max", "theta", "se", "infit",
             "outfit", "flag")
   all(core %in% names(x)) && identical(intersect(names(x), core), core)
 }

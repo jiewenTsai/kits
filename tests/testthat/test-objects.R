@@ -46,7 +46,7 @@ test_that("kits_item：分數不連續時停下來；沒有 0 分的題停下來
 test_that("kits_subj：欄位、順序、raw_max、flag；收 kits_item、fit、門檻表；長格式也收", {
   s <- kits_subj(X03, item03)
   expect_equal(names(s),
-               c("pattern_id", "visit_id", "raw", "raw_max", "theta", "se", "infit", "outfit",
+               c("visit_id", "pattern_id", "raw", "raw_max", "theta", "se", "infit", "outfit",
                  "flag"))
   expect_equal(s$visit_id, rownames(X03))
   expect_equal(s$pattern_id, rep("bk1", 500))

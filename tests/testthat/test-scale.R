@@ -157,7 +157,10 @@ test_that("rbind()：量尺相同才能疊；不同時停下來（kits_error_sca
   # the diagnostics of a stacked kits_subj are recomputed for all its rows
   expect_s3_class(attr(both, "diagnostics"), "kits_diagnostics")
   expect_equal(attr(both, "diagnostics")$check[1], "stacked tables")
-  expect_null(attr(both, "info"))
+  # 1.0：疊完的 info 是 kits_info，parts 是每張表原本的 info
+  expect_s3_class(attr(both, "info"), "kits_info")
+  expect_identical(attr(both, "info")$parts, list(attr(s03, "info"), attr(kits_convert(s36, co), "info")))
+  expect_equal(attr(both, "info")$data$n_rows, nrow(both))
   expect_equal(both$theta, c(s03$theta, kits_convert(s36, co)$theta))
   D <- rbind(kits_convert(s03, d_link), kits_convert(s36, co, d_link))
   expect_equal(attr(D, "scale"), "D")
