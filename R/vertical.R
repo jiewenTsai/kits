@@ -389,7 +389,7 @@ print.kits_vertical <- function(x, digits = 2, ...) {
 #' scores have no `age_m`). Tables of several domains stacked with a `domain` column (for example
 #' `purrr::list_rbind(names_to = "domain")`) give one panel per domain.
 #'
-#' @param x The `vertical` table of [summary()][summary.kits] of scores with `by` (class `kits_vertical`).
+#' @param x The `vertical` table of [summary()][summary.kits_results] of scores with `by` (class `kits_vertical`).
 #' @param type What `plot()` draws: `"mean"` (the mean +/- SD) or `"median"` (the median, bars from
 #'   P25 to P75).
 #' @param cohorts Which cohorts to draw, in this order (the first blue circles, the second orange

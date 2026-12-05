@@ -123,9 +123,9 @@ test_that("常模、篩波次、交互作用模型、偏移的檢查", {
 })
 
 test_that("kits_itemfit 用指紋看參數是不是這份資料校準的", {
-  same <- attr(kits_itemfit(X, item), "diagnostics")
+  same <- attr(fit_of(X, item), "diagnostics")
   expect_equal(same$status[1], "ok")
-  other <- attr(kits_itemfit(X[1:300, ], item), "diagnostics")
+  other <- attr(fit_of(X[1:300, ], item), "diagnostics")
   expect_equal(other$status[1], "note")
   expect_match(other$message[1], "other data")
   none <- attr(kits_itemfit(X, as.data.frame(coef(item))[c("item_id", "item_score", "beta")]), "diagnostics")
@@ -162,7 +162,7 @@ test_that("summary()：簡短的印出加上整張診斷表", {
   expect_true(any(grepl("Diagnostics:", capture.output(print(summary(item))))))
   short <- link_of_points(1:5, c(1, 2, 3, 4, 6), letters[1:5])
   expect_true(any(grepl("points kept", capture.output(print(summary(short))))))
-  expect_true(any(grepl("<kits_itemfit>", capture.output(print(summary(kits_itemfit(X, item)))))))
+  expect_true(any(grepl("<kits_itemfit>", capture.output(print(summary(fit_of(X, item)))))))
 })
 
 test_that("同樣的輸入給完全相同的物件；kits_provenance() 記下呼叫、版本、設定、資料指紋", {

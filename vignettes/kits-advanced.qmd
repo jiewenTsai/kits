@@ -24,7 +24,7 @@ options(width = 110)
 | 7 題目分析與報告的圖 | `kits_dif()`、`kits_dif_combine()`、`as.data.frame(item, what = "table")` 和它的 `plot()` | 性別 DIF 和 LR 檢定、通過月齡、題目的位置、成長曲線和階梯 |
 | 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )`、`summary(scores, by = )` 和它的 `plot()` | 偏移檢查、固定參數校準、各波次的中位數 |
 | 9 演算法和程式 | `predict(item, theta)`；`jw.tutor::tutor()` 和教學腳本（jw.tutor 套件） | 每一步的公式、函數和文獻；拆開的演算法；教學腳本 |
-| 10 量尺的性質 | `kits_convert()` 的 `se_link`、`summary(scores, by = )`、`kits_precision()`、`predict(item, theta)`、`kits_link_check()`、`summary(link, theta = )`、`coef(item, rp = )`、`as.data.frame(item, what = "table", rp = )` | 連結誤差、垂直量尺、精準度、原始分對照、連結的檢查、反應機率、品質管制（Kolen & Brennan, 2014） |
+| 10 量尺的性質 | `kits_convert()` 的 `se_link`、`summary(scores, by = )`、`summary(item, forms = )`、`predict(item, theta)`、`kits_link_check()`、`summary(link, theta = )`、`coef(item, rp = )`、`as.data.frame(item, what = "table", rp = )` | 連結誤差、垂直量尺、精準度、原始分對照、連結的檢查、反應機率、品質管制（Kolen & Brennan, 2014） |
 
 看不懂的詞，查套件 README 的「名詞表」，或 `?"kits-package"` 的 Glossary（英文）。
 
@@ -546,7 +546,7 @@ predict(item03, c(-2, 0, 2), type = "info")
 ```
 
 這兩個數字一題一題拆開，就是 `predict(item03, theta, type = "prob")`：每題的類別機率 P(X = x | θ)。
-`kits_esf()` 正好反過來：給定原始分 r 的條件機率 P(X = x | r)，裡面沒有 θ。
+CML 正好反過來：給定原始分 r 的條件機率 P(X = x | r)，裡面沒有 θ（教學版在 `jw.tutor::tutor_esf()`）。
 
 ```{r}
 predict(item03, seq(-4, 4, by = 1), type = "prob") |>
@@ -651,7 +651,7 @@ plot(v)
 plot(v, type = "median")
 ```
 
-### 10.5 量尺上的精準度：`kits_precision()`
+### 10.5 量尺上的精準度：`summary(item, forms = )`
 
 每個題本在量尺的每個位置量得多準（pp. 405、413、463-465）。
 原始分的分佈用 Lord-Wingersky 遞迴（p. 232），原始分換成和原始分換算表（`as.data.frame(item, what = "raw_table")`）相同的 WLE。
@@ -659,8 +659,8 @@ plot(v, type = "median")
 這裡兩個世代的題本都換到 D，`criterion` 用 D 的單位（5 D）。
 
 ```{r}
-pr03 <- kits_precision(item03, list(M03 = colnames(X03)), link = d_b, criterion = 5)
-pr36 <- kits_precision(item36, list(M36 = colnames(X36)), link = list(co_b, d_b), criterion = 5)
+pr03 <- summary(item03, forms = list(M03 = colnames(X03)), link = d_b, criterion = 5)$precision
+pr36 <- summary(item36, forms = list(M36 = colnames(X36)), link = list(co_b, d_b), criterion = 5)$precision
 list(pr03, pr36) |>
   map(\(pr) attr(pr, "ranges")) |>
   list_rbind()

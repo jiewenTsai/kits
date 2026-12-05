@@ -141,15 +141,15 @@ test_that("kits_itemfit：雜訊題的 infit、outfit 比較大，rir 比較小�
   Y <- kits_sim(seq(-3, 3, length.out = 400), b, seed = 4)
   Y[, "a5"] <- sample(0:1, 400, replace = TRUE)
   Y[1:100, "a4"] <- NA
-  f <- kits_itemfit(Y, kits_item(Y))
+  f <- fit_of(Y, kits_item(Y))
   expect_equal(names(f), c("item_id", "n", "pvalue", "rir", "infit", "outfit", "flag"))
   expect_equal(f$item_id, names(b))
   expect_equal(f$item_id[which.max(f$infit)], "a5")
   expect_equal(f$item_id[which.min(f$rir)], "a5")
   m <- X03
   m[500, c("a1", "a2")] <- NA   # 一個孩子自己一個題本
-  expect_true(all(is.finite(kits_itemfit(m, item03)$rir)))
-  expect_error(kits_itemfit(X03[, "a1", drop = FALSE], item03), "at least 2")
+  expect_true(all(is.finite(fit_of(m, item03)$rir)))
+  expect_error(fit_of(X03[, "a1", drop = FALSE], item03), "at least 2")
 })
 
 test_that("kits：校準加計分；印出來簡短；kits 物件可以當 item", {

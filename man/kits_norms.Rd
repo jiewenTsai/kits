@@ -51,8 +51,11 @@ kits_norms(x, ...)
 
 \item{age_m}{Age in months of each person-wave (not with a kits_subj: taken from its column).}
 
-\item{ages}{The ages at which to output the norms. With a \code{\link[=kits_subj]{kits_subj()}} it can be left out: then
-the rule of \code{\link[=kits_norm_ages]{kits_norm_ages()}} sets them, with \code{pad = 0} unless \code{pad} is given.}
+\item{ages}{The ages at which to output the norms: a vector of ages (months). With a
+\code{\link[=kits_subj]{kits_subj()}} (with \code{age_m} and \code{wave_m}) it can also be \code{list(probs = , by = )}: from the
+\code{probs[1]} percentile of age in the first wave to the \code{probs[2]} percentile in the last wave,
+both ends rounded outward to \code{by} months. Left out, it is \code{list(probs = c(0.01, 0.99), by = 0.5)}. With such a rule, data outside the ages are not used (\code{pad = 0}) unless \code{pad} is given.
+Pass only the waves to be normed (screen them first with \code{\link[=kits_norm_screen]{kits_norm_screen()}}).}
 
 \item{degrees}{The degrees of the four polynomials for mu, sigma, epsilon, delta. The default is
 for about 12 waves; with 2 to 5 waves use for example \code{c(3, 2, 1, 1)}, by sex \code{c(4, 3, 2, 1)}.
@@ -95,7 +98,7 @@ A \code{kits_norms}, a list (since 1.0; before, a table with attributes) with th
 \item \code{coef}: the shash coefficients of each norm (one element per group, named like
 \code{"sex = boy"}, or \code{"all"} without \code{by}): \code{mu_est}, \code{sigma_est}, \code{epsilon_est}, \code{delta_est}.
 \item \code{degrees}: the four degrees. \code{by}: the group columns, or NULL.
-\item \code{fitted}: \code{from}, \code{to}, the ages of the norm (and \code{set_by} when \code{\link[=kits_norm_ages]{kits_norm_ages()}} set them).
+\item \code{fitted}: \code{from}, \code{to}, the ages of the norm (and \code{set_by} when the rule \code{ages = list(probs = , by = )} set them).
 \item \code{scale}, \code{diagnostics} (\code{\link[=kits_check]{kits_check()}}) and \code{info} (the provenance, with the settings; see
 \code{summary(x)}).
 }

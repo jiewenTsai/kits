@@ -318,3 +318,30 @@ test_that("kits_drift：上下人數剛好等於 min_n 的步驟仍然判斷（�
   expect_true(all(at$judged[hit]))
   expect_false(any(at$judged[pmin(at$n_below, at$n_above) < edge]))
 })
+
+test_that("kits_norms(s, ages = list(probs, by))：月齡範圍的規則（1.0，原 kits_norm_ages()）", {
+  set.seed(2)
+  X <- kits_sim(rnorm(400), list(a1 = c(-1, 0), a2 = 0.5, a3 = -0.5), seed = 2)
+  persons <- data.frame(visit_id = rownames(X), wave_m = rep(c(12, 24), each = 200))
+  persons$age_m <- persons$wave_m + rnorm(400, 0, 0.6)
+  s <- kits_subj(X, kits_item(X), persons = persons)
+  fit <- function(...) suppressMessages(suppressWarnings(kits_norms(s, degrees = c(1, 1, 1, 1), ...)))
+  # 不給 ages：和 list() 相同，也和內部的 kits_norm_ages(s) 給的格點相同
+  auto <- fit()
+  expect_identical(auto$table$age_m, kits_norm_ages(s))
+  expect_identical(auto$table, fit(ages = list())$table)
+  expect_identical(auto$table, fit(ages = list(probs = c(0.01, 0.99), by = 0.5))$table)
+  # 換 by、probs
+  by1 <- fit(ages = list(by = 1))
+  expect_identical(by1$table$age_m, kits_norm_ages(s, by = 1))
+  expect_identical(by1$fitted$set_by, "ages = list(probs = c(0.01, 0.99), by = 1)")
+  wide <- fit(ages = list(probs = c(0.05, 0.95)))
+  expect_identical(wide$table$age_m, kits_norm_ages(s, probs = c(0.05, 0.95)))
+  # 給格點時和以前一樣（沒有 set_by）
+  grid <- fit(ages = 12:24)
+  expect_null(grid$fitted$set_by)
+  expect_error(fit(ages = list(prob = 0.1)), "list\\(probs", class = "kits_error_input")
+  expect_error(fit(ages = list(probs = 0.1)), "two probabilities", class = "kits_error_input")
+  # 數值的分數沒有波次：list 不行
+  expect_error(kits_norms(s$theta, s$age_m, ages = list()), "needs the waves", class = "kits_error_input")
+})

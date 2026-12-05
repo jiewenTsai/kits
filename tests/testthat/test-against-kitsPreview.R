@@ -112,7 +112,7 @@ for (type in names(types)) {
     kits_item_r <- kits_item(X)
     fk <- kitsPreview_item$itemfit
     # kits 的 item$itemfit 是條件的版本；kitsPreview 的是 WLE 的：和 kits 的 type = "wle" 比
-    fr <- kits_itemfit(X, kits_item_r, type = "wle")
+    fr <- fit_of(X, kits_item_r, type = "wle")
     expect_equal(fk$item_id, fr$item_id)
     expect_equal(fk$n, fr$n)
     expect_lt(max_diff(fk$pvalue, fr$pvalue), 1e-10)   # 容許誤差和上面的 kits_itemfit() 相同

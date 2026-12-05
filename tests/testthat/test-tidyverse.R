@@ -17,7 +17,7 @@ test_that("data 和 persons 可以是 tibble：寬的（visit_id 欄）、長的
     expect_equal(coef(it), coef(item_t), ignore_attr = TRUE)
     expect_equal(kits_subj(d, it, persons = dplyr::as_tibble(persons_t)), kits_subj(X_t, item_t, persons = persons_t),
                  ignore_attr = TRUE)
-    expect_equal(kits_itemfit(d, it), kits_itemfit(X_t, item_t), ignore_attr = TRUE)
+    expect_equal(fit_of(d, it), fit_of(X_t, item_t), ignore_attr = TRUE)
     wave <- stats::setNames(persons_t$wave_m, persons_t$visit_id)
     expect_equal(kits_subj_table(kits_subj(d, it, persons = persons_t)),
                  subj_table_of(item_t, X_t, wave_m = wave), ignore_attr = TRUE)
@@ -86,12 +86,12 @@ test_that("kits_vertical()：sd_true 預設用所有人次；extremes = FALSE �
 })
 
 test_that("kits_precision()：預設的 criterion 是 1 logit；短的題本也有可用的範圍", {
-  pr <- kits_precision(item_t, list(f = c("a1", "a2", "a3", "a4", "a5")))
+  pr <- precision_of(item_t, list(f = c("a1", "a2", "a3", "a4", "a5")))
   expect_equal(attr(pr, "criterion"), 1)
   r <- attr(pr, "ranges")
   expect_true(r$min_rmse > 0.5)       # 5 題：0.5 logit 達不到
   expect_false(is.na(r$from))
-  expect_equal(kits_precision(item_t, list(f = c("a1", "a2")), criterion = 0.5) |> attr("criterion"), 0.5)
+  expect_equal(precision_of(item_t, list(f = c("a1", "a2")), criterion = 0.5) |> attr("criterion"), 0.5)
 })
 
 test_that("篩點留下不到一半的點時，診斷警告；spread = \"se\" 時說明它只適合小樣本", {

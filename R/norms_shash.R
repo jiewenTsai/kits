@@ -26,8 +26,12 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #' @param x The score of each person-wave (for example the D score), or a [kits_subj()] result
 #'   (its `theta` and `age_m` are used; a message says when its scale is not `"D"`).
 #' @param age_m Age in months of each person-wave (not with a kits_subj: taken from its column).
-#' @param ages The ages at which to output the norms. With a [kits_subj()] it can be left out: then
-#'   the rule of [kits_norm_ages()] sets them, with `pad = 0` unless `pad` is given.
+#' @param ages The ages at which to output the norms: a vector of ages (months). With a
+#'   [kits_subj()] (with `age_m` and `wave_m`) it can also be `list(probs = , by = )`: from the
+#'   `probs[1]` percentile of age in the first wave to the `probs[2]` percentile in the last wave,
+#'   both ends rounded outward to `by` months. Left out, it is `list(probs = c(0.01, 0.99), by =
+#'   0.5)`. With such a rule, data outside the ages are not used (`pad = 0`) unless `pad` is given.
+#'   Pass only the waves to be normed (screen them first with [kits_norm_screen()]).
 #' @param degrees The degrees of the four polynomials for mu, sigma, epsilon, delta. The default is
 #'   for about 12 waves; with 2 to 5 waves use for example `c(3, 2, 1, 1)`, by sex `c(4, 3, 2, 1)`.
 #'   At least `10 * sum(degrees + 1)` person-waves must be inside the ages (`kits_error_data`).
@@ -51,7 +55,7 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #'   * `coef`: the shash coefficients of each norm (one element per group, named like
 #'     `"sex = boy"`, or `"all"` without `by`): `mu_est`, `sigma_est`, `epsilon_est`, `delta_est`.
 #'   * `degrees`: the four degrees. `by`: the group columns, or NULL.
-#'   * `fitted`: `from`, `to`, the ages of the norm (and `set_by` when [kits_norm_ages()] set them).
+#'   * `fitted`: `from`, `to`, the ages of the norm (and `set_by` when the rule `ages = list(probs = , by = )` set them).
 #'   * `scale`, `diagnostics` ([kits_check()]) and `info` (the provenance, with the settings; see
 #'     `summary(x)`).
 #'
@@ -108,6 +112,10 @@ kits_norms.default <- function(x, age_m, ages, degrees = c(5, 4, 3, 2), age_x = 
   if (missing(ages)) {
     kits_abort("Give the ages of the norms: kits_norms(x, age_m, ages).", class = "kits_error_input")
   }
+  if (is.list(ages)) {
+    kits_abort("`ages = list(probs = , by = )` needs the waves: give a kits_subj() result with ",
+               "`age_m` and `wave_m`, or a vector of ages.", class = "kits_error_input")
+  }
   input <- data_input(x, d_expr)
   settings <- list(degrees = degrees, age_x = age_x, age_x_text = age_x_text, pct = pct, pad = pad,
                    delta_starts = delta_starts, delta_max = delta_max)
@@ -126,9 +134,14 @@ kits_norms.kits_subj <- function(x, ages, degrees = c(5, 4, 3, 2), age_x = sqrt,
   d_expr <- substitute(x)
   s <- x
   input <- data_input(s, d_expr)
-  auto <- missing(ages)
-  if (auto) {   # kits_norm_ages() 的規則：第一波的 1% 到最後一波的 99%；範圍外的資料不用（pad = 0）
-    ages <- kits_norm_ages(s)
+  # 1.0（spec §7.3、§10 第 20 點）：ages 是年齡格點，或 list(probs = , by = )（kits_norm_ages() 的規則，
+  # 現在是內部函數）；不給時就是 list(probs = c(0.01, 0.99), by = 0.5)。
+  # 規則：第一波的 probs[1] 到最後一波的 probs[2]，往外取到 by 的倍數；範圍外的資料不用（pad = 0）
+  if (missing(ages)) ages <- list()
+  auto <- is.list(ages)
+  if (auto) {
+    rule <- ages_rule(ages)
+    ages <- kits_norm_ages(s, probs = rule$probs, by = rule$by)
     if (missing(pad)) pad <- 0
   }
   norm_scale_message(s)
@@ -138,11 +151,23 @@ kits_norms.kits_subj <- function(x, ages, degrees = c(5, 4, 3, 2), age_x = sqrt,
   age_m <- subj_column(s, "age_m")
   out <- fit_norms_by(s$theta, age_m, ages, settings, scale_of(s), call, input, groups)
   info <- attr(out, "info")
-  if (auto) info$settings$ages_from <- "kits_norm_ages()"
-  if (auto) attr(out, "fitted")$set_by <- "kits_norm_ages()"
+  if (auto) info$settings$ages_from <- rule$text
+  if (auto) attr(out, "fitted")$set_by <- rule$text
   info$settings$unscreened <- unscreened_waves(s)
   attr(out, "info") <- info
   norms_result(out)
+}
+
+# ages = list(probs = , by = )：檢查、補上預設值，並寫成一行文字（記在 info 和 fitted$set_by）
+ages_rule <- function(ages) {
+  abort_if(length(ages) > 0 && (is.null(names(ages)) || !all(names(ages) %in% c("probs", "by"))),
+           "`ages` must be a vector of ages, or list(probs = , by = ).", class = "kits_error_input")
+  probs <- if (is.null(ages$probs)) c(0.01, 0.99) else ages$probs
+  by <- if (is.null(ages$by)) 0.5 else ages$by
+  abort_if(!is.numeric(probs) || length(probs) != 2 || anyNA(probs) || any(probs < 0 | probs > 1),
+           "`ages$probs` must be two probabilities, e.g. c(0.01, 0.99).", class = "kits_error_input")
+  list(probs = probs, by = by,
+       text = sprintf("ages = list(probs = c(%s, %s), by = %s)", format(probs[1]), format(probs[2]), format(by)))
 }
 
 # 1.0（spec §2.8）：常模表（計算時的表加屬性，類別 kits_norm_table）改成 list。欄位的順序固定：

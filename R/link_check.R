@@ -409,7 +409,7 @@ print.kits_link_check <- function(x, digits = 2, ...) {
   invisible(x)
 }
 
-#' @rdname summary.kits
+#' @rdname summary.kits_results
 #' @export
 summary.kits_link_check <- kits_summary
 

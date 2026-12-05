@@ -352,6 +352,8 @@ print.kits <- function(x, ...) {
   invisible(x)
 }
 
+#' @rdname kits
+#' @param object A study from [kits()].
 #' @export
 summary.kits <- function(object, ...) {
   no_extra_args(..., fun = "summary")

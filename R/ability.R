@@ -243,7 +243,7 @@ reliability_row <- function(w, rel) {
   detail <- case_when(
     rel < 0 ~ paste(": below 0, the wave cannot separate children. Usually the items are too easy (or too hard)",
                     "for this wave, so many children have a perfect (or zero) score, whose se is large;",
-                    "see the shares of perfect and zero scores (flag) and kits_precision()"),
+                    "see the shares of perfect and zero scores (flag) and summary(item, forms = )"),
     rel < 0.5 ~ ": below 0.5; check the shares of perfect and zero scores (flag)",
     .default = "")
   diag_row(paste("reliability, wave", format(w)), rel, status, paste0("1 - mean(se^2) / var(theta)", detail),

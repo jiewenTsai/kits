@@ -148,10 +148,10 @@ test_that("kits_precision()：WLE 和 kits_subj_table() 相同；連結換算；
   Xb <- kits_sim(rnorm(800, 0, 1.5), b, seed = 5)
   it <- kits_item(Xb, scale = "lan M03")
   tab <- subj_table_of(it, Xb, wave_m = rep(c(12, 24), each = 400))
-  pr <- kits_precision(it, tab, theta = seq(-6, 6, by = 0.05), criterion = 0.8)
+  pr <- precision_of(it, tab, theta = seq(-6, 6, by = 0.05), criterion = 0.8)
   expect_equal(unique(pr$form), c("wave 12", "wave 24"))
   # E 只用到 subj_table 的 theta：theta 很大時 E 接近滿分的 WLE
-  far <- kits_precision(it, tab, theta = c(0, 12))
+  far <- precision_of(it, tab, theta = c(0, 12))
   expect_equal(far$expected[2], max(tab$theta[tab$wave_m == 12]), tolerance = 1e-3)
   r <- attr(pr, "ranges")
   d <- pr[pr$form == "wave 12", ]
@@ -162,15 +162,15 @@ test_that("kits_precision()：WLE 和 kits_subj_table() 相同；連結換算；
   expect_true(d$rmse[first - 1] >= 0.8)
   # 換到 D：theta 和 E 照線換，bias、SD、RMSE 乘上斜率；criterion 預設 1 logit（0.15.0 起；之前是 0.5）
   dl <- kits_linking(it, data.frame(item_id = paste0("c", 1:6), tau = 50 + 7 * coef(it)$thr[coef(it)$item_score == 1][1:6]))
-  pd <- kits_precision(it, tab, theta = seq(-6, 6, by = 0.05), link = dl,
+  pd <- precision_of(it, tab, theta = seq(-6, 6, by = 0.05), link = dl,
                        criterion = 0.8 * dl$slope)
   expect_equal(pd$theta, dl$intercept + dl$slope * pr$theta)
   expect_equal(pd$rmse, dl$slope * pr$rmse)
-  expect_equal(attr(kits_precision(it, tab, link = dl), "criterion"), 1 * dl$slope)   # 預設 1 logit
+  expect_equal(attr(precision_of(it, tab, link = dl), "criterion"), 1 * dl$slope)   # 預設 1 logit
   expect_equal(attr(pd, "ranges")$from, dl$intercept + dl$slope * r$from)
   expect_equal(attr(pd, "scale"), "D")
-  expect_error(kits_precision(it, list(f = c("c1", "zz"))), class = "kits_error_items")
-  expect_error(kits_precision(it, 3), class = "kits_error_input")
+  expect_error(precision_of(it, list(f = c("c1", "zz"))), class = "kits_error_items")
+  expect_error(precision_of(it, 3), class = "kits_error_input")
   expect_output(print(pr), "Usable range")
   expect_s3_class(plot(pr), "plotly")
 })

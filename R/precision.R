@@ -96,7 +96,7 @@ usable_run <- function(ok, best) {
 #' pr
 #' p <- plot(pr)
 #' if (interactive()) p
-#' @export
+#' @noRd
 kits_precision <- function(item, forms, theta = seq(-6, 6, by = 0.1), link = NULL, criterion = NULL) {
   call <- call_text(sys.call())
   parms <- param_frame(item)
@@ -171,7 +171,7 @@ precision_diagnostics <- function(ranges, criterion) {
   diag_table(rows)
 }
 
-#' @rdname kits_precision
+#' @noRd
 #' @param x A `kits_precision`.
 #' @param digits Decimals to print.
 #' @param ... Not used.
@@ -187,7 +187,7 @@ print.kits_precision <- function(x, digits = 2, ...) {
   invisible(x)
 }
 
-#' @rdname kits_precision
+#' @noRd
 #' @export
 plot.kits_precision <- function(x, ...) {
   cols <- c(PAL$blue, PAL$orange, "#009E73", "#CC79A7", "#E69F00", "#56B4E9", PAL$black, PAL$gray)

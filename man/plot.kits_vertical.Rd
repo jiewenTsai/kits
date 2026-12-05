@@ -14,7 +14,7 @@
 )
 }
 \arguments{
-\item{x}{The \code{vertical} table of \link[=summary.kits]{summary()} of scores with \code{by} (class \code{kits_vertical}).}
+\item{x}{The \code{vertical} table of \link[=summary.kits_results]{summary()} of scores with \code{by} (class \code{kits_vertical}).}
 
 \item{type}{What \code{plot()} draws: \code{"mean"} (the mean +/- SD) or \code{"median"} (the median, bars from
 P25 to P75).}

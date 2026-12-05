@@ -34,12 +34,12 @@ KIT 是 Kids in Taiwan（台灣幼兒發展調查）。
 | 2 世代連結 | `kits_linking(item36, item03)` | 把 M36 的量尺接到 M03 | 入門篇 |
 | 3 接到 D | `kits_linking(item03, anchors)` | 用錨題把 M03 的量尺接到 GSED 的 D | 入門篇 |
 | 4 計分與換算 | `kits_subj()`、`kits_convert()`、`as.data.frame(, what = "raw_table")`、`predict(item, theta)` | 每個人次的 WLE；換到 D；原始分換算表和對照 | 入門篇 |
-| 5 常模 | `kits_norm_screen()`、`kits_norm_ages()`、`kits_norms()`、`predict(norm, scores)` | 篩波次、定月齡範圍、配常模、算同齡 z | 入門篇 |
-| 6 檢查 | `summary()`、`kits_itemfit()`、`kits_check()`、`x$info` | 配得好不好，結果從哪裡來 | 入門篇 |
+| 5 常模 | `kits_norm_screen()`、`kits_norms()`（`ages =`）、`predict(norm, scores)` | 篩波次、定月齡範圍、配常模、算同齡 z | 入門篇 |
+| 6 檢查 | `summary()`、`summary(item, data = )`、`kits_check()`、`x$info` | 配得好不好，結果從哪裡來 | 入門篇 |
 | 7 題目分析與報告的圖 | `kits_dif()`、`as.data.frame(item, what = "table")` | 性別 DIF 和 LR 檢定、通過月齡、題目的位置 | 進階篇 |
 | 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )` | 偏移檢查、固定參數校準 | 進階篇 |
 | 9 演算法和程式 | `jw.tutor::tutor()`（jw.tutor 套件） | 每一步的公式、函數和文獻；拆開的演算法；教學腳本 | 進階篇 |
-| 10 量尺的性質 | `kits_convert()` 的 `se_link`、`summary(scores, by = )`、`kits_precision()`、`kits_link_check()` | 連結誤差、垂直量尺、精準度、連結的檢查（Kolen & Brennan, 2014） | 進階篇 |
+| 10 量尺的性質 | `kits_convert()` 的 `se_link`、`summary(scores, by = )`、`summary(item, forms = )`、`kits_link_check()` | 連結誤差、垂直量尺、精準度、連結的檢查（Kolen & Brennan, 2014） | 進階篇 |
 
 第 0 到 6 步的資料怎麼流：
 
@@ -54,7 +54,7 @@ kits_subj(X36, item36, persons) ──kits_convert(co)──▶ ──kits_conve
 rbind(s03, s36) ──▶ lan
 
 5 常模
-lan ──▶ kits_norm_screen() ──▶ kits_norm_ages() ──▶ kits_norms() ──▶ predict(norm, lan)
+lan ──▶ kits_norm_screen() ──▶ kits_norms() ──▶ predict(norm, lan)
 
 6 檢查
 kits_check(item03, item36, co, d_link, s03, s36, norm, ...)
@@ -198,7 +198,7 @@ s_resp <- kits_subj(resp, item_resp)
 ```
 
 沒給 `scale` 時，量尺叫「領域 世代」（這裡是 `lan M03`），並說一聲。
-`kits_dif(resp, "sex")`、`kits_itemfit(resp, item)`、`as.data.frame(item, what = "table", data = resp)` 也一樣。
+`kits_dif(resp, "sex")`、`summary(item, data = resp)`、`as.data.frame(item, what = "table", data = resp)` 也一樣。
 `summary(resp)` 列出每一波的題本，`plot(resp)` 畫每一波答了哪些題。
 下面的流程用矩陣加上 `persons`，兩種寫法的數字相同。
 
@@ -612,17 +612,14 @@ plot(screen)
 ```
 
 **5.2 月齡範圍。**
-從第一個波次的第 1 百分位，到最後一個波次的第 99 百分位。
-`kits_norm_ages()` 直接用 `use` 的 `age_m` 和 `wave_m` 欄。
-
-```{r}
-ages <- kits_norm_ages(use)
-range(ages)
-```
+從第一個波次的第 1 百分位，到最後一個波次的第 99 百分位，兩端往外取到半個月。
+給分數表、不給 `ages` 時，`kits_norms()` 就用這個規則，直接讀 `use` 的 `age_m` 和 `wave_m` 欄，
+只用範圍內的資料；印出來時寫明範圍。
+這個規則寫成 `ages = list(probs = c(0.01, 0.99), by = 0.5)`，要改時換 `probs` 或 `by`，
+例如 `ages = list(by = 1)` 是每 1 個月一列。
+要別的範圍時給一串月齡，例如 `ages = 6:48`（要寫名字），`pad` 是範圍外再多用幾個月的資料。
 
 **5.3 配常模。**
-給分數表、不給 `ages` 時，`kits_norms()` 自己用 `kits_norm_ages()` 的規則，只用範圍內的資料；印出來時寫明範圍。
-要別的範圍時給 `ages = `（要寫名字），`pad` 是範圍外再多用幾個月的資料。
 `degrees` 是四個參數的多項式次數。
 預設的 `c(5, 4, 3, 2)` 是給 KIT 的 3 到 72 個月、十幾個波次。
 這裡只有 5 個波次，次數太多時曲線會亂跳，所以用 `c(3, 2, 1, 1)`。
@@ -681,10 +678,12 @@ lan |>
 
 ## 6 檢查
 
-**題目**：`kits_itemfit()`，每題一列。
+**題目**：`summary(item, data = )` 的 `fit`，每題一列。
+作答不存在校準結果裡，所以要給 `data`。
+給校準用的資料時，這張表就是 `item03$itemfit`。
 
 ```{r}
-fit03 <- kits_itemfit(X03, item03)
+fit03 <- summary(item03, data = X03, type = "fit")$fit
 fit03
 ```
 
@@ -706,6 +705,11 @@ fit03
 ```{r, out.width = "100%", fig.height = 3.5}
 plot(fit03)
 ```
+
+不寫 `type` 時，`summary(item, data = )` 一次給三樣：
+`fit`（上面這張表）、`restscore`（每題和其他題總分的 gamma，觀察的對模型預期的；Kreiner, 2011），
+和 `reliability`（這份資料的邊際信度）。
+每一樣都留著自己的類別，所以 `plot(summary(item03, data = X03)$restscore)` 也能畫。
 
 **全部一起檢查**：`kits_check()` 把每個結果的警告和註記放在同一張表。
 預設只列警告和註記；`all = TRUE` 列出每一項。

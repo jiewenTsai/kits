@@ -3,6 +3,7 @@
 \name{kits}
 \alias{kits}
 \alias{as.data.frame.kits}
+\alias{summary.kits}
 \title{A measurement study: the container of kits}
 \usage{
 kits(
@@ -13,6 +14,8 @@ kits(
 )
 
 \method{as.data.frame}{kits}(x, row.names = NULL, optional = FALSE, what = "bank", ...)
+
+\method{summary}{kits}(object, ...)
 }
 \arguments{
 \item{reference}{The reference cohort, e.g. \code{"M03"}: the target of the internal links and the
@@ -34,6 +37,8 @@ as the tables of the study; tables not given are empty. They are checked, with t
 \code{"link_info"}, \code{"log"}, ...), \code{"scales"} (one row per scale) or \code{"links"} (one row per link).}
 
 \item{...}{Not used.}
+
+\item{object}{A study from \code{\link[=kits]{kits()}}.}
 }
 \value{
 A \code{kits} object: a list with \code{design}, \code{settings}, the tables (\code{rounds}, \code{sources}, \code{bank},

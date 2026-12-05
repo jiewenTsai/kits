@@ -22,7 +22,6 @@
 #'
 #' Details: the models tutorial (tutorial_models/kits_models.html), sections 6 and 9.2.
 #'
-#' @inheritParams kits_itemfit
 #' @param min_n Smallest number of persons in an item pattern for it to be tested (skipped
 #'   patterns get a note in the diagnostics).
 #' @param ... Not used: an argument the function does not have stops with an error (class
@@ -54,7 +53,7 @@
 #' item <- kits_item(X)
 #' rs <- kits_item_restscore(X, item)
 #' rs
-#' @export
+#' @noRd
 kits_item_restscore <- function(data, item, min_n = 100, ...) {
   no_extra_args(..., fun = "kits_item_restscore")
   call <- call_text(sys.call())
@@ -180,7 +179,7 @@ restscore_diagnostics <- function(out, used, skipped, min_n) {
              if (n_na > 0) "the item or the rest score is constant in the pattern" else "none")))
 }
 
-#' @rdname kits_item_restscore
+#' @noRd
 #' @param x A `kits_item_restscore`.
 #' @param digits Decimals to print.
 #' @param n Rows to print in each of the two lists (significant rows; largest differences).
@@ -212,12 +211,12 @@ print.kits_item_restscore <- function(x, digits = 3, n = 10, ...) {
   }
   cat("With large N, small differences become significant:",
       "look at the size of gamma_obs - gamma_exp.\n")
-  cat("Next: plot(x), kits_itemfit(data, item), as.data.frame(x) for all rows.\n")
+  cat("Next: plot(x), summary(item, data = d, type = \"fit\"), as.data.frame(x) for all rows.\n")
   checks_line(attr(x, "diagnostics"))
   invisible(x)
 }
 
-#' @rdname kits_item_restscore
+#' @noRd
 #' @param items Which items to draw (item ids); by default all of them.
 #' @examples
 #'

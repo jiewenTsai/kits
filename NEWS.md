@@ -15,6 +15,13 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 * The package is described as a measurement workflow (new title and description).
 * `coef(item, rp = )` works on a kits_item converted with `kits_convert()`: the RP thresholds are computed on the calibration and converted with the same links, so `as.data.frame(item_d, what = "table", rp = 0.8)` gives the RP80 item table on D (as `kits_item_table()` did in 0.35).
 
+* `kits_itemfit()`, `kits_item_restscore()`, `kits_marginal_rel()` and `kits_precision()` are internal. Use `summary(item, data = , type = )` (`$fit`, `$restscore`, `$reliability`) and `summary(item, forms = )$precision`. The numbers are the same.
+* `summary(scores)` has `$reliability`: the empirical reliability, (Var(theta) - mean(se^2)) / Var(theta).
+* `kits_norm_ages()` is internal. Use `kits_norms(s, ages = list(probs = , by = ))`; without `ages` the result is the same as before. `info$settings$ages_from` and `fitted$set_by` now hold the rule as text instead of `"kits_norm_ages()"`.
+* `kits_esf()` is internal; the teaching version is `jw.tutor::tutor_esf()`.
+* 16 exports: the 15 functions of the spec and the container `kits()`.
+* The help topics of the result methods are `as.data.frame.kits_results` and `summary.kits_results`; `?kits` documents the container and its methods.
+
 # kits 0.35.0
 
 The last version of the second generation. It only adds: every result and number of 0.34.1 stays the same,

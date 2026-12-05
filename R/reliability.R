@@ -80,7 +80,7 @@
 #'   split(~wave_m) |>
 #'   map(\(r) kits_marginal_rel(r, item_lan)) |>
 #'   list_rbind(names_to = "wave_m")
-#' @export
+#' @noRd
 kits_marginal_rel <- function(data, item, ...) {
   no_extra_args(..., fun = "kits_marginal_rel")
   call <- call_text(sys.call())

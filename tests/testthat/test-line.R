@@ -73,9 +73,10 @@ test_that("summary(): links without draws give no se_link; unconverted scores ar
   expect_identical(conv0$chain$to, "lan M03")
   plain <- summary(s36)
   expect_null(plain$conversion)
-  expect_identical(names(plain), c("object", "diagnostics", "digits"))
-  expect_identical(capture.output(print(plain)),
-                   capture.output(print(kits:::kits_summary(s36))))
+  # 1.0：分數的 summary 多一個 reliability（實徵信度）；其他和以前一樣
+  expect_identical(names(plain), c("object", "diagnostics", "digits", "reliability"))
+  expect_identical(setdiff(capture.output(print(plain)), capture.output(print(kits:::kits_summary(s36)))),
+                   grep("^Empirical reliability", capture.output(print(plain)), value = TRUE))
 })
 
 test_that("summary(): stacked scores of two calibrations, one conversion each", {

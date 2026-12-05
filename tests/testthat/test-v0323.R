@@ -9,10 +9,10 @@ sim_gaps <- function(n = 600, seed = 3) {
   X
 }
 
-test_that("kits_itemfit() reuses item$itemfit on the same data, and recomputes on other data", {
+test_that("summary(item, data = )$fit reuses item$itemfit on the same data, and recomputes on other data", {
   X <- sim_gaps()
   item <- suppressMessages(kits_item(X, scale = "s"))
-  same <- kits_itemfit(X, item)
+  same <- fit_of(X, item)
   resp <- kits:::resp_long(X, gaps = TRUE)
   fresh <- kits:::itemfit_table(resp, item, "x")
   strip <- function(x) {
@@ -20,9 +20,9 @@ test_that("kits_itemfit() reuses item$itemfit on the same data, and recomputes o
     x
   }
   expect_identical(strip(same), strip(fresh))
-  expect_match(attr(same, "info")$call, "kits_itemfit", fixed = TRUE)
+  expect_match(attr(same, "info")$call, "summary(item, data = data", fixed = TRUE)
   # other data: not reused
-  other <- kits_itemfit(X[1:400, ], item)
+  other <- fit_of(X[1:400, ], item)
   fresh_other <- kits:::itemfit_table(kits:::resp_long(X[1:400, ], gaps = TRUE), item, "x")
   expect_identical(strip(other), strip(fresh_other))
   expect_false(isTRUE(all.equal(other$infit, same$infit)))
@@ -70,4 +70,50 @@ test_that("cml_start() starts from 0 when steps are fixed or do not match", {
   expect_null(kits:::cml_start(inp, free, NULL))
   expect_null(kits:::cml_start(inp, list(beta0 = c(1, 0, 0), A = matrix(0, 3, 1)), start))
   expect_null(kits:::cml_start(inp, free, start[-3, ]))
+})
+
+test_that("summary(item, data = ) gives the same numbers as the internal functions (1.0)", {
+  X <- sim_gaps()
+  item <- suppressMessages(kits_item(X, scale = "s"))
+  s <- summary(item, data = X, min_n = 50)
+  strip <- function(x) {
+    attr(x, "info") <- NULL
+    x
+  }
+  expect_identical(strip(s$fit), strip(kits:::kits_itemfit(X, item)))
+  expect_identical(strip(s$restscore), strip(kits:::kits_item_restscore(X, item, min_n = 50)))
+  expect_identical(strip(s$reliability), strip(kits:::kits_marginal_rel(X, item)))
+  expect_s3_class(s$restscore, "kits_item_restscore")
+  # info 記下 summary() 的呼叫
+  expect_match(attr(s$reliability, "info")$call, "^summary\\(")
+  # type 只選一種
+  only <- summary(item, data = X, type = "reliability")
+  expect_null(only$fit)
+  expect_null(only$restscore)
+  expect_identical(only$reliability$marginal, s$reliability$marginal)
+  # 預設的 type：restscore 算不出來時記在 skipped，不停下來；指定 type 時照舊報錯
+  big <- summary(item, data = X, min_n = 1e6)
+  expect_null(big$restscore)
+  expect_match(big$skipped[["restscore"]], "min_n")
+  expect_error(summary(item, data = X, type = "restscore", min_n = 1e6), class = "kits_error_data")
+  expect_error(summary(item, type = "fit"), class = "kits_error_input")
+  expect_error(summary(item, data = X, type = "itemfit"), class = "kits_error_input")
+  # 沒給 data、forms：和以前一樣
+  expect_identical(names(summary(item)), c("object", "diagnostics", "digits", "overview"))
+  # forms：題本的精準度
+  forms <- list(f1 = unique(coef(item)$item_id)[1:3])
+  expect_identical(strip(summary(item, forms = forms)$precision), strip(kits:::kits_precision(item, forms)))
+  out <- utils::capture.output(print(s))
+  expect_true(any(grepl("$restscore:", out, fixed = TRUE)))
+})
+
+test_that("summary(subj) gives the empirical reliability from theta and se", {
+  X <- sim_gaps()
+  item <- suppressMessages(kits_item(X, scale = "s"))
+  s <- kits_subj(X, item)
+  rel <- summary(s)$reliability
+  ok <- is.finite(s$theta) & is.finite(s$se)
+  expect_equal(rel$empirical, 1 - mean(s$se[ok]^2) / stats::var(s$theta[ok]))
+  expect_identical(rel$n, sum(ok))
+  expect_true(any(grepl("Empirical reliability", utils::capture.output(print(summary(s))))))
 })

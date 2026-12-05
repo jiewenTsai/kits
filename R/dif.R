@@ -84,7 +84,7 @@
 #'   step: `group`, `item_id`, `item_score`, `beta`, `se`, on the origin of the joint calibration),
 #'   `full` (the joint calibration: `item_id`, `item_score`, `beta`, `se`) and `vcov`.
 #'   `as.data.frame(x, what = "steps")` gives the points of `plot(x, type = "steps")`.
-#' @seealso [kits_dif_combine()] to combine two cohorts, [kits_drift()], [kits_itemfit()].
+#' @seealso [kits_dif_combine()] to combine two cohorts, [kits_drift()], `summary(item, data = )` (item fit).
 #' @references
 #' Andersen, E. B. (1973). A goodness of fit test for the Rasch model. *Psychometrika, 38*, 123-140.
 #' \doi{10.1007/BF02291180}

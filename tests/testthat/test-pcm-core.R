@@ -69,7 +69,7 @@ test_that("kits_pcm_prob()：印出、圖、錯誤", {
   pp <- kits_pcm_prob(parms, theta)
   out <- capture.output(print(pp))
   expect_true(any(grepl("P(X = x | theta) of the PCM; information = Var(X | theta)", out, fixed = TRUE)))
-  expect_true(any(grepl("kits_esf() is the other way round", out, fixed = TRUE)))
+  expect_true(any(grepl("CML is the other way round", out, fixed = TRUE)))
   expect_true(any(grepl("^Next:", out)))
   expect_s3_class(plot(pp), "plotly")
   expect_s3_class(plot(pp, items = "a3"), "plotly")

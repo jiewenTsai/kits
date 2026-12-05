@@ -1,6 +1,6 @@
 #' Print a kits table
 #'
-#' Tables from kits (for example [kits_subj()], [kits_itemfit()], `as.data.frame(item, what = "raw_table")`, `coef()` of
+#' Tables from kits (for example [kits_subj()], `summary(item, data = )$fit`, `as.data.frame(item, what = "raw_table")`, `coef()` of
 #' [kits_item()]) are data.frames that print `digits` decimals (2 by default; the object keeps its
 #' full precision); a table that keeps diagnostics ends with one line, "Checks: ...".
 #' A table of up to 30 rows prints in full, a longer one its first 10 rows (`print(x, n = 50)` prints

@@ -2,7 +2,7 @@ test_that("kits_marginal_rel() integrates the conditional reliability over N(mu,
   betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-0.5, 0.5))
   X <- kits_sim(stats::rnorm(600, 0.5, 0.8), betas, seed = 3)
   item <- kits_item(X)
-  r <- kits_marginal_rel(X, item)
+  r <- rel_of(X, item)
   expect_s3_class(r, "kits_marginal_rel")
   expect_equal(nrow(r), 1)
   # the same integral by a rectangle sum on a fine grid
@@ -20,7 +20,7 @@ test_that("kits_marginal_rel() weights the item patterns by their persons", {
   X <- kits_sim(stats::rnorm(400), betas, seed = 4)
   X[1:200, "a4"] <- NA
   item <- kits_item(X)
-  r <- kits_marginal_rel(X, item)
+  r <- rel_of(X, item)
   expect_equal(r$n_patterns, 2)
   parms <- param_frame(item)
   one <- marginal_rel_of(r$mean, r$sd, parms, c("a1", "a2", "a3"))
@@ -32,7 +32,7 @@ test_that("kits_marginal_rel() weights the item patterns by their persons", {
 test_that("kits_marginal_rel() notes many perfect scores", {
   betas <- list(a1 = -2, a2 = -1.5, a3 = -1)
   X <- kits_sim(stats::rnorm(300, 1.5), betas, seed = 5)
-  r <- kits_marginal_rel(X, kits_item(X))
+  r <- rel_of(X, kits_item(X))
   d <- attr(r, "diagnostics")
   expect_gt(r$perfect, 0.15)
   expect_equal(d$status[d$check == "share of perfect"], "note")

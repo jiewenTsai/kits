@@ -54,7 +54,7 @@
 #' esf
 #' p <- plot(esf)
 #' if (interactive()) p
-#' @export
+#' @noRd
 kits_esf <- function(item, items = NULL, pattern_id = NULL, ...) {
   no_extra_args(..., fun = "kits_esf")
   call <- call_text(sys.call())
@@ -87,7 +87,7 @@ esf_moment_table <- function(esf) {
                         expected = as.vector(esf$expected), variance = as.vector(esf$variance)))
 }
 
-#' @rdname kits_esf
+#' @noRd
 #' @param x A `kits_esf` object.
 #' @export
 print.kits_esf <- function(x, ...) {
@@ -104,21 +104,21 @@ print.kits_esf <- function(x, ...) {
   print(tab, row.names = FALSE, right = TRUE)
   cat("P(response pattern | raw score r) = exp(-sum of reached steps) / gamma_r:\n",
       "  theta cancels, so CML needs no ability distribution.\n", sep = "")
-  cat("Conditional infit/outfit (kits_itemfit()) and kits_item_restscore() are built on\n",
+  cat("Conditional infit/outfit and the item-restscore gamma (summary(item, data = d)) are built on\n",
       "  x$moments$expected = E(X_i | r) and x$moments$variance = Var(X_i | r),\n",
       "  from P(X_i = x | r) = e_ix gamma^(-i)_{r-x} / gamma_r (x$prob).\n", sep = "")
   cat("Next: plot(x) (conditional expected scores), x$prob, x$moments,\n",
-      "  kits_itemfit(data, item), kits_item_restscore(data, item).\n", sep = "")
+      "  summary(item, data = d, type = c(\"fit\", \"restscore\")).\n", sep = "")
   invisible(x)
 }
 
-#' @rdname kits_esf
+#' @noRd
 #' @export
 as.data.frame.kits_esf <- function(x, ...) {
   drop_table_class(x$gamma)
 }
 
-#' @rdname kits_esf
+#' @noRd
 #' @export
 plot.kits_esf <- function(x, items = NULL, ...) {
   shown <- pick_items(x$items, items)

@@ -3,7 +3,8 @@
 English | [中文](README.zh-TW.md)
 
 kits puts children of different ages, who answered different items, on one scale, and builds same-age norms.
-It is the estimation pipeline of the KIT (Kids in Taiwan) developmental scales: calibration, cohort linking, linking to the GSED D-score, scoring, norms, and checks.
+It is the measurement workflow of the KIT (Kids in Taiwan) developmental scales: calibration, cohort linking, linking to the GSED D-score, scoring, norms, and checks.
+A study object, `kits()`, that holds the item bank and grows one round at a time is coming in kits 1.0; this README covers the functions it is built on.
 Each model is written once, and RTMB automatic differentiation gives all derivatives (CML calibration, WLE scoring, threshold SEs, shash norms).
 Closed-form steps use base R.
 Data handling uses dplyr, tidyr and purrr from the tidyverse.
@@ -15,7 +16,7 @@ First time: install as below, run "A first example", then read the getting-start
 First install the packages kits needs:
 
 ```r
-install.packages(c("RTMB", "dplyr", "tidyr", "purrr", "plotly", "htmlwidgets"))
+install.packages(c("RTMB", "dplyr", "tidyr", "purrr", "psychotools", "plotly", "htmlwidgets"))
 ```
 
 On Linux, RTMB compiles from source.
@@ -45,10 +46,10 @@ library(kits)
 The tar.gz already contains the built vignettes.
 You need `R CMD build kits` first only when you install from the source folder and it has no built vignettes.
 
-Saving plots (`kits_save_plot()`) needs more:
-
-* html: pandoc. RStudio and Quarto both ship pandoc. Outside RStudio, set `Sys.setenv(RSTUDIO_PANDOC = "<folder that contains pandoc>")`.
-* png: webshot2, and a Chromium-based browser (Chrome, Edge, Chromium).
+Plots are plotly figures.
+Save one with `htmlwidgets::saveWidget(p, "a.html")`; a single html file needs pandoc.
+RStudio and Quarto both ship pandoc. Outside RStudio, set `Sys.setenv(RSTUDIO_PANDOC = "<folder that contains pandoc>")`.
+A png needs webshot2 and a Chromium-based browser (Chrome, Edge, Chromium).
 
 ## A first example
 
@@ -86,7 +87,7 @@ This example has no step 3 (link to D) and no step 5 (norms).
 How to read the results:
 
 * `item_y`: each row is one step of one item; `thr` is the threshold.
-* `link`: `a` and `b` define a line; `dropped` lists the points the screen removed.
+* `link`: `intercept` and `slope` define a line; `dropped` lists the points the screen removed.
 * `s`: `theta` is the ability, `se` is the standard error, and `flag` marks a zero score, a perfect score or misfit.
 
 Next steps:
@@ -101,34 +102,31 @@ Next steps:
 |---|---|---|---|---|---|
 | 0 | Simulate responses | `kits_sim(theta, betas, prefix)` | Abilities, step parameters per item | Matrix | ids from two calls do not clash; give `prefix` for readable ids |
 | 0 | Response table (optional) | `kits_resp(long)` | Long-format responses + child columns | One row per person-wave | One domain at a time; afterwards `kits_item(resp)` and `kits_subj(resp, item)` need no alignment |
-| 1 | One cohort in one step | `kits(X, scale = )` | Responses, scale name | `$item`, `$subj` | Cannot go straight into `kits_convert()`; use `$subj` |
+| 1 | One cohort in one step | `kits_omni(X, scale = )` | Responses, scale name | `$item`, `$subj` | Cannot go straight into `kits_convert()`; use `$subj` |
 | 1 | Calibrate | `kits_item(X, scale = )` | Responses, scale name | Threshold table (`coef()`) | Scores must start at 0 with no gaps |
 | 2 | Cohort link | `kits_linking(from, to)` | Two calibrations | Line intercept + slope × θ | `from` is converted, `to` is the target |
 | 2 | Link error | `kits_linking(..., n_boot = 200)` | Same as above | `intercept_error`, `slope_error` | Every link needs it to get `se_link` |
-| 2 | Link step by step | `kits_link_points()` → `kits_link_screen()` → `kits_link_line()` → `kits_link_error()` | Same as above | The result of each step | Identical to `kits_linking()` except `info` (the call record) |
-| 3 | Link to D | `kits_linking(item, kits_anchors())` | Calibration, anchor table (`item_id`, `tau`) | Line | At least 3 anchor items; one key per link |
+| 2 | Screen again | `update(link, cut = 3)` | A link | The link with other screening settings | Also `spread`, `unit`, `n_boot`, `seed`; the points are not computed again |
+| 3 | Link to D | `kits_linking(item, filter(gsed_anchors, key == "gsed2406"))` | Calibration, anchor table (`item_id`, `tau`) | Line | At least 3 anchor items; one key per link |
 | 4 | Ability | `kits_subj(X, item, persons)` | Responses, calibration | One row per person-wave | `persons` column names: `visit_id`, `wave_m`, `age_m`, `sex`, `cohort` |
 | 4 | Change scale | `x \|> kits_convert(link1) \|> kits_convert(link2)` | Scores or thresholds, links | Same table, new scale | One link per line, in order |
 | 4 | Stack tables | `rbind(a, b)` or `list_rbind(list(a, b))` | Tables on the same scale | One table | Stops if the scales differ; convert first, then stack; `bind_rows()` warns |
-| 4 | Raw-score table | `s \|> kits_subj_table()` | Scores (with `wave_m`) | One row per wave per raw score | Uses only children who answered the full booklet; counts stay correct after `filter()` |
-| 4 | Raw-score table per response combination | `kits_subj_table(item)` | Calibration | One row per response combination per raw score | Needs no data |
-| 5 | Norms | `kits_norm_screen()` → `kits_norms()` → `kits_norm_z()` | Scores + `wave_m`, `age_m` | Percentile table; the score table gets `z`, `pct` | Without `ages`, the rules of `kits_norm_ages()` apply; with few waves use `degrees = c(3, 2, 1, 1)` |
+| 4 | Raw-score table | `as.data.frame(s, what = "raw_table")` | Scores (with `wave_m`) | One row per wave per raw score | Uses only children who answered the full booklet; counts stay correct after `filter()` |
+| 4 | Raw-score table per response combination | `as.data.frame(item, what = "raw_table")` | Calibration | One row per response combination per raw score | Needs no data |
+| 5 | Norms | `kits_norm_screen()` → `kits_norms()` → `predict(norm, s)` | Scores + `wave_m`, `age_m` | Percentile table; same-age z (`type = "pct"`: percentile) | Without `ages`, the ages run from the 1st percentile of the first wave to the 99th of the last (`ages = list(probs = , by = )` changes the rule); with few waves use `degrees = c(3, 2, 1, 1)` |
 | 5 | Norms by group | `kits_norms(s, by = "sex")` | Scores + group column | One table, group column first | Each group equals norms fitted to that group alone; `plot(norm, scores = s)` draws one panel per group |
-| 5 | Norms step by step | `kits_norm_data()` → `kits_norm_fit()` → `kits_norm_table()` | Scores, ages | The result of each step | Same numbers as `kits_norms()`, but no scale label, so `kits_norm_z()` cannot check the scale |
-| 6 | Item fit | `kits_itemfit(X, item)` | Responses, calibration | infit, outfit, flag | Conditional by default (on the raw score within the booklet), so it is not too low with few items; `type = "wle"` falls below 1 with few items |
+| 6 | Item fit, item-restscore, reliability | `summary(item, data = X)` | Calibration, responses | `$fit` (infit, outfit, flag), `$restscore`, `$reliability` | `type =` picks some of them; item fit is conditional by default (on the raw score within the booklet), so it is not too low with few items; `fit_type = "wle"` falls below 1 with few items |
 | 6 | All checks | `kits_check(...)` | Several results | Warnings and notes | Stacked tables work too |
-| 6 | Provenance | `kits_provenance(x)` | Any result | Call, version, md5 | |
-| 6 | One-row summary | `as.data.frame(x)` | Link, calibration, drift, info, etc. | A one-row (or one row per wave) data.frame | Stack several results with `bind_rows()` to compare |
-| 6 | Are the steps equal across groups? | `kits_dif(X, "raw")`, `kits_dif(resp, "wave")` | Responses, grouping | `print(d)` prints the LR test; `attr(d, "diff")` holds the Wald z per step | `"raw"` is Andersen's median split; `plot(d, type = "steps")` |
-| 7 | Sex DIF | `kits_dif(X, sex, ref = )` | Responses, sex | Difference per item | Give `ref` when sex is not boy/girl; for a response table use `kits_dif(resp, by = "sex")` |
-| 7 | Item table, growth curves, ladder | `kits_item_table(thr, norm, data = resp, dif = , stems = )` | Thresholds on D, norms | One row per item; with `data`, the pass age `age50` | `plot(tab)` draws growth curves, `plot(tab, type = "ladder")` draws the ladder |
+| 6 | Provenance | `summary(x)`; `x$info` (list results) or `attr(x, "info")` (tables) | Any result | Call, version, settings, md5 | |
+| 6 | One-row summary | `summary(x)$overview` | Link, calibration, drift, one-shot run | A one-row data.frame | Stack several results with `bind_rows()` to compare |
+| 6 | Are the steps equal across groups? | `kits_dif(X, "raw")`, `kits_dif(resp, "wave")` | Responses, grouping | `print(d)` prints the LR test; `d$steps` holds the Wald z per step | `"raw"` is Andersen's median split; `plot(d, type = "steps")` |
+| 7 | Sex DIF | `kits_dif(X, sex, ref = )` | Responses, sex | Difference per item (`d$items`) | Give `ref` when sex is not boy/girl; for a response table use `kits_dif(resp, by = "sex")` |
+| 7 | Item table, growth curves, ladder | `as.data.frame(item_d, what = "table", norms = norm, data = resp, dif = , stems = )` | Calibration converted to D, norms | One row per item; with `data`, the pass age `age50` | `plot(tab)` draws growth curves, `plot(tab, type = "ladder")` draws the ladder |
 | 8 | Drift check | `kits_drift(X_new, item_old)` | New responses, old calibration (or a table with only `item_id`, `item_score`, `beta`) | `$fix`, `$items` | New items are not judged; items whose top score exceeds the old calibration are not judged, but fixing them is advised |
 | 8 | Fixed parameters for a new wave | `kits_item(X_new, fixed_params = drift$fix)` | Result of `kits_drift()` | Calibration on the original scale | Run drift against the **original** calibration; for an item bank built wave after wave see `?kits_item` |
-| 9 | Algorithm | `jw.tutor::tutor(x)` (package jw.tutor) | Any result, or a topic (`"cml"`, `"link"`, etc.) | About 30 lines: steps and formulas, functions, references, tutorials and scripts | LaTeX you can copy is in `tutorial_algorithms/` |
-| 9 | Algorithm in pieces | `kits_stats(X) \|> algo_cml() \|> algo_thresholds()` | Numbers | Numbers | `algo_` functions keep no scale label and do not check input |
+| 9 | Algorithm | `jw.tutor::tutor(x)` (package jw.tutor) | Any result, or a topic (`"cml"`, `"link"`, etc.) | About 30 lines: steps and formulas, functions, references, tutorials and scripts | The algorithms in pieces (`algo_` functions) are in jw.tutor too |
 | — | Plot | `plot(x)`, `plot(x, type = )`, `plot(x, items = )` | Calibration, link, norms, DIF, fit, item table, drift, wave screen, etc. | plotly figure | `type` picks another plot (the first is the default); `items` picks item ids |
-| — | Save a plot | `kits_save_plot(p, "a.html", "a.png")` | plotly figure | Files | html needs pandoc, png needs webshot2 |
-| — | Confidence intervals, etc. | `confint()`, `vcov()`, `logLik()`, `AIC()`, `nobs()`, `update()`, `simulate()` | Calibration, link, DIF, norms | Standard R results | `?kits_methods` |
+| — | Confidence intervals, etc. | `confint()`, `vcov()`, `logLik()`, `AIC()`, `nobs()`, `update()`, `simulate()`, `predict()` | Calibration, link, DIF, norms | Standard R results | `?kits_methods` |
 
 ## Pipeline
 
@@ -141,7 +139,7 @@ X36 ──kits_item()──▶ item36 ──kits_linking(item36, item03)──�
 kits_subj(X36, item36, persons) ──kits_convert(co)──▶ ──kits_convert(d_link)──▶ s36 (D)
 
 5 norms
-kits_norm_screen() ──▶ kits_norms() ──▶ kits_norm_z()
+kits_norm_screen() ──▶ kits_norms() ──▶ predict(norm, s36)
 
 6 checks
 kits_check(item03, item36, co, d_link, s36, ...)
@@ -152,16 +150,16 @@ M36 scores pass through two links, because only the M03 scale links directly to 
 | Step | Functions | Where to read |
 |---|---|---|
 | 0 Data | Response matrix or data.frame, `persons`; `kits_sim()`; `kits_resp()` | Getting started, section 0 |
-| 1 Calibration | `kits_item()`; `kits()` for a single cohort | Getting started, section 1 |
+| 1 Calibration | `kits_item()`; `kits_omni()` for a single cohort | Getting started, section 1 |
 | 2 Cohort link | `kits_linking(item36, item03)` | Getting started, section 2 |
-| 3 Link to D | `kits_linking(item03, anchors)` (`to` is the anchor table; KIT anchor items: `kits_anchors()`) | Getting started, section 3 |
-| 4 Scoring and conversion | `kits_subj()`, `kits_convert()`, `kits_subj_table()` | Getting started, section 4 |
-| 5 Norms | `kits_norm_screen()`, `kits_norm_ages()`, `kits_norms()`, `kits_norm_z()` | Getting started, section 5 |
-| 6 Checks | `kits_check()`, `summary()`, `kits_itemfit()`, `kits_provenance()`, `plot()` | Getting started, section 6 |
-| 7 Item analysis and report figures | `kits_dif()`, `kits_dif_combine()`, `kits_item_table(data = )` and its `plot()` | Advanced, section 7 |
-| 8 New waves | `kits_drift()`, `kits_item(fixed_params = )`, `plot(kits_vertical(s))` | Advanced, section 8 |
-| 9 Algorithms and code | `algo_` functions; `jw.tutor::tutor()` and the teaching scripts (package jw.tutor) | Advanced, section 9 |
-| 10 Scale properties (Kolen & Brennan) | `se_link` from `kits_convert()`, `kits_vertical()`, `kits_precision()`, `kits_expected_score()`, `kits_link_check()`, `summary(link, theta = )` | Advanced, section 10 |
+| 3 Link to D | `kits_linking(item03, anchors)` (`to` is the anchor table; KIT anchor items: the data `gsed_anchors`) | Getting started, section 3 |
+| 4 Scoring and conversion | `kits_subj()`, `kits_convert()`, `as.data.frame(s, what = "raw_table")` | Getting started, section 4 |
+| 5 Norms | `kits_norm_screen()`, `kits_norms()` (`ages =`), `predict(norm, s)` | Getting started, section 5 |
+| 6 Checks | `kits_check()`, `summary()`, `summary(item, data = )`, `plot()` | Getting started, section 6 |
+| 7 Item analysis and report figures | `kits_dif()`, `kits_dif_combine()`, `as.data.frame(item, what = "table")` and its `plot()` | Advanced, section 7 |
+| 8 New waves | `kits_drift()`, `kits_item(fixed_params = )`, `summary(s, by = c("cohort", "wave_m"))` | Advanced, section 8 |
+| 9 Algorithms and code | `jw.tutor::tutor()`, the `algo_` functions and the teaching scripts (package jw.tutor) | Advanced, section 9 |
+| 10 Scale properties (Kolen & Brennan) | `se_link` from `kits_convert()`, `summary(s, by = )`, `summary(item, forms = )`, `predict(item, theta)`, `kits_link_check()`, `summary(link, theta = )` | Advanced, section 10 |
 
 The getting-started vignette is `vignette("kits-flow", package = "kits")`.
 The advanced vignette is `vignette("kits-advanced", package = "kits")`.
@@ -186,19 +184,19 @@ Every help page (for example `?kits_linking`) has examples you can run as is.
 | wave, age in months | 波次、月齡 | `wave_m`, `age_m` | The wave is the planned test age in months; the age is the actual age in months; `_m` means months. |
 | person-wave | 人次 | A row of a table | One child at one wave is one person-wave. |
 | response combination (item pattern) | 作答組合 | `pattern_id` | The set of items a child actually answered (which items have responses). |
-| booklet (standard form, "form" for short) | 題本 | `kits_subj_table()`, `form_pct` | The set of items most children in a wave answered. |
+| booklet (standard form, "form" for short) | 題本 | `as.data.frame(s, what = "raw_table")`, `form_pct` | The set of items most children in a wave answered. |
 | scale label | 量尺標籤 | `scale`, `attr(x, "scale")` | Each calibration defines a scale; the label travels with the results and is checked during conversion. |
 | cohort link | 世代連結 | `co`, `kits_linking(item36, item03)` | Uses common items to convert one cohort's scale to another's; the variable is usually called `co`. |
 | mean/sigma | mean/sigma | `kits_linking()` | Finds the line intercept + slope × θ from the mean and SD of the common-item thresholds. |
-| anchor item | 錨題 | `anchors` (`item_id`, `tau`); `kits_anchors()` | An item shared with the GSED, used to link to D. |
+| anchor item | 錨題 | `anchors` (`item_id`, `tau`); `gsed_anchors` | An item shared with the GSED, used to link to D. |
 | GSED | GSED | — | Global Scales for Early Development: the WHO scales of early child development and the source of the D-score. |
 | D-score | D 分數 | `theta` after conversion | The GSED developmental score; after linking to D, KIT scores can be compared with other countries. |
 | GSED difficulty | GSED 難度 | `tau` in the anchor table | The difficulty of an anchor item in the GSED, in D units; it is not the KIT threshold `thr`. |
 | shash | sinh-arcsinh distribution | `mu`, `sigma`, `epsilon`, `delta` from `kits_norms()` | A distribution that can be skewed and heavy-tailed; each of the four parameters is a polynomial in age. |
-| same-age z | 同齡 z | `kits_norm_z()` | The child's position in the norms for the same age in months; the percentile rank is `100 * pnorm(z)`. |
-| md5 | md5 | `kits_provenance()` | A fingerprint of the data: if the data change, the md5 changes. |
-| Lord-Wingersky recursion | Lord-Wingersky 遞迴 | `kits_precision()`, `algo_lw()` | Computes the raw-score distribution at a given ability. |
-| algorithm functions | 演算法函數 | `algo_cml()` and 11 others | The algorithms themselves: numbers in, numbers out, no scale label; the `kits_` functions call them. |
+| same-age z | 同齡 z | `predict(norm, s)` | The child's position in the norms for the same age in months; the percentile rank is `100 * pnorm(z)`. |
+| md5 | md5 | `x$info`, `attr(x, "info")` | A fingerprint of the data: if the data change, the md5 changes. |
+| Lord-Wingersky recursion | Lord-Wingersky 遞迴 | `summary(item, forms = )` | Computes the raw-score distribution at a given ability. |
+| algorithm functions | 演算法函數 | `algo_cml()` and 11 others (package jw.tutor) | The algorithms themselves: numbers in, numbers out, no scale label; the teaching versions of what kits computes. |
 
 ## Common errors
 
@@ -224,12 +222,12 @@ Every help page (for example `?kits_linking`) has examples you can run as is.
 * **Sex is coded differently**: give the reference group with `kits_dif(..., ref = )`.
   `kits_norms(s, ages, by = "sex")` groups by the values of the `sex` column; any codes work.
 * **Cohorts are not called M03, M36**: `kits_dif_combine(d1, d2, cohorts = c("A", "B"))` (without `cohorts`, the argument names are used).
-  `plot(v, type = "median", cohorts = c("A", "B"))` picks the cohorts to plot; `v` is the result of `kits_vertical()`.
-* **Only one cohort**: no link is needed; `kits(X, scale = "my scale")` calibrates and scores in one step.
+  `plot(v, type = "median", cohorts = c("A", "B"))` picks the cohorts to plot; `v` is `summary(s, by = c("cohort", "wave_m"))$vertical`.
+* **Only one cohort**: no link is needed; `kits_omni(X, scale = "my scale")` calibrates and scores in one step.
 * **No anchor items**: skip "link to D" and stay on the logit scale. The norm functions also accept logit scores (kits tells you the scores are not on D).
 * **Few waves**: `kits_norms(..., degrees = c(3, 2, 1, 1))`. The default `c(5, 4, 3, 2)` is for KIT: 3 to 72 months, more than ten waves.
-* **A different age range**: `kits_norm_ages()` sets the range from the data, so nothing changes. Plot ticks use `age_ticks` (default: the exported constant `AGE_TICKS`).
-* **Other percentiles**: `kits_norms(..., pct = )`, `kits_norm_table(..., pct = )`; the default is the exported constant `NORM_PCT` (3, 5, 10, …, 97).
+* **A different age range**: `kits_norms(s)` sets the range from the data, so nothing changes; `ages = list(probs = , by = )` changes the rule, and `ages = 6:48` gives the ages yourself. Plot ticks use the `age_ticks` argument of `plot()`.
+* **Other percentiles**: `kits_norms(..., pct = )`; the default is 3, 5, 10, …, 97.
 
 ## Details
 
@@ -265,8 +263,8 @@ Child data come in through arguments:
 * `kits_subj(X, item, persons = persons)`: `persons` has `visit_id` and some of `subj_id`, `wave_m`, `age_m`, `sex`, `cohort`, joined by `visit_id`.
   `subj_id` is the child's id, the same at every wave.
   Other columns are dropped; use `left_join()` yourself when you need them.
-  The norm functions then use the result directly: `kits_norm_screen(s)`, `kits_norms(s)`, `kits_norm_z(s, norm)`.
-* `kits_item_table(thr, norm, data = )`: `data` holds responses with `age_m` and `wave_m`. A score of at least 1 counts as a pass; the `age50` column is the age at which 50% pass.
+  The norm functions then use the result directly: `kits_norm_screen(s)`, `kits_norms(s)`, `predict(norm, s)`.
+* `as.data.frame(item_d, what = "table", norms = norm, data = )`: `data` holds responses with `age_m` and `wave_m`. A score of at least 1 counts as a pass; the `age50` column is the age at which 50% pass.
   When the pass differs by item, use `step =`. For example, a reversed 0–4 item that passes at 3 or more: `step = c(cogD01 = 3)` (items not listed use 1).
   Observed pass rates of each item against θ̂ (one line per group, the grey line is the model): `plot(item, type = "observed", data = X, group = "wave")`.
 * `kits_dif(X, sex)`: one sex per row.
@@ -286,7 +284,7 @@ s <- kits_subj(resp, item)
 
 * `kits_resp()` takes long format (one row per response, plus the child columns), or wide format plus `persons =`.
 * One table holds one domain only.
-* `kits_item_table(thr, norm, data = resp)`, `kits_dif(resp, by = "sex")` and `kits_itemfit(resp, item)` also take it directly.
+* `as.data.frame(item_d, what = "table", norms = norm, data = resp)`, `kits_dif(resp, by = "sex")` and `summary(item, data = resp)` also take it directly.
 * `print(resp)` shows the counts per wave, `summary(resp)` shows the booklet of each wave, and `plot(resp)` shows which items each wave answered.
 
 ### Linking: two uses of `kits_linking()`
@@ -303,13 +301,14 @@ Comparing children within one cohort needs no link error, because everyone uses 
 You need it to compare across cohorts or to report the uncertainty on D.
 `from` can be a named list with one calibration per domain; the domains then share one line.
 Domains with no anchor items (for example social-emotional) also use this line.
-The printout says `same line, no anchors: social`, and `kits_provenance()` records it.
+The printout says `same line, no anchors: social`, and `link$info` records it.
 The KIT scale scores of these domains are in D units, but they are not the GSED D.
 
-The KIT anchor table is `kits_anchors()`: 29 items.
-`tau` comes from the dscore key gsed2406 (the default), and `note` records how KIT matched each item.
+The KIT anchor table is the package data `gsed_anchors`, one row per anchor item and key.
+The `key` column is the dscore key: gsed2406 has 29 items, and `note` records how KIT matched each item.
 The `domain` column is the domain of the anchor item (lan, motor, cog), taken from the GSED item id.
-`kits_anchors("gsed2510")` has only 8 items (2 language, 6 motor, no cognitive), and its D scale differs, so it warns.
+Take one key first: `filter(gsed_anchors, key == "gsed2406")`.
+gsed2510 has only 8 items (2 language, 6 motor, no cognitive), and its D scale differs, so linking with it warns.
 D values from the two keys are not interchangeable.
 One link uses one key: `kits_linking()` stops when the two keys are mixed, and the link records the key it used.
 
@@ -373,22 +372,23 @@ The last printed line is `Checks: OK`, or the number of warnings and notes.
 `kits_check(...)` puts the warnings and notes of several results in one table.
 Objects without diagnostics get a row too; they do not stop it.
 
-### Provenance and privacy: `kits_provenance()`
+### Provenance and privacy: `info`
 
 Each result records the call, the kits version, the settings, and a fingerprint of the data (md5).
+`summary(x)` prints it; in code, use `x$info` for list results and `attr(x, "info")` for tables.
 The call records names only; data passed as values (for example with `do.call()`) are recorded as `<data>`.
 There is no timestamp, so the same input gives an identical object.
 Messages and errors give counts only and do not list person ids; `options(kits.show_ids = TRUE)` lists them.
 
-### Algorithms and code: `algo_` functions, and `tutor()` in jw.tutor
+### Algorithms and code: `tutor()` and the `algo_` functions in jw.tutor
 
-`jw.tutor::tutor(x)`, in the companion package [jw.tutor](https://github.com/jiewenTsai/jw.tutor) (it was `kits_algorithm()` up to kits 0.29.0 and was removed from kits in 0.31.0; kits keeps the computation, jw.tutor the teaching), writes out the algorithm behind a result in about 30 lines:
-the steps, one formula per step; the `kits_` and `algo_` functions that run them, joined with `|>`; 2 to 4 references; and where to read more.
+`jw.tutor::tutor(x)`, in the companion package [jw.tutor](https://github.com/jiewenTsai/jw.tutor) (kits keeps the computation, jw.tutor the teaching), writes out the algorithm behind a result in about 30 lines:
+the steps, one formula per step; the functions that run them, joined with `|>`; 2 to 4 references; and where to read more.
 When you give a result, the `This result` line shows its own numbers and scale, for example the line of a link and "from -> to".
 You can also give a topic: `"cml"`, `"wle"`, `"link"`, `"norms"`, `"norm_screen"`, `"dif"`, `"drift"`, `"information"`.
 
-The `algo_` functions are 12 algorithm functions: numbers in, numbers out, no scale label, no input checks.
-The `kits_` functions call them.
+The 12 `algo_` functions moved to jw.tutor in kits 1.0: numbers in, numbers out, no scale label, no input checks.
+They are the teaching versions; jw.tutor tests them against the kits results.
 
 * Calibration: `algo_pcm()`, `algo_esf()`, `algo_cml()`, `algo_thresholds()`; scores: `algo_jme()`.
 * Linking: `algo_screen()`, `algo_mean_sigma()`, `algo_link_error()`, `algo_line()`.
@@ -415,50 +415,62 @@ jw.tutor::tutor(link)
 jw.tutor::tutor(s)
 # give a topic
 jw.tutor::tutor("norms")
-# thresholds of item_y
-kits_stats(young) |>
-  algo_cml() |>
-  algo_thresholds()
 system.file("scripts", "cml.R", package = "jw.tutor")
 ```
 
-A calibration also comes with two functions of θ: `kits_information(item_y)` (test information) and `kits_expected_score(item_y)` (expected raw score).
-`kits_pcm_prob(item_y, theta)` splits them item by item: category probabilities P(X = x | θ), expected score, and variance (item information).
-`kits_esf()` is the other side: it conditions on the raw score r.
+A calibration also gives three functions of θ through `predict()`: `predict(item_y, theta)` (expected raw score), `predict(item_y, theta, type = "info")` (test information) and `predict(item_y, theta, type = "prob")` (category probabilities P(X = x | θ), one row per item and score).
+CML goes the other way: it conditions on the raw score r (`jw.tutor::tutor_esf()`).
 
-`kits_inter()` (the interaction model) was removed in 0.23.1.
-For item fit, use the conditional infit and outfit of `kits_item()` (`item$itemfit`, `kits_itemfit()`).
+For item fit, use the conditional infit and outfit of `kits_item()` (`item$itemfit`, or `summary(item, data = )$fit` on other data).
 The dexter interaction model is in `kitsPreview::kits_inter()`.
 
-### Removed functions and usages (0.23.0, 0.25.0)
+### Removed functions (1.0)
 
-0.23.0 removed the 11 functions and several usages deprecated in 0.22.0; the last three rows of the table were removed in 0.25.0.
-The argument names `dataSrc` and `D` from before 0.18.0 are also removed: they are now `data` and `d`.
+kits 1.0 keeps 15 functions; the rest became generics, arguments, fields or data.
+The numbers do not change.
+
+| Before 1.0 | In 1.0 |
+|---|---|
+| `kits(X, scale = )` (one cohort in one step) | `kits_omni(X, scale = )`; the name `kits()` goes to the study object |
+| `kits_item_table(thr, norm, data = )` | `as.data.frame(item_d, what = "table", norms = norm, data = )` |
+| `kits_subj_table(s)`, `kits_subj_table(item)` | `as.data.frame(s, what = "raw_table")`, `as.data.frame(item, what = "raw_table")` |
+| `kits_vertical(s)` | `summary(s, by = c("cohort", "wave_m"))$vertical` |
+| `kits_anchors()` | the data `gsed_anchors` (one key per link: `filter(key == )`) |
+| `kits_provenance(x)`, `kits_info(x)` | `summary(x)`; `x$info` or `attr(x, "info")` |
+| `kits_norm_z(s, norm)` | `predict(norm, s)` (`type = "pct"` for the percentile) |
+| `kits_norm_table(fit)` | `as.data.frame(norm)` |
+| `kits_norm_ages(s)` | the default of `kits_norms(s)`; `ages = list(probs = , by = )` changes it |
+| `kits_norm_data()`, `kits_norm_fit()` | `kits_norms()` |
+| `kits_expected_score(item, theta)`, `kits_information(item, theta)`, `kits_pcm_prob(item, theta)` | `predict(item, theta)`, `type = "info"`, `type = "prob"` |
+| `kits_itemfit(X, item)` | `item$itemfit` on the calibration data; `summary(item, data = X)$fit` on other data |
+| `kits_item_restscore(X, item)` | `summary(item, data = X, type = "restscore")$restscore` |
+| `kits_marginal_rel(X, item)` | `summary(item, data = X, type = "reliability")$reliability`; `summary(s)$reliability` gives the empirical reliability from `theta` and `se` |
+| `kits_precision(item, forms)` | `summary(item, forms = forms)$precision` |
+| `kits_link_points()`, `kits_link_screen()`, `kits_link_line()`, `kits_link_error()` | `kits_linking()`; screen again with `update(link, cut = )` |
+| `kits_link_has_error(link)`, `kits_screen_rule(link)` | `is.null(link$draws)`, `link$settings` |
+| `kits_stats()`, `kits_cml()`, `kits_thresholds()` | `kits_item()` |
+| `kits_esf(item)` | `jw.tutor::tutor_esf()` |
+| `algo_*()` | package jw.tutor |
+| `kits_save_plot(p, file)` | `htmlwidgets::saveWidget(p, file)` |
+| `AGE_TICKS`, `NORM_PCT` | the defaults of the `age_ticks` and `pct` arguments |
+
+Older removals (0.23.0, 0.25.0), in their 1.0 form:
 
 | Removed usage | Current usage |
 |---|---|
-| `kits_age50(X, age_m, wave_m)` | The `age50` column of `kits_item_table(thr, norm, data = )` |
-| `kits_mean_sigma(from, to, id)` | `points \|> kits_link_screen() \|> kits_link_line() \|> kits_link_error()` |
+| `kits_age50(X, age_m, wave_m)`, `kits_age_pass()` | The `age50` column of `as.data.frame(item_d, what = "table", norms = norm, data = )` |
+| `kits_mean_sigma(from, to, id)` | `kits_linking(from, to)` |
 | `kits_link_se(co, d_link, theta = x)` | `tibble(theta = x) \|> kits_convert(co, d_link, from = "lan M36")` |
 | `kits_link_screening(link, theta)` | `summary(link, theta = )$screening` |
-| `kits_wle_table(item)` | `kits_subj_table(item)` |
-| `kits_subj_table(item, X, wave_m)` | `kits_subj(X, item, persons) \|> kits_subj_table()` |
-| `kits_plot_cohort(your own table, scores)` | `plot(kits_vertical(s), type = "median")` |
+| `kits_wle_table(item)` | `as.data.frame(item, what = "raw_table")` |
+| `kits_plot_cohort(your own table, scores)` | `plot(summary(s, by = c("cohort", "wave_m"))$vertical, type = "median")` |
 | `kits_plot_norms(your own stacked table, scores)` | `kits_norms(s, by = "sex") \|> plot(scores = s)` |
-| `kits_item_positions()`, `kits_ladder_marks()` | `kits_item_table(thr, norm, age_pass = , dif = , stems = )` |
-| `kits_plot_growth(norm, items)` | `plot(kits_item_table(...))` |
-| `kits_plot_ladder(items, marks)` | `plot(kits_item_table(...), type = "ladder")` |
-| `s$z <- kits_norm_z(s, norm)` | `s <- s \|> kits_norm_z(norm)` (adds two columns, `z` and `pct`; the old usage stops with a clear message) |
-| `plot(norm, d = s$theta, age_m = s$age_m)` | `plot(norm, scores = s)` |
-| `kits_item(dataSrc = X)`, `kits_norms(D = d, ...)` | `kits_item(data = X)`, `kits_norms(x = d, ...)` |
-| `kits_code(x)`, `kits_equations(x)`, `kits_rtmb_code(x)` | `jw.tutor::tutor(x)` (was `kits_algorithm(x)`); LaTeX you can copy is in `tutorial_algorithms/` |
+| `kits_item_positions()`, `kits_ladder_marks()`, `kits_plot_growth()`, `kits_plot_ladder()` | `as.data.frame(item_d, what = "table", norms = norm)` and its `plot()`, `plot(tab, type = "ladder")` |
+| `kits_code(x)`, `kits_equations(x)`, `kits_rtmb_code(x)` | `jw.tutor::tutor(x)`; LaTeX you can copy is in `tutorial_algorithms/` |
 | `kits_lrtest(X, item, split = "raw")` | `kits_dif(X, "raw")` (prints the LR test; it can also group by `"wave"` or sex) |
-| `kits_age_pass(X, age_m, wave_m)` | The `age50` column of `kits_item_table(thr, norm, data = )` |
+| `kits_inter()` | `kitsPreview::kits_inter()` |
 
-`points` are points you prepare yourself: a data.frame with the four columns `id`, `item`, `from`, `to`.
-Give the scales of the points with `kits_link_screen(points, from_scale = , to_scale = )`.
-
-`kits_norms(s, ages)` and `kits_norm_z(s, norm)` dispatch on the class (S3) of the first argument: given a `kits_subj()` result, the ages come from its `age_m` column.
+`kits_norms(s)` dispatches on the class (S3) of the first argument: given a `kits_subj()` result, the ages come from its `age_m` column.
 In the teaching script `norms.R`, the score variable is called `D`, as in the formulas.
 
 ### Plots (0.22.0)
@@ -481,8 +493,6 @@ You use names R users already know, not new functions (`?kits_methods`):
 * `update()`: refit with one setting changed, for example `update(norm, degrees = c(4, 3, 2, 1))`.
 * `simulate(item, theta = )`: simulate responses from the parameters of a calibration.
 
-The help for the step functions is on three pages: `?kits_item_steps` (calibration), `?kits_link_steps` (linking), `?kits_norm_steps` (norms).
-
 ### Errors, warnings, messages
 
 Every error, warning and message has a class, so you can catch it by class, for example `tryCatch(..., kits_error_scale = function(e) ...)`.
@@ -494,7 +504,7 @@ The list of classes is in `?"kits-package"`.
 
 The method is the same as dexter's `DIF()` (Bechger & Maris, 2015), but it does not use dexter: kits calibrates boys and girls separately with CML, then compares the relative item parameters.
 With `ref = "boy"`, positive values favour girls.
-`group` can also be `"raw"` (Andersen's median split), `"wave"` or a column name: `print(d)` prints the LR test that the steps are equal across groups, `attr(d, "diff")` holds the Wald z of each step, and `plot(d, type = "steps")` plots them.
+`group` can also be `"raw"` (Andersen's median split), `"wave"` or a column name: `print(d)` prints the LR test that the steps are equal across groups, `d$steps` holds the Wald z of each step, and `plot(d, type = "steps")` plots them.
 `kits_dif_combine(d1, d2)` combines two cohorts; give the cohort names with `cohorts`, or the argument names are used.
 The `DIF` column colours the growth-curve and ladder plots: none is grey, favours girls is orange, favours boys is blue, inconsistent is black.
 
@@ -509,24 +519,24 @@ Examples and page numbers are in section 10 of the advanced vignette.
   The bootstraps of a chain of links are independent, so the moments are computed directly.
 * **Slope versus 1**: a PCM link needs only a shift; kits keeps the free slope of mean/sigma and adds a note when the slope is far from 1.
 * **Wording for the link to D**: linking to D with anchor items is calibration (aligning scales), not equating; use this wording in the methods section (advanced vignette, section 10.3).
-* **Vertical scale**: `kits_vertical(s)` gives one row per cohort × wave: mean, SD, median, P25, P75, `sd_true` (measurement error removed), growth, effect size, `p_sup`.
+* **Vertical scale**: `summary(s, by = c("cohort", "wave_m"))$vertical` gives one row per cohort × wave: mean, SD, median, P25, P75, `sd_true` (measurement error removed), growth, effect size, `p_sup`.
   `plot(v)` draws mean ± SD, and `plot(v, type = "median")` draws the median with P25 to P75.
   For several domains, stack them with `list_rbind(names_to = "domain")`; each domain gets one panel.
   In waves with many zero or perfect scores, read `sd_true` as a lower bound.
-* **Precision**: `kits_precision(item, forms)` shows how precisely each booklet measures at each point of the scale (bias, SD, RMSE); the raw-score distribution uses the Lord-Wingersky recursion.
-* **Raw-score concordance**: put the θ of `kits_subj_table(item)` into `kits_expected_score(item, items = )` for another item set. In the PCM the raw score is a sufficient statistic, so the raw score → θ table is the scoring (§6.4).
+* **Precision**: `summary(item, forms = )$precision` shows how precisely each booklet measures at each point of the scale (bias, SD, RMSE); the raw-score distribution uses the Lord-Wingersky recursion.
+* **Raw-score concordance**: put the θ of `as.data.frame(item, what = "raw_table")` into `predict(item, theta, items = )` for another item set. In the PCM the raw score is a sufficient statistic, so the raw score → θ table is the scoring (§6.4).
 * **Independent check of the cohort link**: `kits_link_check()` estimates the same line twice, once from two same-age groups and once from a concurrent calibration (concurrent CML), and compares them.
   Convergence of the same-age line is checked like `kits_item()`: by the gradient and the Hessian.
   When person ids repeat across the two cohorts, use `persons_from` and `persons_to`, one table per cohort.
 * **Screening rules**: `spread` (`"sd"`, `"mad"`, `"se"`) and `unit` (`"step"`, `"item"`) of `kits_linking()`.
   `summary(link, theta = )` shows how much the screen moves the converted values.
   `"se"` suits small samples only: KIT's `thr_se` is very small, so too many points are dropped.
-* **Response probability**: `coef(item, rp = 0.8)` gives RP80 thresholds; `kits_item_table(..., rp = 0.8)` gives the age at which 80% of children pass (`age80`); the link to D always uses RP50.
+* **Response probability**: `coef(item, rp = 0.8)` gives RP80 thresholds; `as.data.frame(item_d, what = "table", norms = norm, data = , rp = 0.8)` gives the age at which 80% of children pass (`age80`); the link to D always uses RP50.
   Items with complete separation (no young child passes, every older child passes) are listed in the diagnostics of the item table; their age is known only to lie between `age_last_fail` and `age_first_pass`.
 * **Quality control**: kits adds a note when a response combination is too small, the share of common items is too low, the anchor items sit in one domain, or two cohorts disagree at the same age.
   The checklist for a new wave is in `?kits_check` and section 10.10 of the advanced vignette.
 
-`kits_vertical()` and `kits_link_check()` have no `jw.tutor::tutor()` topic; the topic for `kits_precision()` is `"information"`.
+`summary(s, by = )` and `kits_link_check()` have no `jw.tutor::tutor()` topic; the topic for `summary(item, forms = )` is `"information"`.
 
 ### Numbers compared with kitsPreview
 

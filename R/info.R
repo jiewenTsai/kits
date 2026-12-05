@@ -205,7 +205,7 @@ info_of <- function(x) {
 #' `<data>`), the kits version, the settings, and a fingerprint of the data (counts, item ids, md5
 #' hashes of the sorted ids and responses). The record holds no data and no time stamp, so a result
 #' can be shared and the same input gives an identical object. `as.data.frame()` gives it as one
-#' row (see [as.data.frame.kits]). Until kits 1.0 it also came from `kits_provenance(x)`.
+#' row (see [as.data.frame.kits_results]). Until kits 1.0 it also came from `kits_provenance(x)`.
 #'
 #' The record is a `kits_info` list (printed briefly): `call`, `version`, `settings`, `data`, and,
 #' when they apply:
