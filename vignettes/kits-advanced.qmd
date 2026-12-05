@@ -825,20 +825,17 @@ coef(item03) |>
 
 RP 越高，題目放在越高的位置。
 接到 D 一直用 RP50，因為 GSED 的 `tau` 就是 RP50（一半的孩子通過的 D）。
-RP80 的門檻換到 D，用同一條線：`kits_convert(coef(item03, rp = 0.8), d_link)`。
+換算過的校準（第 7.3 節的 `item03_d`）也能直接給 RP80：`coef(item03_d, rp = 0.8)` 在校準的量尺上算 RP80，再用同一條線換到 D。
 
 月齡也一樣。
-題目表的 `rp = 0.8` 用 RP80 的門檻放題目，月齡也換成 80% 的孩子通過的月齡（`age80`）：
+題目表的 `rp = 0.8` 用 RP80 的 D 放題目，月齡也換成 80% 的孩子通過的月齡（`age80`）：
 
 ```{r}
-item_tab80 <- as.data.frame(item03, what = "table", data = X_all, rp = 0.8)
+item_tab80 <- as.data.frame(item03_d, what = "table", norms = norm, data = X_all, rp = 0.8)
 item_tab80 |>
   select(item_id, D, age80) |>
   head()
 ```
-
-這張表的 `D` 欄還在 lan M03 上（沒有換算，也沒有常模）。
-換算過的校準不能直接改 RP（`coef()` 會停下來，因為 RP80 的門檻要在校準的量尺上算）；RP80 的門檻換到 D 用 `kits_convert(coef(item03, rp = 0.8), d_link)`。
 每個波次都已經超過 80% 的孩子通過時，`age80` 是 NA。
 有常模時，兩種圖（`plot()`、`type = "ladder"`）會標出 RP。
 

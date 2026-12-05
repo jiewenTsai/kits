@@ -12,6 +12,7 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 * The anchors are package data `gsed_anchors` (every key, with a `key` column; was `kits_anchors(key)`). `kits_linking()` warns for gsed2510 anchors.
 * `kits()` is now `kits_omni()` (class `kits_omni`); the name `kits()` is kept for the study container.
 * The package is described as a measurement workflow (new title and description).
+* `coef(item, rp = )` works on a kits_item converted with `kits_convert()`: the RP thresholds are computed on the calibration and converted with the same links, so `as.data.frame(item_d, what = "table", rp = 0.8)` gives the RP80 item table on D (as `kits_item_table()` did in 0.35).
 
 # kits 0.35.0
 

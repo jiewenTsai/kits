@@ -51,7 +51,9 @@ change, as they depend on all its steps.}
 \code{fixed} column.}
 
 \item{rp}{The response probability of the thresholds: \code{thr} of step k is the theta at which
-P(X >= k) = \code{rp}. Default 0.5 (RP50, as calibrated); links use RP50 only.}
+P(X >= k) = \code{rp}. Default 0.5 (RP50, as calibrated); links use RP50 only. For a kits_item
+converted with \code{\link[=kits_convert]{kits_convert()}}, the thresholds at \code{rp} are computed on the calibration and
+converted with the same links (\code{x$info$links}), so they are on the scale of the item.}
 
 \item{type}{What \code{plot()} draws: \code{"category"} (the default; the probability of each score
 against theta, one panel per item), \code{"expected"} (the expected score of each item), \code{"wright"}

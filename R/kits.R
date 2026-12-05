@@ -537,17 +537,33 @@ fixed_steps <- function(x) {
 
 #' @rdname kits_item
 #' @param rp The response probability of the thresholds: `thr` of step k is the theta at which
-#'   P(X >= k) = `rp`. Default 0.5 (RP50, as calibrated); links use RP50 only.
+#'   P(X >= k) = `rp`. Default 0.5 (RP50, as calibrated); links use RP50 only. For a kits_item
+#'   converted with [kits_convert()], the thresholds at `rp` are computed on the calibration and
+#'   converted with the same links (`x$info$links`), so they are on the scale of the item.
 #' @export
 coef.kits_item <- function(object, rp = 0.5, ...) {
   need_rp(rp)
   if (rp == 0.5) {
     return(object$thresholds)
   }
-  abort_if(!identical(beta_scale_of(object), scale_of(object)),
-           "This kits_item was converted with kits_convert(): compute coef(item, rp = ) on the calibration, ",
-           "then convert the table.", class = "kits_error_scale")
-  item_thresholds_rp(object, rp)
+  if (identical(beta_scale_of(object), scale_of(object))) {
+    return(item_thresholds_rp(object, rp))
+  }
+  # 換算過的 item：在校準的量尺上算 RP，再依序套用同樣的線（info$links）；門檻表的屬性（量尺、
+  # links_without_se）照換算後的門檻表
+  lines <- object$info$links
+  abort_if(is.null(lines) || nrow(lines) == 0,
+           "This kits_item was converted, but the links it went through are not recorded; ",
+           "compute coef(item, rp = ) on the calibration, then convert the table.", class = "kits_error_scale")
+  thr <- item_thresholds_rp(object, rp)
+  for (i in seq_len(nrow(lines))) {
+    thr <- convert_one(thr, lines$intercept[i], lines$slope[i])
+  }
+  out <- object$thresholds
+  out$thr <- thr$thr
+  out$thr_se <- thr$thr_se
+  attr(out, "rp") <- rp
+  out
 }
 
 
