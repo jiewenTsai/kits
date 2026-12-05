@@ -30,6 +30,21 @@ test_that("the main results pass the spec", {
   }
 })
 
+test_that("kits_link keeps n_failed: a count with resamples, NA without (spec 2.5)", {
+  ia <- kits_item(A, scale = "A")
+  ib <- kits_item(B, scale = "B")
+  boot <- kits_linking(ib, ia, n_boot = 10)
+  expect_true("n_failed" %in% names(boot))
+  expect_true(is.numeric(boot$n_failed) && boot$n_failed >= 0)
+  expect_equal(nrow(boot$draws), 10 - boot$n_failed)
+  none <- kits_linking(ib, ia)
+  expect_true("n_failed" %in% names(none))
+  expect_true(is.na(none$n_failed))
+  bad <- boot
+  bad$n_failed <- NULL
+  expect_error(validate_kits(bad), "n_failed", class = "kits_error_spec")
+})
+
 test_that("validate_kits names what is missing", {
   ia <- kits_item(A, scale = "A")
   bad <- ia

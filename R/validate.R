@@ -18,8 +18,8 @@ SPEC_COLUMNS <- list(
 
 SPEC_FIELDS <- list(
   kits_item = c("thresholds", "fit", "stats", "n_persons", "left_out", "design", "scale", "itemfit", "diagnostics", "info"),
-  kits_link = c("intercept", "slope", "intercept_error", "slope_error", "n", "dropped", "points", "settings",
-                "from_scale", "to_scale", "diagnostics", "info"),
+  kits_link = c("intercept", "slope", "intercept_error", "slope_error", "n_failed", "n", "dropped", "points",
+                "settings", "from_scale", "to_scale", "diagnostics", "info"),
   kits_drift = c("fix", "items", "intercept", "slope", "points", "scale", "diagnostics", "info"),
   kits = c("item", "subj", "scale", "diagnostics", "info"),
   kits_dif = c("items", "steps", "lrtest", "overall", "groups", "anchor", "left_out", "unobserved", "scale",
@@ -48,6 +48,8 @@ validate_kits <- function(x) {
     },
     kits_link = {
       spec_table(x$points, "link_points")
+      spec_need(length(x$n_failed) == 1 && (is.na(x$n_failed) || is.numeric(x$n_failed)),
+                "kits_link$n_failed is not one count (or NA)")
       spec_need(length(coef(x)) == 2, "coef(link) is not c(intercept, slope)")
     },
     kits_drift = {

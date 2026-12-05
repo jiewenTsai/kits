@@ -375,7 +375,8 @@ plot.kits_link <- function(x, ...) {
 #'   Your current random state is left unchanged.
 #' @return A `kits_link`: a list that prints briefly ([print.kits_link()]). Its elements:
 #'   * `intercept`, `slope`: the line after screening (the B and A of Kolen & Brennan, 2014).
-#'   * `intercept_error`, `slope_error`, `n_failed`: the linking error (NA when `n_boot = 0`).
+#'   * `intercept_error`, `slope_error`: the linking error; `n_failed`: the resamples that could not
+#'   be computed. All three are NA when there are no resamples (`n_boot = 0`).
 #'   * `draws`, `vcov` (only when `n_boot > 0`): the resampled lines and their 2 x 2 covariance.
 #'   * `intercept0`, `slope0`: the line before screening.
 #'   * `n`: the number of points.
