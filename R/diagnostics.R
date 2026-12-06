@@ -599,6 +599,9 @@ print.kits_summary <- function(x, ...) {
   obj <- x$object
   if (is.data.frame(obj)) {
     cat(table_header(obj, x$digits), sep = "\n")
+  } else if (inherits(obj, "kits_item")) {
+    # 題目物件只印頭兩行（步驟表看 print(item)、coef(item)）；檢查結果在最後的 Diagnostics
+    if (print_item_head(obj, x$digits, 0, table = FALSE)) cat(itemfit_lines(obj), sep = "\n")
   } else {
     print(obj, digits = x$digits)
   }

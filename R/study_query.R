@@ -355,8 +355,43 @@ predict.kits <- function(object, newdata, to = NULL, bank = NULL, ...) {
 # 給某一輪的資料（md5 和 sources 的那一輪相同）：照那一輪開始前的研究算，就是那一輪用的題庫（手動選的題庫要再給
 # 一次 bank =）
 study_query_plan_table <- function(x, newdata, bank = NULL) {
+  if (is.null(newdata)) {
+    abort_if(!is.null(bank), "`bank` needs `newdata`: as.data.frame(x, what = \"plan\", newdata = d, bank = b).")
+    return(study_query_plan_stored(x))
+  }
   data <- study_check_data(newdata)
   study_query_plan(study_state_before(x, study_data_round(x, data)), data, bank)
+}
+
+# 沒給 newdata：每一輪用的題庫計畫，從存著的表重建（不用原始資料）。wave_summary 記著每一輪校準過的
+# 「題庫的世代 x 資料的世代 x 波次」，study_plan() 只用資料的（domain、cohort、wave_m），所以拿它當那一輪的資料，
+# 照那一輪開始前的研究算規則；存著的題庫和規則不同的，就是那一輪手動選的（study_apply_choice()，說明文字和
+# update() 記的相同）。停下來的量尺沒有 wave_summary，不在表裡。
+study_query_plan_stored <- function(x) {
+  ws <- as.data.frame(x$wave_summary)
+  rounds <- x$rounds$round[x$rounds$round %in% ws$round]
+  rows <- lapply(rounds, \(r) {
+    w <- unique(ws[ws$round == r, c("domain", "cohort", "data_cohort", "wave_m")])
+    pieces <- data.frame(domain = w$domain, cohort = w$data_cohort, wave_m = w$wave_m)
+    before <- study_state_before(x, r)
+    plan <- study_query_plan(before, unique(pieces))
+    stored <- w$cohort[match(paste(plan$domain, plan$cohort, plan$wave_m),
+                             paste(w$domain, w$data_cohort, w$wave_m))]
+    diff <- !is.na(stored) & stored != plan$bank_cohort
+    if (any(diff)) {
+      choice <- unique(data.frame(domain = plan$domain[diff], cohort = plan$cohort[diff], bank_cohort = stored[diff]))
+      plan <- study_apply_choice(before, plan, choice)
+    }
+    cbind(round = r, plan)
+  })
+  out <- do.call(rbind, rows)
+  if (is.null(out)) {
+    out <- data.frame(round = character(), domain = character(), cohort = character(), wave_m = double(),
+                      bank_cohort = character(), rule_cohort = character(), borrowed = logical(), manual = logical(),
+                      detail = character())
+  }
+  rownames(out) <- NULL
+  out
 }
 
 # ---- as.data.frame(x, what = "items")：題目表 -------------------------------------------------------------------

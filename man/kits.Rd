@@ -48,7 +48,9 @@ row per link), or a query:
 \item \code{"plan"}: which bank each data scale and wave of \code{newdata} uses (\code{domain}, \code{cohort},
 \code{wave_m}, \code{bank_cohort}, \code{rule_cohort}, \code{borrowed}, \code{manual}, \code{detail}). Before a round it
 shows what \code{update(x, data = newdata)} will do; with the data of an earlier round, the banks
-that round used. Needs \code{newdata}.
+that round used. Without \code{newdata}: the plan each round used, rebuilt from the stored
+tables (one row per scale and wave the round calibrated, with a \code{round} column; scales that
+stopped with an error are not in it).
 \item \code{"items"}: the item table, one row per item of each scale: \code{domain}, \code{cohort} (of the
 bank), \code{item_id}, \code{step} (the pass step, from \code{pass_steps}), the threshold of that step on
 the scale of the bank (\code{threshold}), of the reference cohort (\code{threshold_ref}) and on D

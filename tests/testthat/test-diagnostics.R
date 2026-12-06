@@ -214,3 +214,17 @@ test_that("錯誤、警告、訊息都有類別", {
   caught <- tryCatch(kits_linking(item, item), kits_error_scale = function(e) "caught")
   expect_equal(caught, "caught")
 })
+
+test_that("summary(item) prints the item's head lines, not its step table or next steps", {
+  d <- as.data.frame(kitm03$responses)
+  d <- d[d$domain == "lan" & d$wave_m == 3, ]
+  item <- suppressMessages(kits_item(d, scale = "lan M03"))
+  out <- capture.output(print(summary(item, data = d, type = "fit")))
+  expect_match(out[1], "^<kits_item> PCM")
+  expect_identical(out[2], "Scale: lan M03")
+  expect_false(any(grepl("^Next:|more steps|item_score", out)))
+  expect_true(any(grepl("^\\$fit:", out)))
+  expect_true(any(grepl("^Diagnostics:", out)))
+  # print(item) 照舊
+  expect_true(any(grepl("^Next:", capture.output(print(item)))))
+})

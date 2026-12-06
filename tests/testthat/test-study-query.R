@@ -307,7 +307,42 @@ test_that("the plan shows the banks of the round's data, and of new data", {
   expect_identical(nrow(before$bank), 0L)
   expect_identical(nrow(before$link_info), 0L)
   expect_identical(study_state_before(st, NA_character_), st)
-  expect_error(as.data.frame(st, what = "plan"), "needs the responses", class = "kits_error_input")
+  expect_error(as.data.frame(st, what = "plan", bank = data.frame()), "needs `newdata`", class = "kits_error_input")
   expect_error(as.data.frame(st, what = "bank", newdata = d), "only", class = "kits_error_input")
   expect_error(as.data.frame(st, what = "nope"), class = "kits_error_input")
+})
+
+test_that("without newdata, the plan of each round is rebuilt from the stored tables", {
+  st <- query_study()
+  d <- query_data()
+  # 第二輪借題庫（M03 36 月用 M36 的），第三輪手動選自己的題庫（規則會借 M36 的）
+  borrow <- query_data(m03 = 36, m36 = numeric())
+  borrow <- borrow[borrow$domain == "lan", ]
+  st2 <- suppressMessages(update(st, data = borrow, label = "R2"))
+  own <- query_data(m03 = 48, m36 = numeric())
+  own <- own[own$domain == "lan", ]
+  choice <- data.frame(domain = "lan", cohort = "M03", bank_cohort = "M03")
+  st3 <- suppressMessages(update(st2, data = own, label = "R3", bank = choice))
+  p <- as.data.frame(st3, what = "plan")
+  expect_identical(names(p), c("round", "domain", "cohort", "wave_m", "bank_cohort", "rule_cohort", "borrowed",
+                               "manual", "detail"))
+  expect_identical(unique(p$round), c("R1", "R2", "R3"))
+  # 每一輪和「給那一輪的資料」的計畫相同（手動選的再給一次 bank =）
+  same <- \(r, data, bank = NULL) {
+    expect_identical(p[p$round == r, -1], as.data.frame(st3, what = "plan", newdata = data, bank = bank),
+                     ignore_attr = TRUE)
+  }
+  same("R1", d)
+  same("R2", borrow)
+  same("R3", own, choice)
+  expect_true(p$borrowed[p$round == "R2"])
+  expect_true(p$manual[p$round == "R3"])
+  expect_identical(p$rule_cohort[p$round == "R3"], "M36")
+  # 和那一輪的紀錄相同
+  lg <- st3$log[st3$log$id %in% c("borrowed_bank", "bank_choice"), ]
+  expect_identical(sort(lg$detail), sort(p$detail[!is.na(p$detail)]))
+  # 空的研究：沒有列，欄位照舊
+  p0 <- as.data.frame(kits(), what = "plan")
+  expect_identical(names(p0), names(p))
+  expect_identical(nrow(p0), 0L)
 })
