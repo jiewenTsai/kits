@@ -43,9 +43,14 @@ A \code{kits_drift}: a list that prints briefly. Its elements:
 \itemize{
 \item \code{fix}: the \code{ref} parameters (\code{item_id}, \code{item_score}, \code{beta}) of the items suggested for
 fixing, with \code{attr(, "scale")}; NULL when \code{ref} has no \code{beta} column.
-\item \code{intercept}, \code{slope}: the line from the free calibration of the new data to the \code{ref} scale.
-\item \code{points}: one row per step: the thresholds, the numbers below and above, \code{judged}, the
-residual and whether it was dropped.
+\item \code{intercept}, \code{slope}: the line from the free calibration of the new data to the \code{ref} scale
+(fitted to the judged steps that were kept).
+\item \code{intercept0}, \code{slope0}: the judging line, fitted to all judged steps before any was dropped.
+\item \code{band}: the half width of the band around the judging line, \code{cut} times the SD of the
+residuals from it; a judged step outside the band is dropped.
+\item \code{points}: one row per step: the thresholds, the numbers below and above, \code{judged}, \code{resid}
+(from the final line), \code{resid0} (from the judging line; NA when not judged) and whether it
+was dropped.
 \item \code{items}: one row per item: \code{item_id}, \code{max_abs_resid} (over the judged steps; NA when none),
 \code{drift} (NA when not judged),
 \code{suggest_fix}, \code{reason} (why the item is not judged), and \code{reason_id}, a fixed code for the reason

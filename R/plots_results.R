@@ -533,23 +533,48 @@ autoplot.kits_drift <- function(object, type = c("scatter", "difference"), items
   looks <- looks[looks$status %in% d$status, , drop = FALSE]
   d$legend <- factor(looks$name[match(d$status, looks$status)], levels = looks$name)
   if (type == "scatter") {
-    ends <- range(c(d$thr_new, d$thr_ref), na.rm = TRUE)
-    line <- data.frame(x = ends, y = line_apply(object, ends),
-                       name = sprintf(LAB$final_line, object$intercept, object$slope))
-    return(draw_drift_scatter(d, line, looks))
+    return(draw_drift_scatter(d, drift_plot_lines(object, d), looks))
   }
   d$step <- factor(d$step, levels = unique(d$step))
   draw_drift_difference(d, looks)
 }
 
-draw_drift_scatter <- function(d, line, looks) {
-  force(d); force(line); force(looks)
+# 偏移的圖的線（內部用）：最後的線、判斷用的線、帶子（判斷用的線 +/- band）。和 link_plot_lines() 同一個形狀：
+# 一列一個端點，name（圖例的字）、kind（final、first、band）、part（帶子的上、下）、x、y。
+# 1.0 以前存的 kits_drift 沒有 intercept0、slope0、band：只畫最後的線
+drift_plot_lines <- function(x, d) {
+  ends <- range(c(d$thr_new, d$thr_ref), na.rm = TRUE)
+  out <- data.frame(name = sprintf(LAB$final_line, x$intercept, x$slope), kind = "final", part = "line",
+                    x = ends, y = line_apply(x, ends))
+  if (is.null(x$intercept0) || is.null(x$slope0) || is.null(x$band)) {
+    return(out)
+  }
+  first <- x$intercept0 + x$slope0 * ends
+  rbind(out,
+        data.frame(name = sprintf(LAB$judging_line, x$intercept0, x$slope0), kind = "first", part = "line",
+                   x = ends, y = first),
+        data.frame(name = sprintf(LAB$drift_band, x$info$settings$cut), kind = "band",
+                   part = rep(c("upper", "lower"), each = 2), x = c(ends, ends),
+                   y = c(first + x$band, first - x$band)))
+}
+
+draw_drift_scatter <- function(d, lines, looks) {
+  force(d); force(lines); force(looks)
+  line_looks <- data.frame(kind = c("final", "first", "band"), col = c(PAL$black, PAL$gray, PAL$orange),
+                           lty = c("solid", "dotted", "dashed"), lw = c(LW$main, LW$thin, LW$thin))
+  names_of <- unique(lines[c("name", "kind")])
+  line_looks <- line_looks[match(names_of$kind, line_looks$kind), , drop = FALSE]
+  lines$group <- paste(lines$kind, lines$part)
   ggplot2::ggplot() +
-    ggplot2::geom_line(ggplot2::aes(.data$x, .data$y, colour = .data$name), data = line, linewidth = LW$main) +
+    ggplot2::geom_line(ggplot2::aes(.data$x, .data$y, group = .data$group, colour = .data$name,
+                                    linetype = .data$name, linewidth = .data$name), data = lines) +
     ggplot2::geom_point(ggplot2::aes(.data$thr_new, .data$thr_ref, colour = .data$legend, shape = .data$legend),
                         data = d, size = 2.5, na.rm = TRUE) +
     mixed_colour_scale(points = stats::setNames(looks$col, looks$name),
-                       lines = stats::setNames(PAL$black, line$name[1]), shapes = looks$shape) +
+                       lines = stats::setNames(line_looks$col, names_of$name), shapes = looks$shape,
+                       linetypes = line_looks$lty) +
+    ggplot2::scale_linetype_manual(values = stats::setNames(line_looks$lty, names_of$name), guide = "none") +
+    ggplot2::scale_linewidth_manual(values = stats::setNames(line_looks$lw, names_of$name), guide = "none") +
     ggplot2::scale_shape_manual(values = stats::setNames(looks$shape, looks$name), guide = "none") +
     ggplot2::labs(x = LAB$drift_new, y = LAB$drift_old, title = LAB$title_drift)
 }
