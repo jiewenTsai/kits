@@ -413,8 +413,11 @@ study_scale_done <- function(X, item, bank, versions, log, domain, cohort, label
   }
   cf <- as.data.frame(stats::coef(item))
   added <- cf[!paste(cf$item_id, cf$item_score) %in% paste(bank$item_id, bank$item_score), ]
-  added <- data.frame(domain = domain, cohort = cohort, item_id = added$item_id, item_score = as.integer(added$item_score),
-                      beta = added$beta, beta_se = added$beta_se, round = rep(label, nrow(added)))
+  # 沒有新步驟時是 0 列（domain、cohort 也要跟著是長度 0）
+  n <- nrow(added)
+  added <- data.frame(domain = rep(domain, n), cohort = rep(cohort, n), item_id = added$item_id,
+                      item_score = as.integer(added$item_score), beta = added$beta, beta_se = added$beta_se,
+                      round = rep(label, n))
   list(stopped = FALSE, X = X, item = item, added = added, versions = versions, log = log)
 }
 

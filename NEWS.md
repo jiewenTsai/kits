@@ -23,6 +23,8 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 * The help topics of the result methods are `as.data.frame.kits_results` and `summary.kits_results`; `?kits` documents the container and its methods.
 
 * `update(x, steps = )` sets pass steps (log id `pass_step`).
+* `update(x, data = )` no longer stops a scale when the round adds no new steps to its bank (every step was already there).
+* The md5 of a small object (16 MB or less) is computed in memory on R 4.5 and later; the value is the same, and a round is a little faster.
 * `predict(x, newdata)` on a `kits` study gives person scores from the bank, converted to D (or to the reference cohort; `to =`).
 * `as.data.frame(x, what = "plan" | "items" | "raw_table" | "vertical", newdata = )` replace `kits_item_table()`, `kits_subj_table()` and `kits_vertical()` for studies. The four rounds match kitsUI number for number.
 

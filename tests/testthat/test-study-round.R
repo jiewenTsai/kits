@@ -35,6 +35,19 @@ test_that("a later round keeps the old bank, adds new steps and makes new versio
   expect_identical(nrow(st1$rounds), 1L)               # 原物件不變
 })
 
+test_that("a round with no new steps adds no bank rows and does not stop", {
+  betas <- stats::setNames(as.list(seq(-2, 2, length.out = 12)), paste0("a", 1:12))
+  long <- \(X, wave) data.frame(visit_id = rep(paste0("w", wave, "_", seq_len(nrow(X))), ncol(X)), domain = "sim",
+                                cohort = "M03", wave_m = wave, item_id = rep(colnames(X), each = nrow(X)),
+                                item_score = as.vector(X))
+  X1 <- kits_sim(seq(-3, 3, length.out = 1000), betas, seed = 1)
+  X2 <- kits_sim(seq(-3, 3, length.out = 1000), betas, prefix = "s", seed = 3)
+  st1 <- update(kits(), data = long(X1, 3), label = "1")
+  st2 <- suppressMessages(update(st1, data = long(X2, 6), label = "2"))
+  expect_identical(st2$bank, st1$bank)
+  expect_true("calibration_fixed" %in% st2$log$id)
+})
+
 test_that("details = TRUE gives the fit, drift and matrix of each scale; the study tables do not change", {
   d1 <- round_data(c(3, 6, 12), c("lan", "motor"))
   d2 <- round_data(c(18, 24), c("lan", "motor"))
