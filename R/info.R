@@ -104,15 +104,10 @@ scrub_arg <- function(x, data) {
 # 序列化直接寫到檔案（不在記憶體裡做一個和資料一樣大的 raw 向量），再從第 15 個位元組起分段（16 MB）抄到第二個檔，
 # 算它的 md5。和以前 writeBin(serialize(x, NULL)[-(1:14)]) 的 md5 一樣；以前負索引先做一個全長的索引，
 # 9 萬人 x 20 題時多用約 700 MB。
-# 小的物件（16 MB 以下）在記憶體裡算（R 4.5 起 tools::md5sum(bytes = )），不寫檔，md5 相同：多用的記憶體
-# 最多兩份 16 MB，比寫兩個暫存檔快（kitsUI 每一輪都算一次資料的 md5）
-HASH_IN_MEMORY <- 16 * 2^20
+# 一律寫檔算（不在記憶體裡算）：記憶體裡要先做整份序列化的 raw，再去掉檔頭又抄一份（加上索引），
+# 6 MB 的資料要多用約 30 MB；kitsUI 每一輪都算一次資料的 md5，連帶讓行程的記憶體變大。寫檔只多一點時間
 hash_of <- function(x) {
   x <- utf8_deep(x)
-  if ("bytes" %in% names(formals(tools::md5sum)) && utils::object.size(x) <= HASH_IN_MEMORY) {
-    b <- serialize(x, NULL, version = 2L)
-    return(unname(tools::md5sum(bytes = b[15:length(b)])))
-  }
   f <- tempfile()
   body <- tempfile()
   on.exit(unlink(c(f, body)))
