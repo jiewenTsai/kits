@@ -347,20 +347,36 @@ test_that("without newdata, the plan of each round is rebuilt from the stored ta
   expect_identical(nrow(p0), 0L)
 })
 
-test_that("autoplot(x)：容器的垂直量尺，資料是 as.data.frame(x, what = \"vertical\")；一個領域 x stage 一格", {
+test_that("autoplot(x)：容器的垂直量尺，資料是 as.data.frame(x, what = \"vertical\")；一列一個 stage、一欄一個領域", {
   skip_if_no_ggplot()
   st <- query_study()
   d <- query_data()
   p <- autoplot(st, newdata = d)
   va <- as.data.frame(st, what = "vertical", newdata = d)
   expect_s3_class(p, "ggplot")
-  expect_setequal(panel_names(p), unique(paste0(va$domain, ": ", va$stage)))
+  grid_of <- \(p) {
+    lay <- ggplot2::ggplot_build(p)$layout$layout
+    data.frame(row = as.character(lay$row), col = as.character(lay$col), ROW = lay$ROW, COL = lay$COL)
+  }
+  g <- grid_of(p)
+  labels <- kits:::study_stage_labels(st$design$reference)
+  stages <- c("none", "internal", "external")
+  # 列照 none、internal、external 的順序；欄是領域的名稱（和 autoplot(kits_vertical) 相同）
+  expect_identical(unique(g$row[order(g$ROW)]), unname(labels[stages[stages %in% va$stage]]))
+  expect_identical(unique(g$col[order(g$COL)]), unique(kits:::domain_label(va$domain)))
+  expect_identical(labels[["internal"]], paste0("Reference cohort scale (", st$design$reference, ")"))
   pts <- layer_input(p, 3)
   expect_equal(sort(pts$median), sort(va$median))
-  expect_identical(legend_labels(p, "shape"), "this")   # newdata 的點：實心
+  # 每一格的點就是那個 stage、那個領域的列
+  key <- \(stage, domain) paste(stage, domain)
+  expect_setequal(unique(key(as.character(pts$row), as.character(pts$col))),
+                  unique(key(unname(labels[va$stage]), kits:::domain_label(va$domain))))
+  expect_identical(legend_labels(p, "shape"), "This data (newdata)")   # newdata 的點：實心
   p0 <- autoplot(st, stage = "external")
-  expect_identical(panel_names(p0), c("lan: external", "motor: external"))   # 沒給 newdata：之前的點
-  expect_identical(legend_labels(p0, "shape"), "earlier")   # 之前的點：空心
+  g0 <- grid_of(p0)
+  expect_identical(unique(g0$row), "D scale")   # 沒給 newdata：之前的點
+  expect_identical(nrow(g0), 2L)
+  expect_identical(legend_labels(p0, "shape"), "Earlier rounds")   # 之前的點：空心
   expect_error(autoplot(st, what = "bank"), "what", class = "kits_error_input")
   expect_error(autoplot(st, stage = "x"), "stage", class = "kits_error_input")
 })

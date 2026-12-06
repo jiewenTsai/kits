@@ -36,6 +36,7 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 * Errors print with cli's layout (`Error:` then `! message`, wrapped to the console); messages are laid out by cli too. The condition classes are the same (errors also have `rlang_error`), and `conditionMessage()` gives the text as written, on one line. kits imports cli.
 
 * 圖改用 ggplot2 的 `autoplot()`（spec D9 第 2 點）：15 個 `plot()` 方法（plotly）拿掉，換成 `autoplot()`，`type =` 和參數相同；容器 `kits` 新增 `autoplot(x, what = "vertical", newdata = )`。樣式是 ggplot2 預設的 `theme_grey()`，顏色沿用 Okabe-Ito；Wright map 用 patchwork。ggplot2、patchwork 放 Suggests；plotly、webshot2 拿掉。畫的數字照舊用 `as.data.frame(x, what = )` 拿（kitsUI 用它自己畫 plotly）。
+* 容器的垂直圖 `autoplot(x)`：一列一個階段（Own scale、Reference cohort scale (M03)、D scale），一欄一個領域，每一列的 y 軸各自的範圍；點的圖例是 "This data (newdata)"、"Earlier rounds"，顏色的圖例標題是 "Cohort"。畫的數字不變。
 
 # kits 0.35.0
 

@@ -689,9 +689,10 @@ study_kits_vertical <- function(s) {
 #' Plot a study: the vertical scale
 #'
 #' `autoplot()` of the container [kits()] draws `as.data.frame(x, what = "vertical", newdata = )`
-#' with ggplot2: the median of each cohort at each wave (bars from P25 to P75), one panel per domain
-#' and stage (`"none"`, each cohort on its own scale; `"internal"`, on the reference cohort's
-#' scale; `"external"`, on D). Filled points are from `newdata`, open points from earlier rounds.
+#' with ggplot2: the median of each cohort at each wave (bars from P25 to P75), one column per domain
+#' and one row per stage (`"none"`, each cohort on its own scale; `"internal"`, on the reference
+#' cohort's scale; `"external"`, on D). Each row has its own y range. Filled points are from
+#' `newdata`, open points from earlier rounds.
 #'
 #' @param object A study ([kits()]).
 #' @param what What to draw; only `"vertical"` for now.
@@ -713,22 +714,36 @@ autoplot.kits <- function(object, what = "vertical", newdata = NULL, stage = NUL
     d <- d[d$stage %in% stage, , drop = FALSE]
   }
   abort_if(nrow(d) == 0, "No vertical-scale rows to draw (no newdata, no earlier rounds, or no rows in `stage`).")
-  draw_study_vertical(study_vertical_plot_data(d))
+  draw_study_vertical(study_vertical_plot_data(d, object$design$reference))
 }
 
-# 容器的垂直量尺的圖的資料：x（實際月齡的中位數；沒有時用波次）、panel（"領域: stage"）、source（this、earlier）
-study_vertical_plot_data <- function(d) {
+# 三個階段的列標題：各自的量尺、參照世代的量尺、D
+study_stage_labels <- function(reference) {
+  c(none = "Own scale (each cohort)", internal = paste0("Reference cohort scale (", reference, ")"),
+    external = "D scale")
+}
+
+# 點的圖例：這份資料（newdata）、之前的回合（wave_summary）
+STUDY_SOURCE_LABELS <- c(this = "This data (newdata)", earlier = "Earlier rounds")
+
+# 容器的垂直量尺的圖的資料：x（實際月齡的中位數；沒有時用波次）、row（階段，一列一個）、
+# col（領域，一欄一個）、source（this、earlier）、group（一格裡一個世代、一個量尺一條線）
+study_vertical_plot_data <- function(d, reference) {
   d <- as.data.frame(d)
   d$x <- ifelse(is.finite(d$age_med), d$age_med, d$wave_m)
   stages <- c("none", "internal", "external")
   d <- d[order(match(d$stage, stages)), , drop = FALSE]
-  d$panel <- factor(paste0(d$domain, ": ", d$stage), levels = unique(paste0(d$domain, ": ", d$stage)))
+  labels <- study_stage_labels(reference)
+  d$row <- factor(labels[d$stage], levels = labels[stages[stages %in% d$stage]])
+  domains <- unique(d$domain)
+  d$col <- factor(domain_label(d$domain), levels = unique(domain_label(domains)))
   d$cohort <- factor(d$cohort, levels = unique(d$cohort))
   d$source <- factor(d$source, levels = c("this", "earlier"))
-  d$group <- paste(d$panel, d$cohort, d$scale)
+  d$group <- paste(d$stage, d$domain, d$cohort, d$scale)
   d
 }
 
+# 一列一個階段、一欄一個領域（facet_grid）；每一列的 y 軸各自的範圍（階段的量尺不同）
 draw_study_vertical <- function(d) {
   force(d)
   cohorts <- levels(d$cohort)
@@ -736,9 +751,10 @@ draw_study_vertical <- function(d) {
     ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$P25, ymax = .data$P75), width = 0, na.rm = TRUE) +
     ggplot2::geom_line(linewidth = LW$main, na.rm = TRUE) +
     ggplot2::geom_point(ggplot2::aes(shape = .data$source), size = 2.5, fill = "#FFFFFF", na.rm = TRUE) +
-    ggplot2::scale_colour_manual(values = stats::setNames(cycle_cols(length(cohorts)), cohorts), name = NULL) +
-    ggplot2::scale_shape_manual(values = c(this = 16, earlier = 21), name = NULL, drop = TRUE) +
+    ggplot2::scale_colour_manual(values = stats::setNames(cycle_cols(length(cohorts)), cohorts), name = "Cohort") +
+    ggplot2::scale_shape_manual(values = c(this = 16, earlier = 21), labels = STUDY_SOURCE_LABELS, name = NULL,
+                                drop = TRUE) +
     ggplot2::scale_x_continuous(breaks = AGE_TICKS) +
-    ggplot2::facet_wrap("panel", scales = "free_y") +
+    ggplot2::facet_grid(row ~ col, scales = "free_y") +
     ggplot2::labs(x = LAB$age, y = LAB$median_iqr_plain, title = LAB$title_vertical_median)
 }
