@@ -131,8 +131,6 @@
 #' @importFrom dplyr left_join inner_join anti_join bind_rows bind_cols distinct count n n_distinct row_number
 #' @importFrom dplyr if_else case_when coalesce lag first desc across any_of all_of everything pick slice .data
 #' @importFrom dplyr dplyr_reconstruct
-#' @importFrom purrr map map_chr map_dbl map_int map_lgl map2 map2_dbl pmap pmap_chr imap walk walk2
-#' @importFrom purrr list_rbind list_flatten compact discard
 #' @importFrom tidyr pivot_wider expand_grid
 NULL
 
