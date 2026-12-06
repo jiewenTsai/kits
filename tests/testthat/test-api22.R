@@ -137,8 +137,9 @@ test_that("0.22.0 停用的函數拿掉了；平常的用法沒有 kits_warning_
   # 0.27.0：加 kits_marginal_rel()
   # 0.34.0：加 kits_provenance()（kits_info() 留到 1.0）
   # 1.0：拿掉 25 個（上面），kits() 改名 kits_omni()；algo_ 留在內部；再拿掉 6 個，剩 spec §7.1 的 15 個
-  # 再加容器 kits()，共 16 個
-  expect_length(grep("^algo_", getNamespaceExports("kits"), invert = TRUE, value = TRUE), 16)
+  # 再加容器 kits()，共 16 個；再轉出 generics 的 tidy()、glance()（D9），共 18 個
+  expect_length(grep("^algo_", getNamespaceExports("kits"), invert = TRUE, value = TRUE), 18)
+  expect_true(all(c("tidy", "glance") %in% getNamespaceExports("kits")))
   expect_length(grep("^algo_", getNamespaceExports("kits"), value = TRUE), 0)
   no_old <- function(expr) {
     stop_old <- function(w) stop("deprecated warning: ", conditionMessage(w))

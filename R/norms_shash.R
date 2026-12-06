@@ -659,9 +659,7 @@ norm_groups_plot <- function(x, pct, age_ticks, y_range, children, persons, min_
 
 # 幾個組的欄接成一個名字（例如 "M03, boy"）；一欄時就是它的值
 group_text <- function(cols) {
-  cols |>
-    map(as.character) |>
-    purrr::reduce(\(a, b) paste(a, b, sep = ", "))
+  Reduce(\(a, b) paste(a, b, sep = ", "), map(cols, as.character))
 }
 
 # 孩子的分數分組畫（隱私）：約 40 x 40 格，每格的人數；少於 min_cell 人的格不畫，圖裡沒有單一個孩子

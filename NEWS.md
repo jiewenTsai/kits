@@ -31,6 +31,10 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 * `as.data.frame(x, what = "plan")` without `newdata` gives the plan each round used (a `round` column first), rebuilt from the stored tables: no data needed. With `newdata` it is as before.
 * `print(summary(item))` shows only the item's first lines (counts, scale, item fit), not its step table and next steps again; the diagnostics follow as before.
 
+* `tidy()` and `glance()` (generics re-exported from 'generics', so `broom` is not needed) for kits_item, kits_link, kits_dif, kits_drift, kits_norms, kits_omni and the study `kits()`; they return tibbles (see `?kits_tidy`). `tidy(study)` is the item bank; `glance(study)` counts rounds, scales, items, links and so on. 18 exports.
+* kits no longer imports purrr (base R inside; purrr is in Suggests for the examples). Results are identical.
+* Errors print with cli's layout (`Error:` then `! message`, wrapped to the console); messages are laid out by cli too. The condition classes are the same (errors also have `rlang_error`), and `conditionMessage()` gives the text as written, on one line. kits imports cli.
+
 # kits 0.35.0
 
 The last version of the second generation. It only adds: every result and number of 0.34.1 stays the same,

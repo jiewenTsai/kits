@@ -19,6 +19,7 @@ S3method(as.data.frame,kits_subj)
 S3method(coef,kits_fit)
 S3method(coef,kits_item)
 S3method(coef,kits_link)
+S3method(conditionMessage,kits_error)
 S3method(confint,kits_dif)
 S3method(confint,kits_item)
 S3method(confint,kits_link)
@@ -26,6 +27,13 @@ S3method(convert_one,data.frame)
 S3method(convert_one,default)
 S3method(convert_one,kits_item)
 S3method(dplyr_reconstruct,kits_table)
+S3method(glance,kits)
+S3method(glance,kits_dif)
+S3method(glance,kits_drift)
+S3method(glance,kits_item)
+S3method(glance,kits_link)
+S3method(glance,kits_norms)
+S3method(glance,kits_omni)
 S3method(kits_norm_z,default)
 S3method(kits_norm_z,kits_subj)
 S3method(kits_norms,default)
@@ -102,12 +110,20 @@ S3method(summary,kits_norms)
 S3method(summary,kits_omni)
 S3method(summary,kits_resp)
 S3method(summary,kits_table)
+S3method(tidy,kits)
+S3method(tidy,kits_dif)
+S3method(tidy,kits_drift)
+S3method(tidy,kits_item)
+S3method(tidy,kits_link)
+S3method(tidy,kits_norms)
+S3method(tidy,kits_omni)
 S3method(update,kits)
 S3method(update,kits_item)
 S3method(update,kits_link)
 S3method(update,kits_norms)
 S3method(vcov,kits_dif)
 S3method(vcov,kits_item)
+export(glance)
 export(kits)
 export(kits_check)
 export(kits_convert)
@@ -124,6 +140,7 @@ export(kits_resp)
 export(kits_scale)
 export(kits_sim)
 export(kits_subj)
+export(tidy)
 importFrom(dplyr,
   .data,
   across,
@@ -161,23 +178,9 @@ importFrom(dplyr,
   summarise,
   transmute
 )
-importFrom(purrr,
-  compact,
-  discard,
-  imap,
-  list_flatten,
-  list_rbind,
-  map,
-  map2,
-  map2_dbl,
-  map_chr,
-  map_dbl,
-  map_int,
-  map_lgl,
-  pmap,
-  pmap_chr,
-  walk,
-  walk2
+importFrom(generics,
+  glance,
+  tidy
 )
 importFrom(stats,
   coef,

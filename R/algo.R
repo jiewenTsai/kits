@@ -396,7 +396,7 @@ algo_link_error <- function(screen, n_boot = 200, seed = 1) {
 #' @noRd
 algo_line <- function(line, x = NULL, invert = FALSE) {
   # 一串線：照套用的順序合成（line_compose()，line.R），從恆等的線 0 + 1 x 開始，所以沒有線時也有
-  if (is.null(line$slope)) line <- purrr::reduce(line, line_compose, .init = list(intercept = 0, slope = 1))
+  if (is.null(line$slope)) line <- Reduce(line_compose, line, list(intercept = 0, slope = 1))
   if (invert) line <- list(intercept = -line$intercept / line$slope, slope = 1 / line$slope)   # x = (y - B) / A
   if (is.null(x)) line else line_apply(line, x)
 }

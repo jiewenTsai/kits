@@ -199,8 +199,8 @@ vertical_cohorts <- function(tab, links = list()) {
     transmute(wave_m, cohort_1, cohort_2 = cohort, n_1, n_2 = n,
               mean_diff = mean - mean_1, sd_diff = sd - sd_1, sd_ratio = sd / sd_1,
               se_diff = sqrt(sd_1^2 / n_1 + sd^2 / n),
-              se_link = purrr::pmap_dbl(list(se_link_1, se_link, chain_src_1, chain_src, mean_1, mean),
-                                 \(s1, s2, c1, c2, m1, m2) diff_link_se(s1, s2, links[c1][[1]], links[c2][[1]], m1, m2)),
+              se_link = pmap_dbl(list(se_link_1, se_link, chain_src_1, chain_src, mean_1, mean),
+                           \(s1, s2, c1, c2, m1, m2) diff_link_se(s1, s2, links[c1][[1]], links[c2][[1]], m1, m2)),
               z = mean_diff / sqrt(se_diff^2 + coalesce(se_link, 0)^2),
               z_link = mean_diff / se_link)
   if (all(is.na(out$se_link))) {

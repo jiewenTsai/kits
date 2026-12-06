@@ -1,4 +1,4 @@
-# 內部用的小工具（不匯出）。整理資料用 dplyr、purrr（tidyverse 的寫法）；檢查的規則和 kitsPreview 的 utils.R 相同。
+# 內部用的小工具（不匯出）。整理資料用 dplyr；purrr 的幾個函數用 base R 寫在最後；檢查的規則和 kitsPreview 的 utils.R 相同。
 
 # 檢查欄位。缺的時候停下來，說清楚缺哪幾欄。
 need_cols <- function(data, cols, arg) {
@@ -363,4 +363,81 @@ number_booklets <- function(persons) {
     arrange(visit_id) |>
     summarise(n = n(), first_person = first(visit_id), .by = set) |>
     mutate(pattern_id = booklet_names(n()))
+}
+
+# ---- purrr 的替代（D9 第 3 點：1.0 不依賴 purrr） ----
+# 名字和用法照 purrr（各檔的寫法不用改），內容只用 base R（lapply、vapply、mapply、Filter）和 vctrs。
+# 和 purrr 一樣：結果的名字跟著 .x（文字向量沒有名字時不拿值當名字）；.f 可以是函數，或一個名字／位置（取出那個元素）。
+as_fn <- function(.f) {
+  if (is.function(.f)) {
+    return(.f)
+  }
+  key <- .f
+  function(x, ...) x[[key]]
+}
+
+# 每個結果都要是長度 1、型別對的值（vapply 檢查）；名字跟著 .x
+map_simple <- function(.x, .f, ptype, ...) {
+  out <- vapply(.x, as_fn(.f), ptype, ..., USE.NAMES = FALSE)
+  names(out) <- names(.x)
+  out
+}
+
+# list 的每個元素收成長度 1 的向量
+simplify_list <- function(x, ptype) {
+  out <- vapply(x, identity, ptype, USE.NAMES = FALSE)
+  names(out) <- names(x)
+  out
+}
+
+map <- function(.x, .f, ...) lapply(.x, as_fn(.f), ...)
+map_chr <- function(.x, .f, ...) map_simple(.x, .f, character(1), ...)
+map_dbl <- function(.x, .f, ...) map_simple(.x, .f, numeric(1), ...)
+map_lgl <- function(.x, .f, ...) map_simple(.x, .f, logical(1), ...)
+
+# 整數：和 purrr 一樣接受沒有小數的 double（例如 sum() 的結果），有小數時停下來
+map_int <- function(.x, .f, ...) {
+  out <- map_simple(.x, .f, numeric(1), ...)
+  stopifnot(all(is.na(out) | out == trunc(out)))
+  storage.mode(out) <- "integer"
+  out
+}
+
+map2 <- function(.x, .y, .f, ...) {
+  out <- mapply(as_fn(.f), .x, .y, MoreArgs = list(...), SIMPLIFY = FALSE, USE.NAMES = FALSE)
+  names(out) <- names(.x)
+  out
+}
+map2_dbl <- function(.x, .y, .f, ...) simplify_list(map2(.x, .y, .f, ...), numeric(1))
+
+# .l 的各欄平行地給 .f（.l 有名字時照名字對參數）
+pmap <- function(.l, .f, ...) {
+  if (length(.l) == 0) {
+    return(list())
+  }
+  out <- do.call(mapply, c(list(FUN = as_fn(.f)), .l, list(MoreArgs = list(...), SIMPLIFY = FALSE, USE.NAMES = FALSE)))
+  names(out) <- names(.l[[1]])
+  out
+}
+pmap_chr <- function(.l, .f, ...) simplify_list(pmap(.l, .f, ...), character(1))
+pmap_dbl <- function(.l, .f, ...) simplify_list(pmap(.l, .f, ...), numeric(1))
+
+# 第二個參數是名字；沒有名字時是位置
+imap <- function(.x, .f, ...) map2(.x, if (is.null(names(.x))) seq_along(.x) else names(.x), .f, ...)
+
+walk <- function(.x, .f, ...) {
+  map(.x, .f, ...)
+  invisible(.x)
+}
+
+# 拿掉 NULL 和長度 0 的元素
+compact <- function(.x) Filter(\(v) length(v) > 0, .x)
+
+# 一串 data frame 接成一張（vctrs::vec_rbind()，和 purrr::list_rbind() 一樣：缺的欄補 NA，名字不用）
+list_rbind <- function(x) vctrs::vec_rbind(!!!x, .names_to = rlang::zap())
+
+# 攤平一層：元素是 list（不是 data frame）時，把它的元素拿出來
+list_flatten <- function(x) {
+  out <- do.call(c, lapply(x, \(v) if (vctrs::obj_is_list(v)) unclass(v) else list(v)))
+  if (is.null(out)) list() else out
 }
