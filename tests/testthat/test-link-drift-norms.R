@@ -163,6 +163,27 @@ test_that("kits_drift 找到偏移的題，資訊不足的題不判斷；drift$f
   expect_error(kits_drift(new, coef(ref)[coef(ref)$item_id == "zz", ]), "No item")
 })
 
+test_that("kits_drift 存判斷用的線和帶子：帶子外的判斷步驟就是被篩掉的步驟", {
+  betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-0.5, 0.5), a6 = 1.5, a7 = -3.5)
+  ref <- kits_item(kits_sim(seq(-3, 3, length.out = 400), betas, seed = 1))
+  new <- kits_sim(seq(-2, 4, length.out = 400), modifyList(betas, list(a3 = 2)), prefix = "n", seed = 2)
+  chk <- kits_drift(new, ref)
+  pts <- as.data.frame(chk$points)
+  use <- pts[pts$judged, ]
+  # 判斷用的線：全部判斷的步驟的 mean/sigma 線（篩掉之前）
+  expect_equal(chk$slope0, sd(use$thr_ref) / sd(use$thr_new))
+  expect_equal(chk$intercept0, mean(use$thr_ref) - chk$slope0 * mean(use$thr_new))
+  expect_equal(use$resid0, use$thr_ref - chk$intercept0 - chk$slope0 * use$thr_new)
+  expect_true(all(is.na(pts$resid0[!pts$judged])))
+  # 帶子：cut 個殘差 SD；帶子外的步驟 = 被篩掉的步驟
+  expect_equal(chk$band, 2 * sd(use$resid0))
+  expect_equal(abs(use$resid0) > chk$band, use$dropped)
+  expect_equal(kits_drift(new, ref, cut = 3)$band, 3 * sd(use$resid0))
+  # 最後那條線和偏移的判斷不變
+  expect_true(chk$items$drift[chk$items$item_id == "a3"])
+  expect_equal(use$resid, use$thr_ref - chk$intercept - chk$slope * use$thr_new)
+})
+
 test_that("shash_z 和 shash_quantile 互為反函數", {
   z <- c(-2, -0.5, 0, 1.5)
   X <- kits:::shash_quantile(z, mu = 50, sigma = 8, epsilon = 0.3, delta = 1.4)

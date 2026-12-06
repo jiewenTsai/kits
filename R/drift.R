@@ -20,9 +20,14 @@
 #' @return A `kits_drift`: a list that prints briefly. Its elements:
 #'   * `fix`: the `ref` parameters (`item_id`, `item_score`, `beta`) of the items suggested for
 #'     fixing, with `attr(, "scale")`; NULL when `ref` has no `beta` column.
-#'   * `intercept`, `slope`: the line from the free calibration of the new data to the `ref` scale.
-#'   * `points`: one row per step: the thresholds, the numbers below and above, `judged`, the
-#'     residual and whether it was dropped.
+#'   * `intercept`, `slope`: the line from the free calibration of the new data to the `ref` scale
+#'     (fitted to the judged steps that were kept).
+#'   * `intercept0`, `slope0`: the judging line, fitted to all judged steps before any was dropped.
+#'   * `band`: the half width of the band around the judging line, `cut` times the SD of the
+#'     residuals from it; a judged step outside the band is dropped.
+#'   * `points`: one row per step: the thresholds, the numbers below and above, `judged`, `resid`
+#'     (from the final line), `resid0` (from the judging line; NA when not judged) and whether it
+#'     was dropped.
 #'   * `items`: one row per item: `item_id`, `max_abs_resid` (over the judged steps; NA when none),
 #'     `drift` (NA when not judged),
 #'     `suggest_fix`, `reason` (why the item is not judged), and `reason_id`, a fixed code for the reason
@@ -82,14 +87,19 @@ kits_drift <- function(data, ref, cut = 2, min_n = 30, ...) {
   # 3 判斷的步驟的直線，新資料 -> ref：kits_linking()（mean/sigma，篩一次）
   link <- kits_linking(select(use, item_id, item_score, thr = thr_new),
                        select(use, item_id, item_score, thr = thr_ref), cut = cut)
-  # 4 每個步驟到最後那條線的殘差；判斷的步驟被篩掉就是偏移（沒判斷的步驟是 NA）
+  # 4 每個步驟到最後那條線的殘差；判斷的步驟被篩掉就是偏移（沒判斷的步驟是 NA）。
+  #   resid0：判斷的步驟到判斷用的線（篩掉之前、全部判斷的步驟畫的線）的殘差，|resid0| > band 的步驟被篩掉
+  at <- match(paste0(common$item_id, ":", common$item_score), link$points$id)
   points <- common |>
     transmute(item_id, item_score, n_below, n_above, judged, thr_new, thr_ref,
               resid = line_resid(link, thr_new, thr_ref),
-              dropped = link$points$dropped[match(paste0(item_id, ":", item_score), link$points$id)])
+              resid0 = link$points$resid[at],
+              dropped = link$points$dropped[at])
   items <- drift_items(items, points)
   structure(list(fix = drift_fix(ref, items, ref_scale, ref_source), items = kits_table(items),
-                 intercept = link$intercept, slope = link$slope, points = kits_table(points),
+                 intercept = link$intercept, slope = link$slope,
+                 intercept0 = link$intercept0, slope0 = link$slope0, band = cut * stats::sd(link$points$resid),
+                 points = kits_table(points),
                  steps_free = steps_free, scale = ref_scale, line_scale = line_scale,
                  diagnostics = drift_diagnostics(items, nrow(use), cut),
                  info = make_info(call, list(cut = cut, min_n = min_n), data_fingerprint(resp),

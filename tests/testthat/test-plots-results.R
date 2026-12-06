@@ -137,6 +137,30 @@ test_that("autoplot(kits_drift)：新舊門檻和那條線；偏移的題上色�
   expect_error(autoplot(drift, items = "zz"), "zz", class = "kits_error_input")
 })
 
+test_that("autoplot(kits_drift)：判斷用的線（點線）和帶子（虛線）；舊的物件沒有時只畫最後的線", {
+  skip_if_no_ggplot()
+  new <- kits_sim(rnorm(600, 0.5, 1.5), modifyList(betas, list(a3 = 2)), prefix = "n", seed = 2)
+  drift <- kits_drift(new, item)
+  p <- autoplot(drift)
+  nm <- legend_labels(p)
+  expect_true(any(grepl("^Judging line \\(all judged steps\\)", nm)))
+  expect_true(any(grepl("^Drift band: \\+/- 2 SD", nm)))
+  lines <- layer_input(p, 1)
+  first <- lines[lines$kind == "first", ]
+  expect_equal(first$y, drift$intercept0 + drift$slope0 * first$x)
+  up <- lines[lines$kind == "band" & lines$part == "upper", ]
+  lo <- lines[lines$kind == "band" & lines$part == "lower", ]
+  expect_equal(up$y - lo$y, rep(2 * drift$band, 2))
+  # 帶子外的判斷步驟就是偏移的點
+  pts <- as.data.frame(drift$points)
+  out <- pts$judged & abs(pts$thr_ref - drift$intercept0 - drift$slope0 * pts$thr_new) > drift$band
+  expect_equal(out, pts$judged & pts$dropped)
+  old <- drift
+  old$intercept0 <- old$slope0 <- old$band <- NULL
+  old_lines <- layer_input(autoplot(old), 1)
+  expect_equal(unique(old_lines$kind), "final")
+})
+
 test_that("autoplot(kits_norm_screen)：每個波次最低分的比例；拿掉的波次是橘色；cut 是虛線", {
   skip_if_no_ggplot()
   set.seed(5)
