@@ -414,7 +414,8 @@ print.summary.kits <- function(x, ...) {
 #'   or without it. It is meant for showing the round (for example its plots) and can be large:
 #'   take it, then drop it (`attr(st, "details") <- NULL`) before saving. The next `update()` drops
 #'   it too. If the round stops, the error holds the details of the scales that did not stop in
-#'   `$details`.
+#'   `$details`, plus the `drift` of a scale that stopped because no item could be fixed (its
+#'   `item`, `X` and `scores` are NULL).
 #' * `anchors`: an anchor table (`item_id`, `tau`, one key, e.g.
 #'   `gsed_anchors[gsed_anchors$key == "gsed2406", ]`) to make the internal links and the link to D,
 #'   or `FALSE` for the internal links only. Links already made are kept (frozen). Option in `...`:

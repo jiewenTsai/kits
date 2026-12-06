@@ -126,6 +126,34 @@ test_that("a round with a stopped scale adds nothing and says why", {
   expect_true("stop" %in% err$log$id)
 })
 
+test_that("a scale that stops because no item can be fixed keeps its drift in the details", {
+  st1 <- update(kits(), data = round_data(c(3, 6, 12), c("lan", "motor")), label = "1")
+  # 偏移判斷的結果改成每一題都偏移：沒有題可以固定，lan 停下來
+  real <- study_drift_safe
+  local_mocked_bindings(study_drift_safe = function(X, ref, kept, settings) {
+    d <- real(X, ref, kept, settings)
+    if (!is.null(d$drift) && attr(ref, "scale") == "lan M03") {
+      d$drift$items$drift <- TRUE
+      d$drift$fix <- d$drift$fix[0, , drop = FALSE]
+    }
+    d
+  })
+  err <- expect_error(suppressMessages(update(st1, data = round_data(c(18, 24), c("lan", "motor")),
+                                              label = "2", details = TRUE)), class = "kits_error_round")
+  expect_identical(err$stopped, data.frame(domain = "lan", cohort = "M03"))
+  expect_match(err$log$detail[err$log$id == "stop"], "no item can be fixed")
+  lan <- err$details$scales[["lan M03"]]
+  expect_s3_class(lan$drift, "kits_drift")
+  expect_true(all(lan$drift$items$drift))
+  expect_null(lan$item)
+  expect_null(lan$X)
+  expect_s3_class(err$details$scales[["motor M03"]]$item, "kits_item")
+  # details 沒有要時照舊不帶
+  err2 <- expect_error(suppressMessages(update(st1, data = round_data(c(18, 24), c("lan", "motor")), label = "2")),
+                       class = "kits_error_round")
+  expect_null(err2$details)
+})
+
 test_that("score category problems and caps follow the kitsUI rules", {
   expect_identical(study_score_problem(c(1, 2, 3))$problem, "no 0 score")
   expect_identical(study_score_problem(c(0, 2))$problem, "score gap")

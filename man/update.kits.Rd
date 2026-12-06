@@ -39,7 +39,8 @@ summary used; NULL when they could not be computed); and \code{plan} (the banks 
 or without it. It is meant for showing the round (for example its plots) and can be large:
 take it, then drop it (\code{attr(st, "details") <- NULL}) before saving. The next \code{update()} drops
 it too. If the round stops, the error holds the details of the scales that did not stop in
-\verb{$details}.
+\verb{$details}, plus the \code{drift} of a scale that stopped because no item could be fixed (its
+\code{item}, \code{X} and \code{scores} are NULL).
 \item \code{anchors}: an anchor table (\code{item_id}, \code{tau}, one key, e.g.
 \code{gsed_anchors[gsed_anchors$key == "gsed2406", ]}) to make the internal links and the link to D,
 or \code{FALSE} for the internal links only. Links already made are kept (frozen). Option in \code{...}:

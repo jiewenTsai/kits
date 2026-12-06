@@ -37,7 +37,11 @@ study_round <- function(x, data, label = NULL, bank = NULL, exclude = NULL, sour
       "`exclude =`, or fix the data, and run the round again."), "kits_error_round", "error")
     e$stopped <- data.frame(domain = keys$domain[stopped], cohort = keys$bank_cohort[stopped])
     e$log <- log
-    if (details) e$details <- study_round_details(res[!stopped], keys[!stopped, , drop = FALSE], plan)
+    if (details) {
+      # 沒停下來的量尺；停下來但判斷過偏移的量尺只帶 drift（item、X、scores 是 NULL）
+      keep <- !stopped | !map_lgl(res, \(r) is.null(r$drift))
+      e$details <- study_round_details(res[keep], keys[keep, , drop = FALSE], plan)
+    }
     kits_stop(e)
   }
   ok <- res
@@ -353,7 +357,8 @@ study_scale <- function(x, X, domain, cohort, label, row_cohorts, borrowed) {
   counts <- sprintf("%d drifting items (%d judged); %d items can be fixed", length(moved), judged, n_fixed)
   if (n_fixed < 1) {
     log <- bind_rows(log, lg(NA, "stop", paste0(counts, ": no item can be fixed")))
-    return(list(stopped = TRUE, log = log))
+    # 偏移已經判斷完：停下來的原因就在偏移裡，所以帶著（details 給畫面看）
+    return(list(stopped = TRUE, log = log, drift = drift))
   }
   many <- length(moved) > max(1, s$round$flag_share * judged)
   few <- n_fixed < flag_fixed
