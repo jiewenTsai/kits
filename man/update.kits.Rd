@@ -28,7 +28,17 @@ bank fixed, add new steps, and give drifting items a new version. If any scale s
 adds nothing and the error (class \code{kits_error_round}) holds \verb{$stopped} and \verb{$log}. Options in
 \code{...}: \code{label} (the round name, default \verb{R<n>}), \code{bank} (a data.frame of \code{domain}, \code{cohort},
 \code{bank_cohort} to choose the bank of a scale), \code{exclude} (a data.frame of \code{domain}, \code{cohort} to
-leave out).
+leave out), \code{details} (\code{TRUE} to get the calibration of each scale, see below).
+
+With \code{details = TRUE} the new study carries \code{attr(, "details")}, a list: \code{scales}, one element
+per scale (domain and bank cohort, named \code{"domain cohort"}) with \code{item} (the \code{\link[=kits_item]{kits_item()}} of
+this round), \code{drift} (the \code{\link[=kits_drift]{kits_drift()}}; NULL when the scale had no bank or drift could not be
+judged), \code{X} (the response matrix that was calibrated, with current item versions) and
+\code{flag_fixed}; and \code{plan} (the banks the round used). The tables of the study are the same with
+or without it. It is meant for showing the round (for example its plots) and can be large:
+take it, then drop it (\code{attr(st, "details") <- NULL}) before saving. The next \code{update()} drops
+it too. If the round stops, the error holds the details of the scales that did not stop in
+\verb{$details}.
 \item \code{anchors}: an anchor table (\code{item_id}, \code{tau}, one key, e.g.
 \code{gsed_anchors[gsed_anchors$key == "gsed2406", ]}) to make the internal links and the link to D,
 or \code{FALSE} for the internal links only. Links already made are kept (frozen).
