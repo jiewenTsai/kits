@@ -28,6 +28,8 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 
 * Queries on a study (`predict()`, `as.data.frame(what = "items" | "raw_table" | "vertical")`) keep the scores, rebuilt links and bank thresholds they computed in a small internal cache keyed by content, so a second query on the same study and data does not compute them again. Results are identical; `options(kits.cache = FALSE)` turns it off.
 * `R CMD check` is clean: examples no longer call removed functions; `htmlwidgets` is no longer imported; `rlang` is imported for the cache keys.
+* `as.data.frame(x, what = "plan")` without `newdata` gives the plan each round used (a `round` column first), rebuilt from the stored tables: no data needed. With `newdata` it is as before.
+* `print(summary(item))` shows only the item's first lines (counts, scale, item fit), not its step table and next steps again; the diagnostics follow as before.
 
 # kits 0.35.0
 

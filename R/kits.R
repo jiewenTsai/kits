@@ -495,7 +495,8 @@ print.kits_item <- function(x, digits = 2, n = 6, ...) {
 }
 
 # print.kits_item() 和 print.kits_omni() 的前半：標題、量尺、門檻表、沒放進校準的題。物件不完整時 FALSE
-print_item_head <- function(x, digits, n) {
+# table = FALSE（summary() 用）：只印頭兩行和固定題、沒放進校準的題，不印步驟表
+print_item_head <- function(x, digits, n, table = TRUE) {
   thr <- x$thresholds
   if (!is.data.frame(thr) || is.null(x$fit)) {
     cat("<kits_item> (incomplete object)\n")
@@ -511,6 +512,7 @@ print_item_head <- function(x, digits, n) {
   } else {
     cat(sprintf("Scale: %s\n", scale_label(scale_of(x))))
   }
+  if (!table) n <- 0
   shown <- format_table(utils::head(thr, n), digits)
   fixed <- fixed_steps(x)
   if (length(fixed) > 0) {
@@ -518,8 +520,8 @@ print_item_head <- function(x, digits, n) {
     cat(sprintf("Fixed (fixed_params, SE 0): %d step(s) of %d item(s)\n", length(fixed),
                 length(unique(sub(" .*$", "", fixed)))))
   }
-  print(shown, row.names = FALSE, right = TRUE)
-  if (nrow(thr) > n) cat(sprintf("... %d more steps (more: print(x, n = %d); all steps: coef(x))\n", nrow(thr) - n, min(nrow(thr),
+  if (table) print(shown, row.names = FALSE, right = TRUE)
+  if (table && nrow(thr) > n) cat(sprintf("... %d more steps (more: print(x, n = %d); all steps: coef(x))\n", nrow(thr) - n, min(nrow(thr),
       50)))
   if (length(x$left_out) > 0) cat("Fixed, left out of the calibration (no 0 score or one score):", paste(x$left_out,
       collapse = ", "), "\n")

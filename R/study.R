@@ -489,7 +489,9 @@ study_link <- function(x, anchors, ...) study_link_impl(x, anchors, ...)
 #'   * `"plan"`: which bank each data scale and wave of `newdata` uses (`domain`, `cohort`,
 #'     `wave_m`, `bank_cohort`, `rule_cohort`, `borrowed`, `manual`, `detail`). Before a round it
 #'     shows what `update(x, data = newdata)` will do; with the data of an earlier round, the banks
-#'     that round used. Needs `newdata`.
+#'     that round used. Without `newdata`: the plan each round used, rebuilt from the stored
+#'     tables (one row per scale and wave the round calibrated, with a `round` column; scales that
+#'     stopped with an error are not in it).
 #'   * `"items"`: the item table, one row per item of each scale: `domain`, `cohort` (of the
 #'     bank), `item_id`, `step` (the pass step, from `pass_steps`), the threshold of that step on
 #'     the scale of the bank (`threshold`), of the reference cohort (`threshold_ref`) and on D
@@ -521,7 +523,7 @@ as.data.frame.kits <- function(x, row.names = NULL, optional = FALSE, what = "ba
            "`what` must be one of: ", paste(tables, collapse = ", "), ".")
   abort_if(!what %in% queries && (!is.null(newdata) || !is.null(bank)),
            "`newdata` and `bank` are for what = ", paste0("\"", queries, "\"", collapse = ", "), " only.")
-  abort_if(what %in% c("plan", "raw_table") && is.null(newdata),
+  abort_if(what == "raw_table" && is.null(newdata),
            sprintf("what = \"%s\" needs the responses: as.data.frame(x, what = \"%s\", newdata = d).", what, what))
   if (what %in% queries) validate_study(x)
   switch(what,
