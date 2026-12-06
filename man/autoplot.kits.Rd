@@ -32,9 +32,10 @@ A ggplot.
 }
 \description{
 \code{autoplot()} of the container \code{\link[=kits]{kits()}} draws \code{as.data.frame(x, what = "vertical", newdata = )}
-with ggplot2: the median of each cohort at each wave (bars from P25 to P75), one panel per domain
-and stage (\code{"none"}, each cohort on its own scale; \code{"internal"}, on the reference cohort's
-scale; \code{"external"}, on D). Filled points are from \code{newdata}, open points from earlier rounds.
+with ggplot2: the median of each cohort at each wave (bars from P25 to P75), one column per domain
+and one row per stage (\code{"none"}, each cohort on its own scale; \code{"internal"}, on the reference
+cohort's scale; \code{"external"}, on D). Each row has its own y range. Filled points are from
+\code{newdata}, open points from earlier rounds.
 }
 \seealso{
 \code{\link[=as.data.frame.kits]{as.data.frame.kits()}} for the data of the plot.
