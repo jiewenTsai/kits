@@ -215,9 +215,8 @@ study_score_parts_impl <- function(x, newdata, bank = NULL) {
       X[over, it] <- top[[it]]
     }
     label <- study_scale_label(d, co)
-    parms <- structure(b[b$item_id %in% colnames(X), c("item_id", "item_score", "beta")], scale = label)
-    rownames(parms) <- NULL
-    list(domain = d, cohort = co, label = label, X = X, parms = parms, cohorts = unique(part$cohort))
+    list(domain = d, cohort = co, label = label, X = X, parms = study_part_parms(x$bank, d, co, X),
+         cohorts = unique(part$cohort))
   })
   list(data = data, persons = study_persons(data), parts = compact(parts), plan = plan, round = round, none = none)
 }
@@ -232,6 +231,15 @@ study_state_before <- function(x, round) {
   old <- \(t) t[is.na(t$round) | t$round %in% earlier, , drop = FALSE]
   for (nm in c("bank", "waves", "link_info", "link_from")) x[[nm]] <- old(x[[nm]])
   x
+}
+
+# 一個量尺計分用的參數：題庫裡這個量尺、X 有的題的每一步（update() 的波次摘要也用它，見 study_wave_summary()）
+study_part_parms <- function(bank, domain, cohort, X) {
+  b <- bank[bank$domain == domain & bank$cohort == cohort, , drop = FALSE]
+  parms <- structure(b[b$item_id %in% colnames(X), c("item_id", "item_score", "beta")],
+                     scale = study_scale_label(domain, cohort))
+  rownames(parms) <- NULL
+  parms
 }
 
 # 一個量尺校準量尺上的分數（kits_subj()，還沒換算）

@@ -27,6 +27,7 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 * `as.data.frame(x, what = "plan" | "items" | "raw_table" | "vertical", newdata = )` replace `kits_item_table()`, `kits_subj_table()` and `kits_vertical()` for studies. The four rounds match kitsUI number for number.
 
 * Queries on a study (`predict()`, `as.data.frame(what = "items" | "raw_table" | "vertical")`) keep the scores, rebuilt links and bank thresholds they computed in a small internal cache keyed by content, so a second query on the same study and data does not compute them again. Results are identical; `options(kits.cache = FALSE)` turns it off.
+* The first query after `update(x, data = )` or `update(x, anchors = )` is fast too: the round leaves its scores, the md5 of the data and the new links in that cache, and builds response matrices without the unused diagnostics. Numbers and the saved study are unchanged.
 * `R CMD check` is clean: examples no longer call removed functions; `htmlwidgets` is no longer imported; `rlang` is imported for the cache keys.
 * `as.data.frame(x, what = "plan")` without `newdata` gives the plan each round used (a `round` column first), rebuilt from the stored tables: no data needed. With `newdata` it is as before.
 * `print(summary(item))` shows only the item's first lines (counts, scale, item fit), not its step table and next steps again; the diagnostics follow as before.

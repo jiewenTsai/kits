@@ -148,8 +148,9 @@ study_link_objects <- function(x, names = NULL) {
 }
 
 # kitsui_link_rebuild()、kitsui_link_meta()：一條連結的點加上 kits_link_points() 會記下的資訊（attr(, "link")），
-# 再走 kits_linking() 的第 2 到 4 步。和第一次建的連結 identical()
-study_link_rebuild <- function(x, row) {
+# 再走 kits_linking() 的第 2 到 4 步。和第一次建的連結 identical()（test-study-link.R），所以 built（剛建好的連結，
+# study_add_link() 給）就直接放進快取，之後要用時不再重抽
+study_link_rebuild <- function(x, row, built = NULL) {
   anchors <- row$kind == "anchors"
   pts <- x$link_points[x$link_points$link == row$link, c("id", "item", "from", "to", "domain")]
   if (all(is.na(pts$domain))) pts$domain <- NULL
@@ -174,10 +175,15 @@ study_link_rebuild <- function(x, row) {
   pts <- kits_table(pts, "kits_link_points")
   attr(pts, "link") <- meta
   # 篩點、直線、bootstrap 只由點和設定決定：算過就從快取拿（R/cache.R）
-  study_cached("links", study_key(pts, meta, row$cut, row$spread, row$unit, row$n_boot, row$seed), \() pts |>
-    screen_step(row$cut, row$spread, row$unit) |>
-    line_step() |>
-    error_step(row$n_boot, row$seed))
+  study_cached("links", study_key(pts, meta, row$cut, row$spread, row$unit, row$n_boot, row$seed), \() {
+    if (!is.null(built)) {
+      return(built)
+    }
+    pts |>
+      screen_step(row$cut, row$spread, row$unit) |>
+      line_step() |>
+      error_step(row$n_boot, row$seed)
+  })
 }
 
 # kitsui_items_total()：做連結那一輪為止（含），題庫裡兩個量尺各有幾題（共同題的比例用）
@@ -296,6 +302,10 @@ study_add_link <- function(x, link, name, kind, from, to_domain, to_cohort, s, r
   pts <- data.frame(link = name, id = p$id, item = p$item, from = p$from, to = p$to,
                     domain = if ("domain" %in% names(p)) p$domain else NA_character_)
   x$link_points <- rbind(x$link_points, study_table(pts, "link_points"))
+  # 之後 predict() 從點重建這條連結時（同樣的鑰匙）從快取拿，不再重抽 n_boot 次
+  # （只是先放進快取：這一步出錯時不影響這條連結）
+  tryCatch(study_link_rebuild(x, x$link_info[x$link_info$link == name, , drop = FALSE], built = link),
+           error = \(e) NULL)
   x
 }
 

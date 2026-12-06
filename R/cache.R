@@ -5,6 +5,9 @@
 # 這些只由內容決定（同樣的研究表、同樣的資料，結果 identical()），所以用內容的指紋（rlang::hash()）
 # 當鑰匙，算一次存起來：kitsUI 一個分頁換到另一個分頁時不重算（kitsUI 0.9.9 的 round$memo 也是這樣）。
 #
+# update(x, data = ) 和 update(x, anchors = ) 也把算好的東西放進來（同樣的鑰匙）：這一輪的分數（波次摘要算的，
+# study_wave_summary()）、資料的 md5、剛建好的連結。所以這一輪之後的第一個查詢也不重算。
+#
 # 記憶體有上限：每一種最多存 STUDY_CACHE_MAX 筆，滿了丟掉最早的一筆。
 # 研究物件本身不放快取（物件不變、saveRDS() 的檔案不變大）。
 # 關掉：options(kits.cache = FALSE)；清掉：kits:::study_cache_clear()。

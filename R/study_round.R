@@ -46,8 +46,10 @@ study_round <- function(x, data, label = NULL, bank = NULL, exclude = NULL, sour
     waves <- anti_join(waves, x$waves, by = c("domain", "cohort", "wave_m"))
     x$waves <- as.data.frame(bind_rows(x$waves, waves))
   }
-  x$wave_summary <- as.data.frame(bind_rows(x$wave_summary, list_rbind(map(ok, "summary"))))
-  x$sources <- rbind(x$sources, data.frame(round = label, file = source, md5 = hash_of(as.data.frame(all_data))))
+  md5 <- hash_of(as.data.frame(all_data))
+  # predict(x, data) 會再算一次同一份資料的 md5（study_data_round()）：同樣的鑰匙先放進快取
+  study_cached("md5", study_key(all_data), \() md5)
+  x$sources <- rbind(x$sources, data.frame(round = label, file = source, md5 = md5))
   flagged <- any(log$id == "flag")
   x$rounds <- rbind(x$rounds, data.frame(round = label, created = format(Sys.time(), "%Y-%m-%d"),
                                          status = if (flagged) "flagged" else "ok",
@@ -57,6 +59,11 @@ study_round <- function(x, data, label = NULL, bank = NULL, exclude = NULL, sour
   extend <- get0("study_extend_d", envir = topenv(environment(study_round)), mode = "function")
   if (!is.null(extend)) x <- extend(x, label)
   x <- study_tables_typed(x)
+  # 波次摘要最後才算：分數用加完這一輪的題庫（和 predict() 相同的參數，見 study_wave_summary()）
+  summary <- list_rbind(map(seq_along(ok), \(i) {
+    study_wave_summary(x, ok[[i]]$X, ok[[i]]$item, persons, keys$domain[i], keys$bank_cohort[i], label)
+  }))
+  x$wave_summary <- study_table(as.data.frame(bind_rows(x$wave_summary, summary)), "wave_summary")
   x
 }
 
@@ -260,7 +267,6 @@ study_scale_try <- function(x, rows, part, label, persons) {
   out$log <- bind_rows(borrow, out$log)
   if (!out$stopped) {
     out$waves <- data.frame(domain = domain, cohort = cohort, wave_m = sort(unique(part$wave_m)), round = label)
-    out$summary <- study_wave_summary(out$X, out$item, persons, domain, cohort, label)
   }
   out
 }
@@ -284,7 +290,11 @@ study_matrix <- function(rows, two_cohorts) {
     abort_if(length(dup) > 0, "Two cohorts share a visit_id (e.g. ", dup[1], "); they cannot go into one response ",
              "matrix. Make visit_id unique, e.g. prefix the cohort.", class = "kits_error_data")
   }
-  resp <- kits_resp(rows)
+  # kits_resp() 的表和檢查（resp_table_long()、add_resp_persons()、resp_long()），不算它的診斷和指紋：
+  # 這裡只要矩陣，診斷和指紋（md5）佔了 kits_resp() 大部分的時間
+  out <- resp_table_long(rows)
+  resp <- add_resp_persons(out$table, out$items, NULL, out$domain)
+  resp_long(resp, gaps = FALSE)
   X <- as.matrix(as.data.frame(resp)[attr(resp, "items")])
   rownames(X) <- resp$visit_id
   X
@@ -587,9 +597,18 @@ study_fit_fixed <- function(X, scale, domain, cohort, label, drift, ref, moved, 
 
 # 一個量尺的各資料世代、各波次的能力值摘要（校準的量尺上）；和 kitsUI 的 kitsui_wave_summary() 同一個算法：
 # 拿掉 theta 不是有限值、沒有波次的列；P25、P75 是 quantile() 的預設（type 7）；age_med 是月齡的中位數。
-# 算不出分數時沒有摘要（不影響這一輪）
-study_wave_summary <- function(X, item, persons, domain, cohort, label) {
-  own <- tryCatch(kits_subj(X, item, persons = persons), error = \(e) NULL)
+# 算不出分數時沒有摘要（不影響這一輪）。
+# x 是加完這一輪的研究。這個量尺的題目參數和題庫裡的（study_part_parms()，predict() 用的）是同一組數字時，
+# 分數用 study_own_scores() 算：分數只由作答、每一步的參數和受試者決定（和參數的列的順序無關），所以 theta 相同、
+# 摘要不變；而且這一輪的資料之後 predict() 的分數（同樣的作答、參數、受試者）直接從快取拿，不再算一次。
+# 不是同一組時（例如有題沒進題庫）照舊用 item
+study_wave_summary <- function(x, X, item, persons, domain, cohort, label) {
+  parms <- study_part_parms(x$bank, domain, cohort, X)
+  own <- tryCatch(if (study_same_parms(item, parms)) {
+    study_own_scores(list(X = X, parms = parms), persons)
+  } else {
+    kits_subj(X, item, persons = persons)
+  }, error = \(e) NULL)
   if (is.null(own)) {
     return(NULL)
   }
@@ -609,4 +628,15 @@ study_wave_summary <- function(X, item, persons, domain, cohort, label) {
     as.data.frame()
   data.frame(domain = domain, cohort = cohort, data_cohort = out$cohort, wave_m = out$wave_m, n = out$n,
              p25 = out$p25, p50 = out$p50, p75 = out$p75, age_med = out$age_med, round = label)
+}
+
+# 兩組題目參數的每一步（item_id、item_score、beta）是不是完全相同（不管列的順序）
+study_same_parms <- function(a, b) {
+  tidy <- \(p) {
+    p <- param_frame(p)
+    p <- p[order(p$item_id, p$item_score, method = "radix"), , drop = FALSE]
+    rownames(p) <- NULL
+    p
+  }
+  isTRUE(tryCatch(identical(tidy(a), tidy(b)), error = \(e) FALSE))
 }
