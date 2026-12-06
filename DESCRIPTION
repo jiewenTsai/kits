@@ -50,6 +50,7 @@ Imports:
     RTMB,
     cli,
     dplyr (>= 1.1.0),
+    generics,
     graphics,
     grDevices,
     plotly,
@@ -127,5 +128,6 @@ Collate:
     'study_link.R'
     'study_round.R'
     'study_query.R'
+    'tidy.R'
     'vctrs.R'
     'vertical.R'
