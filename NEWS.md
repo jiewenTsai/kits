@@ -1,6 +1,6 @@
-# kits 1.0.0 (in development)
+# kits 1.0.0
 
-The third generation. Breaking changes follow the gen-3 object spec. Work so far:
+The third generation. Breaking changes follow the gen-3 object spec. Changes:
 
 * Diagnostics tables have a `group` column after `check` (the wave, form, cohort pair or norm group of a check); old results get NA when read.
 * `as.data.frame(x)` gives the main table of a result (thresholds, link points, drift items, DIF items, norm table); `what =` gives the data of a plot. The one-row summaries of 0.34 moved to `summary(x)$overview`.
