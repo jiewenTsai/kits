@@ -51,3 +51,26 @@ test_that("each cache keeps at most its limit", {
   study_cache_clear()
   expect_length(ls(study_cache), 0)
 })
+
+test_that("update() leaves the round's scores and new links in the cache, and the queries match the uncached ones", {
+  d <- as.data.frame(kitm03$responses)
+  d <- d[d$wave_m %in% c(3, 6), ]
+  anchors <- gsed_anchors[gsed_anchors$key == "gsed2406", ]
+  study_cache_clear()
+  st <- suppressMessages(update(kits(), data = d))
+  expect_length(study_cache$md5, 1)                 # 這份資料的 md5
+  expect_length(study_cache$own, 2)                 # lan、motor 的分數（波次摘要算的）
+  st <- suppressWarnings(suppressMessages(update(st, anchors = anchors)))   # 篩點的警告不是這裡要看的
+  expect_length(study_cache$links, 1)               # 剛建好的 D 連結
+  queries <- \(x) suppressWarnings(list(
+    predict = predict(x, d), items = as.data.frame(x, what = "items", newdata = d),
+    raw_table = as.data.frame(x, what = "raw_table", newdata = d), vertical = as.data.frame(x, what = "vertical", newdata = d)
+  ))
+  cached <- queries(st)
+  expect_length(study_cache$own, 2)                 # predict() 沒有再算分數
+  expect_length(study_cache$links, 1)               # 也沒有再重建連結
+  withr::local_options(kits.cache = FALSE)
+  st0 <- suppressWarnings(suppressMessages(update(update(kits(), data = d), anchors = anchors)))
+  expect_identical(st0, st)                         # 物件（含波次摘要）和不用快取時相同
+  expect_identical(queries(st0), cached)
+})
