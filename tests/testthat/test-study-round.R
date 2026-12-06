@@ -181,3 +181,14 @@ test_that("a stricter flag rule marks the round as flagged, and calibrates as us
   expect_true("flag" %in% st2$log$id)
   expect_true(nrow(st2$bank) >= nrow(st1$bank))
 })
+
+test_that("options(kits.progress =) is called once per scale, before it starts", {
+  seen <- list()
+  old <- options(kits.progress = \(i, n, scale) seen[[length(seen) + 1]] <<- list(i, n, scale))
+  on.exit(options(old))
+  st <- update(kits(), data = round_data(c(3, 6), c("lan", "motor")))
+  expect_length(seen, 2L)
+  expect_identical(vapply(seen, \(s) s[[1]], 1L), 1:2)
+  expect_identical(unique(vapply(seen, \(s) s[[2]], 1L)), 2L)
+  expect_setequal(vapply(seen, \(s) s[[3]], ""), c("lan M03", "motor M03"))
+})

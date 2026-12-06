@@ -25,7 +25,7 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 
 * `update(x, steps = )` sets pass steps (log id `pass_step`).
 * `update(x, data = )` no longer stops a scale when the round adds no new steps to its bank (every step was already there).
-* The md5 of a small object (16 MB or less) is computed in memory on R 4.5 and later; the value is the same, and a round is a little faster.
+* The md5 of the data is computed through a temporary file, reading only what is left (no 16 MB buffer per read). The value is the same as before; a kitsUI round allocates about 300 MB less.
 * `predict(x, newdata)` on a `kits` study gives person scores from the bank, converted to D (or to the reference cohort; `to =`).
 * `as.data.frame(x, what = "plan" | "items" | "raw_table" | "vertical", newdata = )` replace `kits_item_table()`, `kits_subj_table()` and `kits_vertical()` for studies. The four rounds match kitsUI number for number.
 
@@ -43,6 +43,10 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 
 * 圖改用 ggplot2 的 `autoplot()`（spec D9 第 2 點）：15 個 `plot()` 方法（plotly）拿掉，換成 `autoplot()`，`type =` 和參數相同；容器 `kits` 新增 `autoplot(x, what = "vertical", newdata = )`。樣式是 ggplot2 預設的 `theme_grey()`，顏色沿用 Okabe-Ito；Wright map 用 patchwork。ggplot2、patchwork 放 Suggests；plotly、webshot2 拿掉。畫的數字照舊用 `as.data.frame(x, what = )` 拿（kitsUI 用它自己畫 plotly）。
 * 容器的垂直圖 `autoplot(x)`：一列一個階段（Own scale、Reference cohort scale (M03)、D scale），一欄一個領域，每一列的 y 軸各自的範圍；點的圖例是 "This data (newdata)"、"Earlier rounds"，顏色的圖例標題是 "Cohort"。畫的數字不變。
+
+* A scale that stops because no item can be fixed keeps its drift in `$details` of the round's error (its `item`, `X` and `scores` are NULL), so the drift that stopped it can still be shown.
+* A manual bank choice that borrows another cohort's bank is logged as `borrowed_bank` (as kitsUI did); other manual choices stay `bank_choice`.
+* `options(kits.progress = function(i, n, scale))` is called before each scale of `update(x, data = )` starts, for a progress bar.
 
 # kits 0.35.0
 

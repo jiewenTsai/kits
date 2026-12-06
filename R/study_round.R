@@ -23,7 +23,10 @@ study_round <- function(x, data, label = NULL, bank = NULL, exclude = NULL, sour
   plan <- study_plan(x, data, bank)
   persons <- study_persons(data)
   keys <- unique(plan[c("domain", "bank_cohort")])
+  # 進度：options(kits.progress = function(i, n, scale)) 時，每個量尺開始前呼叫（例如 Shiny 的進度條）
+  progress <- getOption("kits.progress")
   res <- map(seq_len(nrow(keys)), \(i) {
+    if (is.function(progress)) progress(i, nrow(keys), paste(keys$domain[i], keys$bank_cohort[i]))
     part <- plan[plan$domain == keys$domain[i] & plan$bank_cohort == keys$bank_cohort[i], ]
     rows <- semi_rows(data, part)
     study_scale_try(x, rows, part, label, persons)
