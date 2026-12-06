@@ -100,14 +100,14 @@ drift check and a one-shot run also \code{overview}, a one-row data.frame to sta
 squares, expected value 1) and \code{flag} against 0.6 to 1.4 (Wright & Linacre, 1994):
 \code{"underfit"} (above 1.4), \code{"overfit"} (below 0.6), \code{"ok"}. Persons with a zero or a perfect
 score are left out (Christensen, Kreiner & Mesbah, 2013). On the calibration data it is
-\code{object$itemfit}. \code{plot()} draws it.
+\code{object$itemfit}. \code{autoplot()} draws it.
 \item \code{restscore} (class \code{kits_item_restscore}): Kreiner's (2011) test, one row per item and item
 pattern with at least \code{min_n} persons: \code{item_id}, \code{pattern_id}, \code{n}, \code{gamma_obs} (the
 Goodman-Kruskal gamma of item score x rest score), \code{gamma_exp} (the gamma the PCM implies),
 \code{se} (asymptotic; Goodman & Kruskal, 1972), \code{z}, \code{p} and \code{p_adj} (Benjamini & Hochberg,
 1995). \code{gamma_obs} below \code{gamma_exp}: the item separates less than the model implies; above:
 more (for example local dependence). With large N, look at the size of the difference.
-Skipped patterns: \code{attr(, "skipped")}. \code{plot()} draws it.
+Skipped patterns: \code{attr(, "skipped")}. \code{autoplot()} draws it.
 \item \code{reliability} (class \code{kits_marginal_rel}), one row: \code{n}, \code{n_items}, \code{n_patterns}, \code{mean},
 \code{sd} (the ability distribution by marginal maximum likelihood with the item parameters
 fixed), \code{marginal} (the marginal reliability: sigma^2 I(theta) / (sigma^2 I(theta) + 1)
@@ -119,7 +119,7 @@ rho_B) \code{var_wle}, the error variance for a single-indicator correction in S
 theta: \code{form}, \code{theta}, \code{expected} (E[theta-hat | theta] of the WLE, from the raw-score
 distribution of the Lord-Wingersky recursion; Thissen et al., 1995), \code{bias}, \code{sd}, \code{rmse};
 \code{attr(, "ranges")}: per form the usable range where RMSE < \code{criterion} (\code{from}, \code{to}, \code{min_rmse},
-\code{at}). \code{plot()} draws the RMSE curves.
+\code{at}). \code{autoplot()} draws the RMSE curves.
 \item for scores (\code{\link[=kits_subj]{kits_subj()}}): \code{reliability}, one row: \code{n}, \code{var_theta}, \code{mean_se2} and
 \code{empirical} = (Var(theta) - mean(se^2)) / Var(theta), over the rows with finite \code{theta} and
 \code{se} (the empirical reliability of the WLE; no responses needed).
@@ -141,7 +141,7 @@ wave of a cohort) and \code{se_link} (the linking error of the mean, when the sc
 \code{sd_ratio}); its \code{se_link} is the linking error of the difference: when both cohorts'
 scores know their chain of links (with resamples), the chains are resampled together, so a
 link both cohorts pass through cancels; otherwise the two errors are added as if
-independent. \code{plot()} draws it (see \code{\link[=plot.kits_vertical]{plot.kits_vertical()}}). Until kits 1.0 this table
+independent. \code{autoplot()} draws it (see \code{\link[=autoplot.kits_vertical]{autoplot.kits_vertical()}}). Until kits 1.0 this table
 came from \code{kits_vertical()}.
 }
 }
@@ -155,7 +155,7 @@ make together and, when every link has draws, the linking error at the mean thet
 A calibration does not keep the responses, so the statistics that need them come with \verb{data =}:
 \code{summary(item, data = d)} gives the item fit, the item-restscore association and the marginal
 reliability on \code{d} (\code{type} picks which). \code{summary(item, forms = )} gives the precision of each
-form across the scale. Each part keeps its own class, so \code{plot(summary(item, data = d)$restscore)} draws it. Until kits 1.0 these came from \code{kits_itemfit()},
+form across the scale. Each part keeps its own class, so \code{autoplot(summary(item, data = d)$restscore)} draws it. Until kits 1.0 these came from \code{kits_itemfit()},
 \code{kits_item_restscore()}, \code{kits_marginal_rel()} and \code{kits_precision()}; the numbers are the same.
 For scores, \code{summary(s)} also gives the empirical reliability of the scores, from \code{theta} and
 \code{se} alone.
@@ -177,8 +177,8 @@ item_sum <- summary(item, data = X, min_n = 50)
 item_sum$fit
 item_sum$restscore
 item_sum$reliability
-p <- plot(item_sum$restscore)
-if (interactive()) p
+library(ggplot2)
+autoplot(item_sum$restscore)
 
 # The precision of two forms across the scale
 forms <- list(short = c("a1", "a2"), all = c("a1", "a2", "a3", "a4"))
@@ -204,8 +204,7 @@ persons <- tibble(visit_id = rownames(X), cohort = "M03", wave_m = rep(c(12, 24)
 s_waves <- kits_subj(X, item, persons = persons)
 v <- summary(s_waves, by = c("cohort", "wave_m"))$vertical
 v
-p <- plot(v, type = "median")
-if (interactive()) p
+autoplot(v, type = "median")
 }
 \references{
 Bechger, T. M., Maris, G., Verstralen, H. H. F. M., & Béguin, A. A. (2003). Using classical

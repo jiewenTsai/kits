@@ -172,7 +172,7 @@ test_that("kits_precision()：WLE 和 kits_subj_table() 相同；連結換算；
   expect_error(precision_of(it, list(f = c("c1", "zz"))), class = "kits_error_items")
   expect_error(precision_of(it, 3), class = "kits_error_input")
   expect_output(print(pr), "Usable range")
-  expect_s3_class(plot(pr), "plotly")
+  if (requireNamespace("ggplot2", quietly = TRUE)) expect_s3_class(autoplot(pr), "ggplot")
 })
 
 test_that("原始分對照：kits_subj_table() 的 WLE 代進另一組題的 kits_expected_score()，和手算相同", {
@@ -245,7 +245,7 @@ test_that("kits_vertical()：平均、SD、sd_true、成長、效果量（Eq. 9.
   expect_equal(d3$status[d3$check == "scale shrinkage, M36"], "note")
   expect_match(d3$message[d3$check == "scale shrinkage, M36"], "p. 468")
   expect_output(print(v), "Cohorts at the same wave")
-  expect_s3_class(plot(v), "plotly")
+  if (requireNamespace("ggplot2", quietly = TRUE)) expect_s3_class(autoplot(v), "ggplot")
   expect_error(kits_vertical(s[c("theta", "cohort")]), class = "kits_error_input")
 })
 

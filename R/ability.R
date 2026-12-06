@@ -102,7 +102,7 @@ add_wle <- function(est, parms) {
 }
 
 # 只有每個人次的 theta（visit_id、theta）：kits_subj() 的前兩步（同樣的 WLE），不算個人適配、
-# 不接人的資料、不做診斷。給 plot(item, type = "observed")（沒有給 scores 時）
+# 不接人的資料、不做診斷。給 autoplot(item, type = "observed")（沒有給 scores 時）
 subj_theta <- function(resp, parms) {
   need_items(resp, parms)
   person_sets(resp, parms) |>

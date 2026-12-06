@@ -113,7 +113,9 @@ test_that("B5 D -> d（0.23.0 拿掉舊的名字）：收 D 時停下來", {
   expect_error(kits_norm_screen(x = D, wave_m = wave, D = D), "D", class = "kits_error_input")
   expect_error(kits_norm_data(x = D, age_m = age, ages = 6:30, D = D), "D",
                class = "kits_error_input")
-  expect_error(plot(norm, D = D, age_m = age), "does not have", class = "kits_error_input")
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    expect_error(autoplot(norm, D = D, age_m = age), "does not have", class = "kits_error_input")
+  }
   expect_error(kits_norms(D, age, ages = 6:30, de = 2), "multiple")   # R's own error, as in 0.17.0
   expect_no_warning(suppressMessages(kits_norm_screen(D, wave)))
 })

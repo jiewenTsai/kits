@@ -71,11 +71,18 @@ test_that("kits_pcm_prob()：印出、圖、錯誤", {
   expect_true(any(grepl("P(X = x | theta) of the PCM; information = Var(X | theta)", out, fixed = TRUE)))
   expect_true(any(grepl("CML is the other way round", out, fixed = TRUE)))
   expect_true(any(grepl("^Next:", out)))
-  expect_s3_class(plot(pp), "plotly")
-  expect_s3_class(plot(pp, items = "a3"), "plotly")
-  expect_s3_class(plot(pp, type = "expected"), "plotly")
-  expect_s3_class(plot(pp, type = "information"), "plotly")
-  expect_error(plot(pp, items = "zz"), class = "kits_error_input")
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    p <- autoplot(pp)
+    expect_s3_class(p, "ggplot")
+    expect_identical(unique(layer_input(p, 1)$item_id), "a1")   # 第一題
+    expect_identical(legend_labels(p), paste("Score", 0:2))
+    expect_identical(unique(layer_input(autoplot(pp, items = "a3"), 1)$item_id), "a3")
+    expect_identical(legend_labels(autoplot(pp, type = "expected")), c("Items", "Test"))
+    info <- autoplot(pp, type = "information")
+    expect_identical(legend_labels(info), c("Items", "Test", "I'(theta)"))
+    expect_equal(layer_input(info, 2)$value[layer_input(info, 2)$name == "Test"], pp$test$information)
+    expect_error(autoplot(pp, items = "zz"), class = "kits_error_input")
+  }
   expect_error(kits_pcm_prob(parms, c(0, NA)), class = "kits_error_input")
   expect_error(kits_pcm_prob(parms), class = "kits_error_input")
   expect_error(kits_pcm_prob(parms, 0, items = "zz"), class = "kits_error_items")

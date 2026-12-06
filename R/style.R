@@ -1,56 +1,38 @@
-# 所有圖共用的樣式：matplotlib.pyplot 的樣子。
-# 白底、四邊黑框、刻度朝外、淺灰格線；主色是藍和橘（Okabe-Ito 的色盲友善色）。
-# 圖例沒有框；圖例的字太長時放在圖的下方。
-# 每個畫圖函數最後都交給 kits_style()，所以字型、框線、標題、圖例都一樣。
+# 圖的共用設定（1.0 起：ggplot2 的 autoplot()；spec D9 第 2 點）。
+# 樣式用 ggplot2 預設的 theme_grey()，kits 不另寫主題；只有顏色沿用 Okabe-Ito（色盲友善）。
+# 多格圖用 facet_wrap()；Wright map（左 1、右 3）用 patchwork。方法回傳 ggplot（或 patchwork），不印出來。
+# ggplot2、patchwork 在 Suggests：每個方法先 rlang::check_installed()。
+#
+# 記憶體：ggplot 的圖層會記住建圖層的那個環境（ggplot2 4.0 的 layer 物件），所以每個方法都分兩步：
+# 方法先算好畫圖的資料（小的 data.frame），再交給 draw_*() 畫；draw_*() 的環境裡只有這些小表，
+# 圖裡不會留下作答資料或整個結果物件。
 
 PAL <- list(blue = "#0072B2", orange = "#D55E00", black = "#000000", gray = "#7F7F7F", light = "#C7C7C7")
-FONT <- list(family = "DejaVu Sans, Noto Sans CJK TC, Arial, sans-serif", size = 12, color = "#000000")
-LINE_W <- list(thin = 1, main = 1.5, bold = 2.5)
-MARKER_SIZE <- 7
+# 線的粗細（ggplot2 的 linewidth，mm）：細、主線、粗（P50）
+LW <- list(thin = 0.4, main = 0.7, bold = 1.2)
+# 更多的類別：Okabe-Ito 的其他顏色
+COL_MANY <- c(PAL$blue, PAL$orange, "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
 
-# 一條軸的樣式；已經設定的（標題、範圍、刻度）優先
-mpl_axis <- function(axis) {
-  style <- list(showline = TRUE, mirror = TRUE, linecolor = PAL$black, linewidth = 1,
-                ticks = "outside", ticklen = 5, tickwidth = 1, tickcolor = PAL$black,
-                showgrid = TRUE, gridcolor = "#E5E5E5", gridwidth = 1, zeroline = FALSE)
-  utils::modifyList(style, if (is.null(axis)) list() else axis)
+# 方法的第一行：要 ggplot2（Wright map 也要 patchwork）
+need_ggplot <- function(patchwork = FALSE) {
+  rlang::check_installed("ggplot2", reason = "to draw kits plots with autoplot().")
+  if (patchwork) rlang::check_installed("patchwork", reason = "to draw the Wright map.")
 }
 
-# 套用樣式：每一條軸、背景、字型、標題（置中）、圖例（淺灰框）
-kits_style <- function(p, title = NULL) {
-  built <- plotly::plotly_build(p)
-  lay <- built$x$layout
-  for (ax in grep("^[xy]axis[0-9]*$", names(lay), value = TRUE)) {
-    lay[[ax]] <- mpl_axis(lay[[ax]])
-  }
-  # 每一格畫一個黑框（共用軸的格子沒有自己的軸線，所以用框補上）
-  axis_or <- function(axis, default) if (is.null(axis)) default else axis
-  panels <- unique(data.frame(x = map_chr(built$x$data, \(tr) axis_or(tr$xaxis, "x")),
-                              y = map_chr(built$x$data, \(tr) axis_or(tr$yaxis, "y"))))
-  boxes <- map2(panels$x, panels$y, \(xa, ya) {
-    list(type = "rect", x0 = 0, x1 = 1, y0 = 0, y1 = 1, xref = paste(xa, "domain"), yref = paste(ya, "domain"),
-         line = list(color = PAL$black, width = 1), fillcolor = "rgba(0,0,0,0)", layer = "above")
-  })
-  lay$shapes <- c(if (is.null(lay$shapes)) list() else lay$shapes, boxes)
-  lay$paper_bgcolor <- "#FFFFFF"
-  lay$plot_bgcolor <- "#FFFFFF"
-  lay$font <- FONT
-  shown <- map_lgl(built$x$data, \(tr) !identical(tr$showlegend, FALSE) && !is.null(tr$name))
-  legend_names <- map_chr(built$x$data[shown], \(tr) as.character(tr$name)[1])
-  longest <- max(c(0, nchar(legend_names)))
-  legend <- list(borderwidth = 0, bgcolor = "rgba(255,255,255,0)")
-  if (longest > 28) {   # 字太長：圖例放在下方，橫排
-    legend <- c(legend, list(orientation = "h", x = 0, xanchor = "left", y = -0.22, yanchor = "top"))
-    lay$margin <- utils::modifyList(if (is.null(lay$margin)) list() else lay$margin, list(b = 130))
-  }
-  lay$legend <- utils::modifyList(legend, if (is.null(lay$legend)) list() else lay$legend)
-  if (!is.null(title)) {
-    lines <- lengths(regmatches(title, gregexpr("<br>", title))) + 1
-    # 標題放在工具列（右上角，約 30 px）下面
-    lay$title <- list(text = title, x = 0.5, xanchor = "center", xref = "paper", y = 1, yanchor = "top", yref = "container",
-                      pad = list(t = 34), font = list(size = 14))
-    lay$margin <- utils::modifyList(if (is.null(lay$margin)) list() else lay$margin, list(t = 56 + 20 * lines))
-  }
-  built$x$layout <- lay
-  built
+# n 個顏色，照 pal 的順序循環
+cycle_cols <- function(n, pal = COL_MANY) pal[(seq_len(n) - 1) %% length(pal) + 1]
+
+# 標題：LAB 裡的換行（<br>，kitsPreview 的寫法）換成 \n
+gg_text <- function(text) gsub("<br>", "\n", text, fixed = TRUE)
+
+# 一個圖例裡同時有線和點時（例如連結的線和點）：每一項是線還是點、什麼顏色。
+# 回傳顏色的 scale，圖例的每一項只畫自己的樣子（點沒有線，線沒有點）。
+# points、lines：名字是圖例的字，值是顏色；shapes、linetypes 照 points、lines 的順序
+mixed_colour_scale <- function(points = character(), lines = character(), shapes = rep(16, length(points)),
+                               linetypes = rep("solid", length(lines)), title = NULL) {
+  values <- c(points, lines)
+  override <- list(shape = c(shapes, rep(NA, length(lines))),
+                   linetype = c(rep("blank", length(points)), linetypes))
+  ggplot2::scale_colour_manual(values = values, breaks = names(values), limits = names(values), name = title,
+                               guide = ggplot2::guide_legend(override.aes = override))
 }

@@ -14,7 +14,7 @@ RESP_PERSON_COLS <- c("visit_id", "subj_id", "cohort", "sex", "wave_m", "age_m")
 #' information of the child from this table; it is optional, and `filter()` and `mutate()` keep it a
 #' `kits_resp`.
 #' `print()` gives the counts and the checks, `summary()` the standard form of each wave, and
-#' `plot()` the design (which items each wave answered).
+#' `autoplot()` the design (which items each wave answered).
 #' Details: `vignette("kits-flow", package = "kits")`, section 0.
 #'
 #' @param data Responses: a long data.frame (`visit_id`, `item_id`, `item_score` and the columns of
@@ -32,8 +32,8 @@ RESP_PERSON_COLS <- c("visit_id", "subj_id", "cohort", "sex", "wave_m", "age_m")
 #'   kits_resp()
 #' resp
 #' summary(resp)
-#' p <- plot(resp)
-#' if (interactive()) p
+#' library(ggplot2)
+#' autoplot(resp)
 #'
 #' # The information of the child goes along
 #' item <- kits_item(resp, scale = "lan M03")
@@ -234,7 +234,7 @@ print.kits_resp <- function(x, ...) {
   }
   cat(sprintf("Columns of the child: %s\n", paste(resp_person_cols(x), collapse = ", ")))
   cat("Next: kits_item(x, scale = ), kits_subj(x, item), as.data.frame(item, what = \"table\", data = x), ",
-      "kits_dif(x, by = \"sex\"), summary(x), plot(x).\n", sep = "")
+      "kits_dif(x, by = \"sex\"), summary(x),\n  autoplot(x) (library(ggplot2)).\n", sep = "")
   checks_line(attr(x, "diagnostics"))
   invisible(x)
 }
@@ -283,26 +283,29 @@ print.kits_resp_summary <- function(x, ...) {
 }
 
 #' @rdname kits_resp
-#' @export
-plot.kits_resp <- function(x, ...) {
+#' @exportS3Method ggplot2::autoplot
+autoplot.kits_resp <- function(object, ...) {
+  need_ggplot()
+  draw_resp(resp_plot_data(object))
+}
+
+# 設計圖的資料（內部用）：一列一波一題，wave（factor，照月齡）、wave_m、item_id、n、pass（得分 1 以上的比例）
+resp_plot_data <- function(x) {
   long <- resp_by_wave(x) |>
     mutate(wave = wave_label(wave_m))
   cells <- long |>
     summarise(n = n(), pass = mean(item_score >= 1), .by = c(wave, wave_m, item_id)) |>
-    arrange(wave_m)
-  waves <- unique(cells$wave)
-  items <- sort(unique(cells$item_id))
-  z <- matrix(NA_real_, length(waves), length(items), dimnames = list(waves, items))
-  z[cbind(match(cells$wave, waves), match(cells$item_id, items))] <- cells$pass
-  hover <- matrix("", length(waves), length(items))
-  hover[cbind(match(cells$wave, waves), match(cells$item_id, items))] <-
-    sprintf("wave %s, %s: %.0f%% pass (n = %d)", cells$wave, cells$item_id, 100 * cells$pass,
-            cells$n)
-  scale <- list(c(0, "#F7FBFF"), c(1, PAL$blue))
-  plotly::plot_ly(x = items, y = waves, z = z, type = "heatmap", colorscale = scale, zmin = 0,
-                  zmax = 1,
-                  text = hover, hoverinfo = "text", colorbar = list(title = "Pass")) |>
-    plotly::layout(xaxis = list(title = LAB$item, type = "category"),
-                   yaxis = list(title = LAB$wave_axis, type = "category")) |>
-    kits_style(LAB$title_resp)
+    arrange(wave_m) |>
+    as.data.frame()
+  cells$wave <- factor(cells$wave, levels = unique(cells$wave))
+  cells$item_id <- factor(cells$item_id, levels = sort(unique(cells$item_id)))
+  cells
+}
+
+draw_resp <- function(cells) {
+  force(cells)
+  ggplot2::ggplot(cells, ggplot2::aes(.data$item_id, .data$wave, fill = .data$pass)) +
+    ggplot2::geom_tile() +
+    ggplot2::scale_fill_gradient(low = "#F7FBFF", high = PAL$blue, limits = c(0, 1), name = "Pass") +
+    ggplot2::labs(x = LAB$item, y = LAB$wave_axis, title = LAB$title_resp)
 }

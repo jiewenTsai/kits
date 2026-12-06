@@ -54,12 +54,12 @@
 
 \item{row.names, optional}{Not used (as in \code{\link[base:as.data.frame]{base::as.data.frame()}}).}
 
-\item{what}{The main table (the default), the data of a plot (the \code{type} of \code{plot(x)}), or
+\item{what}{The main table (the default), the data of a plot (the \code{type} of \code{autoplot(x)}), or
 for \code{\link[=kits_item]{kits_item()}} and \code{\link[=kits_subj]{kits_subj()}} the item table (\code{"table"}) and the raw-score table
 (\code{"raw_table"}).}
 
 \item{...}{For \code{\link[=kits_item]{kits_item()}} the options of the plot data (\code{items}, \code{theta}, \code{scores}, \code{data},
-\code{group}, \code{step}, \code{persons}, as in \code{plot(x, type = )}), of the item table (\code{norms}, \code{data},
+\code{group}, \code{step}, \code{persons}, as in \code{autoplot(x, type = )}), of the item table (\code{norms}, \code{data},
 \code{dif}, \code{stems}, \code{rp}, \code{dif_cut}, \code{step}) or of the raw-score table (\code{design}); otherwise not
 used.}
 }
@@ -68,7 +68,7 @@ A data.frame.
 }
 \description{
 \code{as.data.frame(x)} gives the main table of a result, as a plain data.frame. With \code{what}, it gives
-the data of a plot instead: \code{what} takes the names of \code{plot(x, type = )}, so that a program can
+the data of a plot instead: \code{what} takes the names of \code{autoplot(x, type = )}, so that a program can
 draw the plot itself (the plots are not part of the object spec). The one-row summaries of
 kits 0.34 (of a calibration, a link, a drift check, a one-shot run) are \code{summary(x)$overview}:
 stack them with \code{dplyr::bind_rows()} to compare, for example, the links of every domain.
@@ -101,7 +101,7 @@ score); \code{"expected"}: \code{item_id}, \code{theta}, \code{expected}; \code{
 a child); \code{"fit"}: \code{x$itemfit}; \code{"observed"} (needs \code{data}): one row per item, group and bin
 of 0.5 logits with at least 10 children: \code{item_id}, \code{group}, \code{step}, \code{bin}, \code{theta} (the mean
 theta in the bin), \code{n}, \code{n_pass}, \code{pct}. \code{items}, \code{theta}, \code{scores}, \code{data}, \code{group}, \code{step}
-and \code{persons} are those of \code{plot(x, type = )}; every item is kept unless \code{items} is given.
+and \code{persons} are those of \code{autoplot(x, type = )}; every item is kept unless \code{items} is given.
 \item A link: \code{"points"} (the same as the main table).
 \item \code{\link[=kits_drift]{kits_drift()}}: \code{"scatter"} and \code{"difference"}: the steps (\code{x$points}) with \code{status}
 (\code{"fix"}, \code{"drift"}, \code{"other"}, \code{"not judged"}) and \code{step} (\code{"item:score"}).
@@ -117,7 +117,7 @@ scale of the norm (a \code{\link[=kits_item]{kits_item()}} converted with \code{
 \itemize{
 \item \code{norms}: optional, a \code{\link[=kits_norms]{kits_norms()}} result for one domain, or by domain (\code{by = "domain"});
 P10, P50 and P90 are used. Without it the table has \code{D} and, with \code{data}, the observed pass
-ages, but no place on the growth chart and no \code{plot()}.
+ages, but no place on the growth chart and no \code{autoplot()}.
 \item \code{data}: optional responses with ages (a \code{\link[=kits_resp]{kits_resp()}}, or what it takes, with \code{age_m} and
 \code{wave_m}). For each item, a logistic regression of passing on age gives the age at which a
 share \code{rp} pass (NA when the pass rate of the waves does not cross \code{rp}).
@@ -135,8 +135,8 @@ item), \code{domain}, \code{column} (the column of the ladder), \code{age50} (\c
 with \code{data}), \code{DIF} (\code{"none"}, \code{"favors girls"}, \code{"favors boys"} or \code{"inconsistent"}), \code{stem}
 (the item id when not given), and with \code{norms} the place on the growth chart: \code{age_reach},
 \code{below_range}, \code{above_range}, \code{empirical}, \code{x}. The table (class \code{kits_item_table}) keeps the
-norm in \code{attr(, "norm")} and the RP in \code{attr(, "rp")}; \code{plot()} draws the growth curves or the
-ladder (\code{\link[=plot.kits_item_table]{plot.kits_item_table()}}). With \code{data}, its diagnostics list the items with perfect
+norm in \code{attr(, "norm")} and the RP in \code{attr(, "rp")}; \code{autoplot()} draws the growth curves or the
+ladder (\code{\link[=autoplot.kits_item_table]{autoplot.kits_item_table()}}). With \code{data}, its diagnostics list the items with perfect
 separation by age.
 
 The raw-score table (\code{what = "raw_table"}; until kits 1.0 \code{kits_subj_table()}):
@@ -186,7 +186,7 @@ item_old <- kits_item(old, scale = "old cohort")
 link <- kits_linking(item_old, item_young, n_boot = 100)
 as.data.frame(link)
 
-# The data of a plot: the same names as plot(x, type = )
+# The data of a plot: the same names as autoplot(x, type = )
 as.data.frame(item_young, what = "expected", theta = c(-1, 0, 1))
 
 # Several links in one table: their overviews

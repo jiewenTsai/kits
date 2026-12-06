@@ -3,14 +3,14 @@
 \name{print.kits_link}
 \alias{print.kits_link}
 \alias{coef.kits_link}
-\alias{plot.kits_link}
+\alias{autoplot.kits_link}
 \title{Print or plot a link}
 \usage{
 \method{print}{kits_link}(x, digits = 2, ...)
 
 \method{coef}{kits_link}(object, ...)
 
-\method{plot}{kits_link}(x, ...)
+\method{autoplot}{kits_link}(object, ...)
 }
 \arguments{
 \item{x}{The result of \code{\link[=kits_linking]{kits_linking()}}.}
@@ -22,12 +22,12 @@
 \item{object}{A link.}
 }
 \value{
-\code{print()}: \code{x} (invisibly). \code{plot()}: a plotly plot. \code{coef()}: \code{c(intercept = , slope = )}.
+\code{print()}: \code{x} (invisibly). \code{autoplot()}: a ggplot. \code{coef()}: \code{c(intercept = , slope = )}.
 }
 \description{
 \code{print()} shows the line, the linking error (when \code{n_boot > 0}), and the dropped points;
 \code{coef()} gives the intercept and the slope.
-\code{plot()} draws every point (\code{from} against \code{to}) with the final line, the line before
+\code{autoplot()} draws every point (\code{from} against \code{to}) with the final line, the line before
 screening and the screening band (dashed); dropped points are marked.
 }
 \examples{
@@ -38,6 +38,6 @@ to <- tibble(item_id = paste0("p", 1:6), item_score = 1, thr = c(-1, 0, 1, 2, 3.
 link <- kits_linking(from, to)
 link
 coef(link)
-p <- plot(link)
-if (interactive()) p
+library(ggplot2)
+autoplot(link)
 }

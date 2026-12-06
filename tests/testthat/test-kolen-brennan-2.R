@@ -104,8 +104,10 @@ test_that("連結照它的規則印出篩點；kits_screen_rule(co) 說是哪個
     expect_equal(any(grepl("whole items", algo, fixed = TRUE)), rule[2] == "item")
     expect_output(print(co), "screening: ")
   }
-  expect_s3_class(plot(kits_linking(item36, item03, spread = "mad")), "plotly")
-  expect_s3_class(plot(kits_linking(item36, item03, spread = "se")), "plotly")
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    expect_true(any(grepl("MAD", legend_labels(autoplot(kits_linking(item36, item03, spread = "mad"))))))
+    expect_false(any(grepl("Screening band", legend_labels(autoplot(kits_linking(item36, item03, spread = "se"))))))
+  }
 })
 
 test_that("summary(link, theta = )：篩點前後的線在 theta 的值和差；有重抽時除以 se_link", {
@@ -237,11 +239,12 @@ test_that("kits_item_positions(rp = )：用 age80 欄、記下 RP；成長曲線
   expect_equal(attr(pos, "rp"), 0.8)
   expect_equal(pos$x, c(6, pos$age_reach[2]))
   expect_error(old_item_positions(items, norm), "age50", class = "kits_error_input")
-  p <- old_plot_growth(norm, pos, scores = "lan")
-  ttl <- plotly::plotly_build(p)$x$layout$title
-  expect_match(if (is.list(ttl)) ttl$text else ttl, "80% passing")
-  expect_s3_class(old_plot_ladder(pos, columns = "lan", marks = data.frame(age_m = 12, D = 57)),
-                  "plotly")
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    p <- old_plot_growth(norm, pos, scores = "lan")
+    expect_match(labs_of(p)$title, "80% passing")
+    expect_s3_class(old_plot_ladder(pos, columns = "lan", marks = data.frame(age_m = 12, D = 57)),
+                    "ggplot")
+  }
 })
 
 test_that("kits_item 的題本人數：主要的題本少於 400 人次時註記（p. 304）", {

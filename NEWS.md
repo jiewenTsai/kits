@@ -29,6 +29,8 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 * Queries on a study (`predict()`, `as.data.frame(what = "items" | "raw_table" | "vertical")`) keep the scores, rebuilt links and bank thresholds they computed in a small internal cache keyed by content, so a second query on the same study and data does not compute them again. Results are identical; `options(kits.cache = FALSE)` turns it off.
 * `R CMD check` is clean: examples no longer call removed functions; `htmlwidgets` is no longer imported; `rlang` is imported for the cache keys.
 
+* 圖改用 ggplot2 的 `autoplot()`（spec D9 第 2 點）：15 個 `plot()` 方法（plotly）拿掉，換成 `autoplot()`，`type =` 和參數相同；容器 `kits` 新增 `autoplot(x, what = "vertical", newdata = )`。樣式是 ggplot2 預設的 `theme_grey()`，顏色沿用 Okabe-Ito；Wright map 用 patchwork。ggplot2、patchwork 放 Suggests；plotly、webshot2 拿掉。畫的數字照舊用 `as.data.frame(x, what = )` 拿（kitsUI 用它自己畫 plotly）。
+
 # kits 0.35.0
 
 The last version of the second generation. It only adds: every result and number of 0.34.1 stays the same,

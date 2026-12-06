@@ -20,7 +20,10 @@ test_that("kits_resp()：一列一個人次，孩子的欄在前、題目在後�
   expect_equal(unlist(resp[5, one$item_id]), stats::setNames(one$item_score, one$item_id))
   expect_output(print(resp), "person-waves, .* items")
   expect_output(print(summary(resp)), "standard form")
-  expect_s3_class(plot(resp), "plotly")
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    expect_s3_class(autoplot(resp), "ggplot")
+    expect_equal(nrow(layer_of(autoplot(resp), 1)), nrow(unique(long[c("wave_m", "item_id")])))   # 一波一題一格
+  }
   kept <- dplyr::filter(resp, wave_m == 3)
   expect_s3_class(kept, "kits_resp")
   expect_identical(attr(kept, "items"), attr(resp, "items"))
@@ -135,7 +138,8 @@ test_that("print(norms)：分數沒有先篩、有波次會被 kits_norm_screen(
 
 # ---- 題目表 -----------------------------------------------------------------------------------------
 
-test_that("kits_item_table()：和內部的 item_positions() 相同；plot() 畫成長曲線和階梯", {
+test_that("kits_item_table()：和內部的 item_positions() 相同；autoplot() 畫成長曲線和階梯", {
+  skip_if_no_ggplot()
   set.seed(1)
   age <- runif(800, 3, 24)
   D <- 20 + 15 * log(age) + rnorm(800, 0, 3)
@@ -162,16 +166,16 @@ test_that("kits_item_table()：和內部的 item_positions() 相同；plot() 畫
   expect_equal(as.data.frame(tab)[new_names], as.data.frame(pos), tolerance = 0,
                ignore_attr = TRUE)
   expect_identical(tab$domain, rep("lan", 4))
-  growth <- plotly::plotly_build(plot(tab))$x$data
+  growth <- autoplot(tab)
   old_growth <- old_plot_growth(old_norm, pos, "lan")
-  expect_equal(lapply(growth, function(d) d$y),
-               lapply(plotly::plotly_build(old_growth)$x$data, function(d) d$y))
-  ladder <- plot(tab, type = "ladder", ages = c(6, 12, 18))
+  ys <- function(p) lapply(seq_along(p$layers), function(i) layer_of(p, i)$y)
+  expect_equal(ys(growth), ys(old_growth))
+  ladder <- autoplot(tab, type = "ladder", ages = c(6, 12, 18))
   marks <- old_ladder_marks(old_norm, "lan", c(6, 12, 18))
   old_ladder <- old_plot_ladder(pos |> transform(column = "lan"), "lan", marks)
-  expect_equal(lapply(plotly::plotly_build(ladder)$x$data, function(d) d$y),
-               lapply(plotly::plotly_build(old_ladder)$x$data, function(d) d$y))
-  expect_length(plotly::plotly_build(plot(tab, items = c("a1", "a2")))$x$data, 5)
+  expect_equal(ys(ladder), ys(old_ladder))
+  two <- autoplot(tab, items = c("a1", "a2"))
+  expect_setequal(layer_input(two, 2)$item_id, intersect(c("a1", "a2"), tab$item_id[!is.na(tab$x)]))
   one_dif <- data.frame(item_id = c("a1", "a2"), dif = c(0.5, -0.1))
   expect_identical(kits_item_table(thr, norm, dif = one_dif)$DIF,
                    c("favors girls", "none", "none", "none"))
@@ -226,11 +230,14 @@ test_that("confint()、vcov()、logLik()、nobs()、AIC()、update()、simulate(
 
 # ---- 其他：Wright map、疊表、錨題的領域 -------------------------------------------------
 
-test_that("plot(item, type = \"wright\", scores = )；bind_rows() 也合併連結的紀錄；錨題", {
+test_that("autoplot(item, type = \"wright\", scores = )；bind_rows() 也合併連結的紀錄；錨題", {
   s <- kits_subj(resp, item)
-  w <- plotly::plotly_build(plot(item, type = "wright", scores = s))$x$data
-  expect_identical(w[[1]]$type, "bar")
-  expect_error(plot(item, type = "wright"), "scores", class = "kits_error_input")
+  if (requireNamespace("ggplot2", quietly = TRUE) && requireNamespace("patchwork", quietly = TRUE)) {
+    w <- autoplot(item, type = "wright", scores = s)
+    expect_identical(geoms_of(w[[1]]), "GeomRect")   # 孩子：分組的人數
+    expect_equal(sum(layer_input(w[[1]], 1)$n), nrow(s))
+    expect_error(autoplot(item, type = "wright"), "scores", class = "kits_error_input")
+  }
   co <- kits_linking(item, kits_item(long[long$wave_m != 3, ], scale = "x"))   # 沒有重抽的連結
   a <- suppressMessages(kits_convert(coef(item), co))
   b <- coef(item)

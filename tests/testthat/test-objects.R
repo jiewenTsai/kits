@@ -292,5 +292,5 @@ test_that("kits_item_table()：不給常模時只有 D 和通過月齡，畫圖�
   norm <- kits_norms(D, age, ages = 3:24, degrees = c(3, 2, 1, 1),
                      by = data.frame(domain = rep("lan", 800)))
   expect_equal(kits_item_table(thr, norm, data = resp)$age50, tab$age50)   # 通過月齡和常模無關
-  expect_error(plot(tab), "norm")
+  if (requireNamespace("ggplot2", quietly = TRUE)) expect_error(autoplot(tab), "norm")
 })

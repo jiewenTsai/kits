@@ -247,13 +247,13 @@ domain_rows <- function(x) {
 #'
 #' `print()` shows the line, the linking error (when `n_boot > 0`), and the dropped points;
 #' `coef()` gives the intercept and the slope.
-#' `plot()` draws every point (`from` against `to`) with the final line, the line before
+#' `autoplot()` draws every point (`from` against `to`) with the final line, the line before
 #' screening and the screening band (dashed); dropped points are marked.
 #'
 #' @param x The result of [kits_linking()].
 #' @param digits Decimals to print (only the printout is rounded; the object keeps full precision).
 #' @param ... Not used.
-#' @return `print()`: `x` (invisibly). `plot()`: a plotly plot. `coef()`: `c(intercept = , slope =
+#' @return `print()`: `x` (invisibly). `autoplot()`: a ggplot. `coef()`: `c(intercept = , slope =
 #'   )`.
 #' @examples
 #' library(dplyr)
@@ -263,8 +263,8 @@ domain_rows <- function(x) {
 #' link <- kits_linking(from, to)
 #' link
 #' coef(link)
-#' p <- plot(link)
-#' if (interactive()) p
+#' library(ggplot2)
+#' autoplot(link)
 #' @export
 print.kits_link <- function(x, digits = 2, ...) {
   need_digits(digits)
@@ -290,7 +290,7 @@ print.kits_link <- function(x, digits = 2, ...) {
         "  it is not the slope of the line above:\n", sep = "")
     print(format_table(x$domains, digits), row.names = FALSE, right = TRUE)
   }
-  cat("Next: kits_convert(scores, x), plot(x), summary(x, theta = ), confint(x).\n")
+  cat("Next: kits_convert(scores, x), autoplot(x) (library(ggplot2)), summary(x, theta = ), confint(x).\n")
   checks_line(x$diagnostics)
   invisible(x)
 }
@@ -303,36 +303,55 @@ coef.kits_link <- function(object, ...) {
 }
 
 #' @rdname print.kits_link
-#' @export
-plot.kits_link <- function(x, ...) {
+#' @exportS3Method ggplot2::autoplot
+autoplot.kits_link <- function(object, ...) {
+  need_ggplot()
+  draw_link(drop_table_class(as.data.frame(object$points)), link_plot_lines(object))
+}
+
+# 連結的圖的線（內部用）：最後的線、篩點之前的線、篩選的邊界（第一條線 +/- cut x 尺度；spread = "se" 時每個點的
+# 尺度不同，不畫）。一列一個端點：name（圖例的字）、kind（final、first、band）、part（邊界的上、下）、x、y。
+# 點是 as.data.frame(link)（from、to、dropped）
+link_plot_lines <- function(x) {
   pts <- as.data.frame(x$points)
-  pts$hover <- sprintf("%s<br>from %.2f, to %.2f<br>residual %.2f", pts$id, pts$from, pts$to, pts$resid_final)
   line_x <- range(pts$from)
   first <- x$intercept0 + x$slope0 * line_x   # 篩點之前的線
   spread <- if (is.null(x$settings$spread)) "sd" else x$settings$spread
-  p <- plotly::plot_ly() |>
-    plotly::add_lines(x = line_x, y = line_apply(x, line_x),
-                      line = list(color = PAL$black, width = LINE_W$main),
-                      name = sprintf(LAB$final_line, x$intercept, x$slope), hoverinfo = "skip") |>
-    plotly::add_lines(x = line_x, y = first,
-                      line = list(color = PAL$gray, width = LINE_W$thin, dash = "dot"),
-                      name = sprintf(LAB$first_line, x$intercept0, x$slope0), hoverinfo = "skip")
-  if (spread != "se") {   # 篩選的邊界：第一條線 +/- cut x 尺度（"se" 每個點的尺度不同，不畫）
+  out <- rbind(data.frame(name = sprintf(LAB$final_line, x$intercept, x$slope), kind = "final", part = "line",
+                          x = line_x, y = line_apply(x, line_x)),
+               data.frame(name = sprintf(LAB$first_line, x$intercept0, x$slope0), kind = "first", part = "line",
+                          x = line_x, y = first))
+  if (spread != "se") {
     band <- x$settings$cut * if (spread == "mad") stats::mad(pts$resid) else stats::sd(pts$resid)
-    p <- plotly::add_lines(p, x = c(line_x, NA, line_x), y = c(first + band, NA, first - band),
-                           line = list(color = PAL$orange, width = LINE_W$thin, dash = "dash"),
-                           name = sprintf(if (spread == "mad") LAB$band_mad else LAB$band, x$settings$cut), hoverinfo = "skip")
+    name <- sprintf(if (spread == "mad") LAB$band_mad else LAB$band, x$settings$cut)
+    out <- rbind(out, data.frame(name = name, kind = "band", part = rep(c("upper", "lower"), each = 2),
+                                 x = c(line_x, line_x), y = c(first + band, first - band)))
   }
-  for (drop in c(FALSE, TRUE)) {
-    d <- pts[pts$dropped == drop, ]
-    if (nrow(d) == 0) next
-    p <- plotly::add_markers(p, x = d$from, y = d$to, hovertext = d$hover, hoverinfo = "text",
-                             name = if (drop) LAB$dropped else LAB$kept,
-                             marker = list(color = if (drop) PAL$orange else PAL$blue, size = MARKER_SIZE + 1,
-                                           symbol = if (drop) "x" else "circle"))
-  }
-  plotly::layout(p, xaxis = list(title = LAB$link_from), yaxis = list(title = LAB$link_to)) |>
-    kits_style(LAB$title_link)
+  out
+}
+
+draw_link <- function(pts, lines) {
+  force(pts); force(lines)
+  pts$status <- factor(ifelse(pts$dropped, LAB$dropped, LAB$kept), levels = c(LAB$kept, LAB$dropped))
+  pts$status <- droplevels(pts$status)
+  looks <- data.frame(kind = c("final", "first", "band"), col = c(PAL$black, PAL$gray, PAL$orange),
+                      lty = c("solid", "dotted", "dashed"), lw = c(LW$main, LW$thin, LW$thin))
+  names_of <- unique(lines[c("name", "kind")])
+  looks <- looks[match(names_of$kind, looks$kind), , drop = FALSE]
+  lines$group <- paste(lines$kind, lines$part)
+  point_cols <- c(stats::setNames(PAL$blue, LAB$kept), stats::setNames(PAL$orange, LAB$dropped))[levels(pts$status)]
+  point_shapes <- c(stats::setNames(16, LAB$kept), stats::setNames(4, LAB$dropped))[levels(pts$status)]
+  ggplot2::ggplot() +
+    ggplot2::geom_line(ggplot2::aes(.data$x, .data$y, group = .data$group, colour = .data$name,
+                                    linetype = .data$name, linewidth = .data$name), data = lines) +
+    ggplot2::geom_point(ggplot2::aes(.data$from, .data$to, colour = .data$status, shape = .data$status), data = pts,
+                        size = 2.5) +
+    mixed_colour_scale(points = point_cols, lines = stats::setNames(looks$col, names_of$name),
+                       shapes = unname(point_shapes), linetypes = looks$lty) +
+    ggplot2::scale_linetype_manual(values = stats::setNames(looks$lty, names_of$name), guide = "none") +
+    ggplot2::scale_linewidth_manual(values = stats::setNames(looks$lw, names_of$name), guide = "none") +
+    ggplot2::scale_shape_manual(values = point_shapes, guide = "none") +
+    ggplot2::labs(x = LAB$link_from, y = LAB$link_to, title = LAB$title_link)
 }
 
 #' Link two scales: between two calibrations, or to D through anchor items

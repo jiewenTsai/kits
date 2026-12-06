@@ -38,7 +38,7 @@ mean_link_se <- function(theta, se_link, links = NULL) {
 #' cohort x wave the location and spread (with `sd_true`, the SD without measurement error), the
 #' growth from the previous wave, and its separation (`effect_size` of Yen, 1986; `p_sup`), the
 #' properties of Kolen and Brennan (2014). `attr(, "cohorts")` compares cohorts at shared waves.
-#' `plot()` draws the mean +/- SD (or the median and quartiles) at the median age of each wave.
+#' `autoplot()` draws the mean +/- SD (or the median and quartiles) at the median age of each wave.
 #' Details: tutorial_algorithms/06_scale.html.
 #'
 #' @param x Scores on one scale: a [kits_subj()] result (converted) with `wave_m` and optionally `cohort`, `age_m`,
@@ -74,8 +74,8 @@ mean_link_se <- function(theta, se_link, links = NULL) {
 #' v <- kits_vertical(s)
 #' v
 #' attr(v, "cohorts")
-#' p <- plot(v, type = "median")
-#' if (interactive()) p
+#' library(ggplot2)
+#' autoplot(v, type = "median")
 #'
 #' # Two domains stacked: one panel per domain
 #' motor <- s |>
@@ -83,7 +83,7 @@ mean_link_se <- function(theta, se_link, links = NULL) {
 #'   kits_vertical()
 #' both <- list(lan = v, motor = motor) |>
 #'   list_rbind(names_to = "domain")
-#' p <- plot(both)
+#' autoplot(both)
 #' @noRd
 kits_vertical <- function(x, extremes = TRUE, s, call = call_text(sys.call())) {
   if (!missing(s)) return(renamed_call(sys.call(), parent.frame(), "s", "x"))
@@ -384,13 +384,14 @@ print.kits_vertical <- function(x, digits = 2, ...) {
 
 #' Plot a vertical scale
 #'
-#' Draws the `vertical` table of `summary(scores, by = c("cohort", "wave_m"))`: the mean +/- SD
-#' (or the median and quartiles) of each cohort at the median age of each wave (the wave when the
-#' scores have no `age_m`). Tables of several domains stacked with a `domain` column (for example
-#' `purrr::list_rbind(names_to = "domain")`) give one panel per domain.
+#' `autoplot()` draws the `vertical` table of `summary(scores, by = c("cohort", "wave_m"))` with
+#' ggplot2: the mean +/- SD (or the median and quartiles) of each cohort at the median age of each
+#' wave (the wave when the scores have no `age_m`). Tables of several domains stacked with a
+#' `domain` column (for example `dplyr::bind_rows(.id = "domain")`) give one panel per domain. The
+#' points are the rows of the table (`as.data.frame(x)`).
 #'
-#' @param x The `vertical` table of [summary()][summary.kits_results] of scores with `by` (class `kits_vertical`).
-#' @param type What `plot()` draws: `"mean"` (the mean +/- SD) or `"median"` (the median, bars from
+#' @param object The `vertical` table of [summary()][summary.kits_results] of scores with `by` (class `kits_vertical`).
+#' @param type What `autoplot()` draws: `"mean"` (the mean +/- SD) or `"median"` (the median, bars from
 #'   P25 to P75).
 #' @param cohorts Which cohorts to draw, in this order (the first blue circles, the second orange
 #'   squares);
@@ -398,53 +399,54 @@ print.kits_vertical <- function(x, digits = 2, ...) {
 #' @param age_ticks Age ticks (default 3, 6, 12, 18, 24, 36, 48, 60, 72, 84, 96 months).
 #' @param y_range The range of the y axis, the same in every panel; by default from the data.
 #' @param ... Not used.
-#' @return A plotly plot.
+#' @return A ggplot.
 #' @examples
 #' library(dplyr)
-#' library(purrr)
+#' library(ggplot2)
 #' betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
 #' X <- kits_sim(rnorm(400, rep(c(-0.5, 0.5), each = 200)), betas, seed = 1)
 #' item <- kits_item(X, scale = "demo")
 #' persons <- tibble(visit_id = rownames(X), cohort = "M03", wave_m = rep(c(12, 24), each = 200))
 #' s <- kits_subj(X, item, persons = persons)
 #' v <- summary(s, by = c("cohort", "wave_m"))$vertical
-#' p <- plot(v, type = "median")
+#' autoplot(v, type = "median")
 #'
 #' # Two domains stacked: one panel per domain
-#' both <- list(lan = v, motor = v) |>
-#'   list_rbind(names_to = "domain")
-#' p <- plot(both)
-#' if (interactive()) p
-#' @export
-plot.kits_vertical <- function(x, type = c("mean", "median"), cohorts = NULL, age_ticks = AGE_TICKS,
-                               y_range = NULL, ...) {
+#' both <- bind_rows(lan = v, motor = v, .id = "domain")
+#' autoplot(both)
+#' @exportS3Method ggplot2::autoplot
+autoplot.kits_vertical <- function(object, type = c("mean", "median"), cohorts = NULL, age_ticks = AGE_TICKS,
+                                   y_range = NULL, ...) {
+  need_ggplot()
   type <- match_option(type, c("mean", "median"), "type")
+  d <- vertical_plot_data(object, type, cohorts)
+  title <- paste0(if (type == "mean") LAB$title_vertical else LAB$title_vertical_median, age_note(d))
+  x_title <- if (all(is.finite(d$age_med))) LAB$age else LAB$wave_axis
+  draw_vertical(d, vertical_y_title(type, scale_of(object)), x_title, gg_text(title), age_ticks, y_range)
+}
+
+# 垂直量尺的圖的資料（內部用）：as.data.frame(x) 中選的世代（照 cohorts 的順序），加上 x（實際月齡的中位數；
+# 有一列沒有時全部用波次）、y、lower、upper（mean +/- SD，或 median、P25、P75）、panel（領域的名稱；一個領域時 NA）
+vertical_plot_data <- function(x, type, cohorts = NULL) {
   d <- vertical_rows(x)
   if (is.null(cohorts)) cohorts <- unique(d$cohort)
   abort_if(!any(cohorts %in% d$cohort), "None of `cohorts` (", paste(cohorts, collapse = ", "), ") is in the table: ",
            paste(unique(d$cohort), collapse = ", "), ".")
-  d <- filter(d, cohort %in% cohorts)
-  use_age <- all(is.finite(d$age_med))
-  d$x <- if (use_age) d$age_med else d$wave_m
-  domains <- unique(d$domain)
-  titled <- length(domains) > 1
-  first <- seq_along(domains) == 1   # 圖例只在第一格
-  panels <- map2(domains, first, \(sc, f) {
-    vertical_panel(filter(d, domain %in% sc), sc, cohorts, type, titled, f)
-  })
-  y_axis <- list(title = vertical_y_title(type, scale_of(x)), range = y_range)
-  title <- paste0(if (type == "mean") LAB$title_vertical else LAB$title_vertical_median,
-                  age_note(d))
-  x_axis <- list(title = if (use_age) LAB$age else LAB$wave_axis, tickvals = age_ticks)
-  if (!titled) {
-    p <- plotly::layout(panels[[1]], xaxis = x_axis, yaxis = y_axis)
-    return(kits_style(p, title))
+  d <- d[d$cohort %in% cohorts, , drop = FALSE]
+  d$x <- if (all(is.finite(d$age_med))) d$age_med else d$wave_m
+  if (type == "mean") {
+    d$y <- d$mean
+    d$lower <- d$mean - d$sd
+    d$upper <- d$mean + d$sd
+  } else {
+    d$y <- d$median
+    d$lower <- d$P25
+    d$upper <- d$P75
   }
-  panels <- map(panels, \(p) plotly::layout(p, yaxis = y_axis))
-  rows <- ceiling(length(panels) / 2)
-  plotly::subplot(panels, nrows = rows, shareX = TRUE, titleY = TRUE, margin = 0.05) |>
-    plotly::layout(xaxis = x_axis, xaxis2 = x_axis) |>
-    kits_style(title)
+  d$cohort <- factor(d$cohort, levels = cohorts[cohorts %in% d$cohort])
+  domains <- unique(d$domain)
+  d$panel <- factor(domain_label(d$domain), levels = unique(domain_label(domains)))
+  drop_table_class(d)
 }
 
 # 實際月齡的中位數和波次差超過 1 個月的波次：標題下的註記（沒有時空字串）
@@ -470,38 +472,23 @@ vertical_rows <- function(x) {
   d
 }
 
-# 一個領域的一格：每個世代一條線；圖例只在第一格
-vertical_panel <- function(d, sc, cohorts, type, titled, legend) {
-  p <- plotly::plot_ly()
-  for (i in seq_along(cohorts)) {
-    g <- filter(d, cohort == cohorts[i])
-    if (nrow(g) > 0) p <- add_vertical_trace(p, g, cohorts[i], i, type, legend)
-  }
-  if (titled) p <- plotly::layout(p, annotations = panel_title(lab_name("domain", sc)))
+# 每個世代一條線（顏色、點的形狀：第一個藍圓、第二個橘方……），線段是 lower 到 upper；一個領域一格
+draw_vertical <- function(d, y_title, x_title, title, age_ticks, y_range) {
+  force(d)
+  cohorts <- levels(d$cohort)
+  p <- ggplot2::ggplot(d, ggplot2::aes(.data$x, .data$y, colour = .data$cohort, shape = .data$cohort,
+                                       group = .data$cohort)) +
+    ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$lower, ymax = .data$upper), width = 0, na.rm = TRUE) +
+    ggplot2::geom_line(linewidth = LW$main, na.rm = TRUE) +
+    ggplot2::geom_point(size = 2.5, na.rm = TRUE) +
+    ggplot2::scale_colour_manual(values = stats::setNames(cycle_cols(length(cohorts)), cohorts), name = NULL) +
+    ggplot2::scale_shape_manual(values = stats::setNames(SHAPE_TWO[(seq_along(cohorts) - 1) %% 2 + 1], cohorts),
+                                name = NULL) +
+    ggplot2::scale_x_continuous(breaks = age_ticks) +
+    ggplot2::labs(x = x_title, y = y_title, title = title)
+  if (!is.null(y_range)) p <- p + ggplot2::coord_cartesian(ylim = y_range)
+  if (length(levels(d$panel)) > 1) p <- p + ggplot2::facet_wrap("panel", ncol = 2)
   p
-}
-
-# 一個世代的線：平均和對稱的 SD，或中位數和不對稱的 P25、P75
-add_vertical_trace <- function(p, g, cohort, i, type, legend) {
-  col <- COL_MANY[(i - 1) %% length(COL_MANY) + 1]
-  age <- ifelse(is.finite(g$age_med), sprintf(" (%s %.1f)", LAB$median_age, g$age_med), "")
-  wave <- paste0(cohort, ", ", format(g$wave_m), LAB$wave, age)
-  if (type == "mean") {
-    y <- g$mean
-    bars <- list(type = "data", array = g$sd, color = col)
-    hover <- sprintf("%s: mean %.2f, SD %.2f, n = %d", wave, g$mean, g$sd, as.integer(g$n))
-  } else {
-    y <- g$median
-    bars <- list(type = "data", symmetric = FALSE, array = g$P75 - g$median,
-                 arrayminus = g$median - g$P25, color = col)
-    hover <- sprintf("%s: median %.2f (P25 %.2f, P75 %.2f), n = %d", wave, g$median, g$P25, g$P75,
-                     as.integer(g$n))
-  }
-  marker <- list(color = col, size = MARKER_SIZE, symbol = SYM_TWO[(i - 1) %% 2 + 1])
-  line <- list(color = col, width = LINE_W$main)
-  plotly::add_trace(p, x = g$x, y = y, type = "scatter", mode = "lines+markers", name = cohort,
-                    legendgroup = cohort, showlegend = legend, line = line, marker = marker,
-                    error_y = bars, hovertext = hover, hoverinfo = "text")
 }
 
 # y 軸的標題：統計量和量尺

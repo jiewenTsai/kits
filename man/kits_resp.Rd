@@ -4,7 +4,7 @@
 \alias{kits_resp}
 \alias{print.kits_resp}
 \alias{summary.kits_resp}
-\alias{plot.kits_resp}
+\alias{autoplot.kits_resp}
 \title{Responses with the information of each child}
 \usage{
 kits_resp(data, persons = NULL)
@@ -13,7 +13,7 @@ kits_resp(data, persons = NULL)
 
 \method{summary}{kits_resp}(object, ...)
 
-\method{plot}{kits_resp}(x, ...)
+\method{autoplot}{kits_resp}(object, ...)
 }
 \arguments{
 \item{data}{Responses: a long data.frame (\code{visit_id}, \code{item_id}, \code{item_score} and the columns of
@@ -40,7 +40,7 @@ The later functions (\code{\link[=kits_item]{kits_item()}}, \code{\link[=kits_su
 information of the child from this table; it is optional, and \code{filter()} and \code{mutate()} keep it a
 \code{kits_resp}.
 \code{print()} gives the counts and the checks, \code{summary()} the standard form of each wave, and
-\code{plot()} the design (which items each wave answered).
+\code{autoplot()} the design (which items each wave answered).
 Details: \code{vignette("kits-flow", package = "kits")}, section 0.
 }
 \examples{
@@ -50,8 +50,8 @@ resp <- kitm03$responses |>
   kits_resp()
 resp
 summary(resp)
-p <- plot(resp)
-if (interactive()) p
+library(ggplot2)
+autoplot(resp)
 
 # The information of the child goes along
 item <- kits_item(resp, scale = "lan M03")

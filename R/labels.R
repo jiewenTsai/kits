@@ -1,5 +1,5 @@
 # 圖上的英文字（標題、軸、圖例）；和 kitsPreview 的 labels.R 相同
-# 要改標題：plotly::layout(p, title = "...")
+# 要改標題：autoplot(x) + ggplot2::labs(title = "...")
 LAB <- list(
   domain = c(lan = "Language", motor = "Motor", cog = "Cognition", social = "Social",
              emotion = "Emotional"),

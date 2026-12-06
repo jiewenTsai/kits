@@ -1,70 +1,93 @@
-# plot() 的新方法：校準的類別曲線、性別 DIF、題目適配、通過月齡、偏移、篩波次。都是 plotly，有該有的線和點。
+# autoplot() 的方法：校準的類別曲線、性別 DIF、題目適配、通過月齡、偏移、篩波次。都是 ggplot，有該有的線和點。
 
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-2, -1, 1), a6 = 1.5)
 X <- kits_sim(rnorm(600, 0, 1.5), betas, seed = 1)
 item <- kits_item(X, scale = "lan M03")
-built_of <- function(p) plotly::plotly_build(p)$x
-names_of <- function(p) vapply(built_of(p)$data, function(d) as.character(d$name)[1], character(1))
 
-test_that("plot(kits_item)：每個分數一條類別機率曲線，一題一格；type = \"expected\" 一題一條線", {
-  p <- plot(item)
-  expect_s3_class(p, "plotly")
-  expect_length(built_of(p)$data, 16)   # 3 + 3 + 2 + 2 + 4 + 2 個分數
-  one <- built_of(plot(item, items = "a5"))$data
-  expect_length(one, 4)
-  probs <- kits:::algo_pcm(one[[2]]$x, coef(item)$beta[coef(item)$item_id == "a5"])$P
-  expect_equal(as.vector(one[[2]]$y), probs[, 2])
-  expected <- built_of(plot(item, type = "expected"))$data
-  expect_length(expected, 6)
-  expect_identical(names_of(plot(item, type = "expected")), paste0("a", 1:6))
-  expect_error(plot(item, items = "zz"), "zz", class = "kits_error_input")
-  expect_error(plot(item, type = "info"), "type", class = "kits_error_input")
+test_that("autoplot(kits_item)：每個分數一條類別機率曲線，一題一格；type = \"expected\" 一題一條線", {
+  skip_if_no_ggplot()
+  p <- autoplot(item)
+  expect_s3_class(p, "ggplot")
+  d <- layer_of(p, 1)
+  expect_equal(n_panels(p), 6)
+  expect_equal(nrow(unique(d[c("PANEL", "group")])), 16)   # 3 + 3 + 2 + 2 + 4 + 2 個分數
+  expect_identical(panel_names(p), paste0("a", 1:6))
+  one <- autoplot(item, items = "a5")
+  d5 <- layer_input(one, 1)
+  expect_identical(legend_labels(one), paste("Score", 0:3))
+  s1 <- d5[d5$item_score == 1, ]
+  probs <- kits:::algo_pcm(s1$theta, coef(item)$beta[coef(item)$item_id == "a5"])$P
+  expect_equal(s1$p, probs[, 2])
+  d5$item_id <- as.character(d5$item_id)
+  expect_equal(d5[c("item_id", "theta", "item_score", "p")], as.data.frame(item, what = "category", items = "a5"),
+               ignore_attr = TRUE)   # 圖的資料
+  expected <- autoplot(item, type = "expected")
+  expect_identical(legend_labels(expected), paste0("a", 1:6))
+  expect_equal(nrow(unique(layer_of(expected, 1)["group"])), 6)
+  expect_error(autoplot(item, items = "zz"), "zz", class = "kits_error_input")
+  expect_error(autoplot(item, type = "info"), "type", class = "kits_error_input")
   flat <- stats::setNames(rep(list(0), 12), sprintf("b%02d", 1:12))
   many <- kits_item(kits_sim(rnorm(600), flat, seed = 3), scale = "x")
-  expect_message(p12 <- plot(many), "first 9", class = "kits_message_data")
-  expect_length(built_of(p12)$data, 18)
+  expect_message(p12 <- autoplot(many), "first 9", class = "kits_message_data")
+  expect_equal(n_panels(p12), 9)
+  expect_equal(nrow(unique(layer_of(p12, 1)[c("PANEL", "group")])), 18)
 })
 
-test_that("plot(kits_item, type = \"observed\")：每組的通過率、上下短線、灰色的模型曲線", {
+test_that("autoplot(kits_item, type = \"observed\")：每組的通過率、上下短線、虛線的模型曲線", {
+  skip_if_no_ggplot()
   grp <- rep(c("g1", "g2"), length.out = nrow(X))
-  p <- plot(item, type = "observed", data = X, group = grp, items = c("a1", "a5"))
-  tr <- built_of(p)$data
-  expect_length(tr, 2 * (1 + 2 * 2))   # 兩格：模型 + 每組（線、短線）
-  expect_identical(tr[[1]]$name, "Model")
+  p <- autoplot(item, type = "observed", data = X, group = grp, items = c("a1", "a5"))
+  expect_equal(n_panels(p), 2)
+  expect_identical(geoms_of(p), c("GeomLine", "GeomPoint", "GeomLine", "GeomPoint", "GeomText"))
+  expect_identical(legend_labels(p, "linetype"), "Model")
+  expect_identical(legend_labels(p), c("g1", "g2"))
   b5 <- coef(item)$beta[coef(item)$item_id == "a5"]
-  model5 <- tr[[6]]
-  P <- kits:::algo_pcm(model5$x, b5)$P
-  expect_equal(as.vector(model5$y), 100 * rowSums(P[, -1]))   # step = 1：P(X >= 1)
+  model <- layer_input(p, 1)
+  model5 <- model[model$item_id == "a5", ]
+  P <- kits:::algo_pcm(model5$theta, b5)$P
+  expect_equal(model5$pct, 100 * rowSums(P[, -1]))   # step = 1：P(X >= 1)
+  ticks <- layer_input(p, 2)
+  expect_setequal(unique(layer_of(p, 2)$y), c(-4, 104))   # 上下的短線
+  expect_true(all(ticks$pass[layer_of(p, 2)$y == 104]))
+  pts <- layer_input(p, 4)
+  pts$group <- as.character(pts$group)
+  expect_equal(pts[c("item_id", "group", "theta", "pct")],
+               as.data.frame(item, what = "observed", data = X, group = grp, items = c("a1", "a5"))[c("item_id", "group", "theta", "pct")],
+               ignore_attr = TRUE)
   # 一段的通過率照手算：g1 的 a1，theta 分 0.5 一段，至少 10 人
   th <- kits_subj(X, item)$theta
   pass <- X[, "a1"] >= 1 & grp == "g1"
   bin <- (floor(th / 0.5) + 0.5) * 0.5
   hand <- tapply(pass[grp == "g1"], bin[grp == "g1"], mean)
   n <- tapply(pass[grp == "g1"], bin[grp == "g1"], length)
-  expect_equal(as.vector(tr[[2]]$y), 100 * as.vector(hand[n >= 10]))
+  g1a1 <- pts[pts$item_id == "a1" & pts$group == "g1", ]
+  expect_equal(g1a1$pct, 100 * as.vector(hand[n >= 10]))
+  expect_equal(nrow(layer_input(p, 5)), 2)   # 右下角：兩題的 infit、outfit
   # step 照題：a5 用 score >= 2，模型線跟著換
-  p2 <- plot(item, type = "observed", data = X, items = "a5", step = c(a5 = 2))
-  m2 <- built_of(p2)$data[[1]]
-  expect_equal(as.vector(m2$y), 100 * rowSums(kits:::algo_pcm(m2$x, b5)$P[, 3:4]))
-  expect_length(built_of(p2)$data, 3)   # 沒有 group：一條線
-  expect_error(plot(item, type = "observed"), "responses", class = "kits_error_input")
-  expect_error(plot(item, type = "observed", data = X, step = 0), "step", class = "kits_error_input")
-  expect_error(plot(item, type = "observed", data = X, step = c(zz = 2)), "zz",
+  p2 <- autoplot(item, type = "observed", data = X, items = "a5", step = c(a5 = 2))
+  m2 <- layer_input(p2, 1)
+  expect_equal(m2$pct, 100 * rowSums(kits:::algo_pcm(m2$theta, b5)$P[, 3:4]))
+  expect_identical(panel_names(p2), "a5 (score >= 2)")
+  expect_identical(legend_labels(p2), "All")   # 沒有 group：一條線
+  expect_error(autoplot(item, type = "observed"), "responses", class = "kits_error_input")
+  expect_error(autoplot(item, type = "observed", data = X, step = 0), "step", class = "kits_error_input")
+  expect_error(autoplot(item, type = "observed", data = X, step = c(zz = 2)), "zz",
                class = "kits_error_input")
-  expect_error(plot(item, type = "observed", data = X, items = "a3", step = 2), "a3",
+  expect_error(autoplot(item, type = "observed", data = X, items = "a3", step = 2), "a3",
                class = "kits_error_input")   # a3 只有一個步驟
   na_grp <- replace(grp, 1:5, NA)
-  expect_message(plot(item, type = "observed", data = X, group = na_grp, items = "a1"),
+  expect_message(autoplot(item, type = "observed", data = X, group = na_grp, items = "a1"),
                  "5 person-wave", class = "kits_message_data")
-  one <- plot(item, type = "observed", data = X[, "a5", drop = FALSE], items = "a5")
-  expect_length(built_of(one)$layout$annotations, 1)   # 適配算不出來：只有標題
+  one <- autoplot(item, type = "observed", data = X[, "a5", drop = FALSE], items = "a5")
+  expect_equal(nrow(layer_input(one, 5)), 0)   # 適配算不出來：沒有註記
   other <- kits_subj(X, item)
   attr(other, "scale") <- "D"
-  expect_error(plot(item, type = "observed", data = X, scores = other), "scale",
+  expect_error(autoplot(item, type = "observed", data = X, scores = other), "scale",
                class = "kits_error_scale")
 })
 
-test_that("plot(kits_dif)：每題的 dif 和 95% 信賴區間；超過 cut 的上色", {
+test_that("autoplot(kits_dif)：每題的 dif 和 95% 信賴區間；超過 cut 的上色", {
+  skip_if_no_ggplot()
   theta <- seq(-3, 3, length.out = 400)
   boys <- kits_sim(theta, betas, prefix = "b", seed = 1)
   girls <- kits_sim(theta, modifyList(betas, list(a3 = 1.5)), prefix = "g", seed = 2)
@@ -72,62 +95,65 @@ test_that("plot(kits_dif)：每題的 dif 和 95% 信賴區間；超過 cut 的�
   se <- stats::setNames(dif$items$se, dif$items$item_id)
   expect_identical(names(se), dif$items$item_id)
   expect_true(all(se > 0 & se < 1))
-  p <- plot(dif)
-  data <- built_of(p)$data
-  flagged <- data[[which(grepl("Favors boy", names_of(p)))]]
-  expect_identical(as.character(flagged$y), "a3")
-  expect_equal(as.vector(flagged$error_x$array), 1.96 * unname(se["a3"]))
-  expect_length(built_of(plot(dif, items = c("a1", "a2")))$data, 1)
-  expect_error(plot(dif, cut = -1), "cut", class = "kits_error_input")
+  p <- autoplot(dif)
+  d <- layer_input(p, 3)
+  flagged <- d[grepl("Favors boy", d$legend), ]
+  expect_identical(as.character(flagged$item_id), "a3")
+  expect_equal(flagged$upper - flagged$dif, 1.96 * unname(se["a3"]))
+  expect_equal(unname(legend_values(p)[grepl("Favors boy", names(legend_values(p)))]), "#0072B2")
+  expect_equal(layer_input(p, 1)$xintercept %||% layer_of(p, 1)$xintercept, c(-0.3, 0, 0.3))   # cut 的線
+  expect_identical(legend_labels(autoplot(dif, items = c("a1", "a2"))), "Within the cut")
+  expect_error(autoplot(dif, cut = -1), "cut", class = "kits_error_input")
 })
 
-test_that("plot(kits_itemfit)：infit 和 outfit 每題一點，可以接受的範圍畫成灰色的帶", {
+test_that("autoplot(kits_itemfit)：infit 和 outfit 每題一點，可以接受的範圍畫成灰色的帶", {
+  skip_if_no_ggplot()
   fit <- fit_of(X, item)
-  b <- built_of(plot(fit))
-  stat_of <- function(d) sub(":.*", "", d$name)   # 每條是一種統計量、一種 flag，例如 infit: ok
-  stats <- vapply(b$data, stat_of, character(1))
-  expect_identical(unique(stats), c("infit", "outfit"))
-  infit_traces <- b$data[stats == "infit"]
-  y <- unlist(lapply(infit_traces, \(d) d$y))
-  x <- unlist(lapply(infit_traces, \(d) as.character(d$x)))
-  expect_equal(y[match(fit$item_id, x)], fit$infit)
-  band <- Filter(function(s) identical(s$fillcolor, "rgba(127,127,127,0.15)"), b$layout$shapes)
-  expect_equal(c(band[[1]]$y0, band[[1]]$y1), c(0.6, 1.4))
-  outfit_only <- built_of(plot(fit, type = "outfit"))$data
-  expect_true(all(startsWith(vapply(outfit_only, \(d) d$name, character(1)), "outfit: ")))
-  expect_error(plot(fit, range = c(1.4, 0.6)), "range", class = "kits_error_input")
+  p <- autoplot(fit)
+  d <- layer_input(p, 2)
+  expect_identical(levels(d$stat), c("infit", "outfit"))
+  infit <- d[d$stat == "infit", ]
+  expect_equal(infit$value[match(fit$item_id, infit$item_id)], fit$infit)
+  band <- layer_of(p, 1)
+  expect_equal(c(band$ymin, band$ymax), c(0.6, 1.4))
+  outfit_only <- layer_input(autoplot(fit, type = "outfit"), 2)
+  expect_true(all(outfit_only$stat == "outfit"))
+  expect_error(autoplot(fit, range = c(1.4, 0.6)), "range", class = "kits_error_input")
 })
 
-test_that("plot(kits_drift)：新舊門檻和那條線；偏移的題上色；type = \"difference\" 是到線的距離", {
+test_that("autoplot(kits_drift)：新舊門檻和那條線；偏移的題上色；type = \"difference\" 是到線的距離", {
+  skip_if_no_ggplot()
   new <- kits_sim(rnorm(600, 0.5, 1.5), modifyList(betas, list(a3 = 2)), prefix = "n", seed = 2)
   drift <- kits_drift(new, item)
-  p <- plot(drift)
-  nm <- names_of(p)
+  p <- autoplot(drift)
+  nm <- legend_labels(p)
   expect_true(any(grepl("^Final line", nm)))
-  drifted <- built_of(p)$data[[which(nm == "Drift (step dropped)")]]
-  expect_match(drifted$hovertext[1], "^a3:1")
-  diff <- built_of(plot(drift, type = "difference"))$data
-  all_y <- unlist(lapply(diff, function(d) d$y))
+  pts <- layer_input(p, 2)
+  expect_match(pts$step[pts$legend == "Drift (step dropped)"][1], "^a3:1")
+  expect_equal(unname(legend_values(p)["Drift (step dropped)"]), "#D55E00")
+  diff <- layer_of(autoplot(drift, type = "difference"), 2)
   resid <- drift$points$resid
-  expect_setequal(round(all_y[is.finite(all_y)], 10), round(resid[is.finite(resid)], 10))
-  expect_error(plot(drift, items = "zz"), "zz", class = "kits_error_input")
+  expect_setequal(round(diff$y, 10), round(resid[is.finite(resid)], 10))
+  expect_error(autoplot(drift, items = "zz"), "zz", class = "kits_error_input")
 })
 
-test_that("plot(kits_norm_screen)：每個波次最低分的比例；拿掉的波次是橘色；cut 是虛線", {
+test_that("autoplot(kits_norm_screen)：每個波次最低分的比例；拿掉的波次是橘色；cut 是虛線", {
+  skip_if_no_ggplot()
   set.seed(5)
   age <- runif(900, 3, 30)
   wave <- round(age / 6) * 6
   D <- 20 + 15 * log(age) + rnorm(900, 0, 3)
   D[wave == 6][1:60] <- min(D[wave == 6])
   screen <- kits_norm_screen(D, wave)
-  b <- built_of(plot(screen))
-  expect_identical(vapply(b$data, function(d) d$name, character(1)), c("In the norms", "Left out"))
-  expect_identical(as.character(b$data[[2]]$x), "6")
-  lines <- Filter(function(s) identical(s$type, "line"), b$layout$shapes)
-  expect_equal(lines[[1]]$y0, screen$cut)
+  p <- autoplot(screen)
+  expect_identical(legend_labels(p, "fill"), c("In the norms", "Left out"))
+  d <- layer_input(p, 1) %||% p$data
+  expect_identical(as.character(d$wave[d$legend == "Left out"]), "6")
+  expect_equal(layer_of(p, 2)$yintercept, screen$cut)
 })
 
-test_that("plot(kits_item_table)：DIF 的顏色照方向（focal 橘、ref 藍）；男女以外的組也可以畫", {
+test_that("autoplot(kits_item_table)：DIF 的顏色照方向（focal 橘、ref 藍）；男女以外的組也可以畫", {
+  skip_if_no_ggplot()
   set.seed(1)
   age <- stats::runif(800, 3, 24)
   D <- 20 + 15 * log(age) + stats::rnorm(800, 0, 3)
@@ -143,18 +169,26 @@ test_that("plot(kits_item_table)：DIF 的顏色照方向（focal 橘、ref 藍�
   expect_identical(tab$DIF[match(c("a2", "a3"), tab$item_id)], c("favors F", "favors M"))
   expect_true(all(tab$empirical))   # 每題都畫在觀察到的 50% 通過月齡
   expect_identical(tab$x, tab$age50)
-  colour_of <- function(p, name) {
-    tr <- Filter(\(d) identical(d$name, name), plotly::plotly_build(p)$x$data)
-    tr[[1]]$marker$color
-  }
-  p <- plot(tab)
+  colour_of <- function(p, name) unname(legend_values(p)[name])
+  p <- autoplot(tab)
   expect_identical(colour_of(p, "Favors F"), "#D55E00")
   expect_identical(colour_of(p, "Favors M"), "#0072B2")
-  expect_s3_class(plot(tab, type = "ladder", ages = c(6, 12, 18)), "plotly")
+  expect_s3_class(autoplot(tab, type = "ladder", ages = c(6, 12, 18)), "ggplot")
   # 男女：和以前相同的顏色（ref = "girl" 時也一樣）
   attr(dif, "groups") <- list(ref = "girl", focal = "boy", n = c(girl = 400, boy = 400))
   tab_g <- kits_item_table(thr, norm, data = pass, dif = dif)
-  p <- plot(tab_g)
+  p <- autoplot(tab_g)
   expect_identical(colour_of(p, "Favors girls"), "#D55E00")
   expect_identical(colour_of(p, "Favors boys"), "#0072B2")
+})
+
+test_that("圖裡不留作答資料：autoplot() 的圖只有畫圖用的小表", {
+  skip_if_no_ggplot()
+  big <- kits_sim(rnorm(3000, 0, 1.5), betas, seed = 4)
+  size <- function(n) {
+    Xn <- big[seq_len(n), ]
+    length(serialize(autoplot(item, type = "observed", data = Xn, items = "a1"), NULL))
+  }
+  # 作答多 5 倍，圖只多一點（多的是上下短線和段落；不是整份作答）
+  expect_lt(size(3000) - size(600), length(serialize(big, NULL)) / 2)
 })

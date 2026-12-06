@@ -60,23 +60,22 @@ test_that("A1 訊息和錯誤預設不給 visit_id，只給人數；kits.show_id
   expect_match(tryCatch(kits_item(Y), error = conditionMessage), rownames(young)[1], fixed = TRUE)
 })
 
-test_that("A1 plot(norm, scores = )：預設分組畫（沒有個人的點，少於 5 人的格不畫）；persons = \"points\" 才畫每個人", {
+test_that("A1 autoplot(norm, scores = )：預設分組畫（沒有個人的點，少於 5 人的格不畫）；persons = \"points\" 才畫每個人", {
+  skip_if_no_ggplot()
   set.seed(1)
   age <- runif(600, 3, 36)
   D <- 20 + 15 * log(age) + rnorm(600, 0, 3)
   norm <- kits_norms(D, age, ages = seq(3, 36, by = 3), degrees = c(3, 2, 1, 1))
   children <- data.frame(theta = D, age_m = age)
-  built <- plotly::plotly_build(plot(norm, scores = children))$x$data
-  types <- vapply(built, \(t) if (is.null(t$type)) "" else t$type, "")
-  expect_true("heatmap" %in% types)
-  expect_false(any(vapply(built, \(t) identical(t$mode, "markers"), TRUE)))
-  heat <- built[[which(types == "heatmap")]]
-  z <- unlist(heat$z)
-  expect_true(all(is.na(z) | z >= 5))
-  expect_false(any(D %in% unlist(heat$y)))
-  pts <- plotly::plotly_build(plot(norm, scores = children, persons = "points"))$x$data
-  expect_true(any(vapply(pts, \(t) identical(t$mode, "markers") && length(t$x) == 600, TRUE)))
-  expect_error(plot(norm, scores = children, persons = "dots"), class = "kits_error_input")
+  p <- autoplot(norm, scores = children)
+  expect_identical(geoms_of(p), c("GeomTile", "GeomLine"))
+  heat <- layer_input(p, 1)
+  expect_true(all(heat$n >= 5))
+  expect_false(any(D %in% heat$theta))
+  pts <- autoplot(norm, scores = children, persons = "points")
+  expect_identical(geoms_of(pts), c("GeomPoint", "GeomLine"))
+  expect_equal(nrow(layer_input(pts, 1)), 600)
+  expect_error(autoplot(norm, scores = children, persons = "dots"), class = "kits_error_input")
 })
 
 # ---- A2、A3 疊表 --------------------------------------------------------------------------------------------
@@ -290,19 +289,19 @@ test_that("A11 kits_dif_combine() 的世代名：預設是參數的名字（或 
                class = "kits_error_input")
 })
 
-test_that("A11 世代和性別的名字從資料拿：plot(kits_vertical)、照組的常模的 plot()", {
+test_that("A11 世代和性別的名字從資料拿：autoplot(kits_vertical)、照組的常模的 autoplot()", {
+  skip_if_no_ggplot()
   s <- data.frame(cohort = rep(c("A", "B"), each = 400),
                   wave_m = c(rep(c(24, 36), each = 200), rep(c(36, 48), each = 200)),
                   theta = rnorm(800, 65, 4))
-  expect_s3_class(plot(kits_vertical(s), type = "median"), "plotly")
+  expect_identical(legend_labels(autoplot(kits_vertical(s), type = "median")), c("A", "B"))
   age <- runif(600, 3, 24)
   sex <- rep(c("F", "M"), 300)
   fit <- suppressWarnings(kits_norms(20 + 15 * log(age) + rnorm(600, 0, 3), age, ages = 3:24,
                                      degrees = c(3, 2, 1, 1), by = data.frame(sex = sex)))
-  p <- plot(fit)
-  expect_s3_class(p, "plotly")
-  names_of <- vapply(plotly::plotly_build(p)$x$layout$annotations, function(a) a$text, character(1))
-  expect_true(all(c("F", "M") %in% names_of))
+  p <- autoplot(fit)
+  expect_s3_class(p, "ggplot")
+  expect_true(all(c("F", "M") %in% panel_names(p)))
 })
 
 # ---- B 常模的警告、存圖 --------------------------------------------------------------------------------------

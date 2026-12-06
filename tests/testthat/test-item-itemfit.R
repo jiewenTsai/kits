@@ -1,5 +1,5 @@
 # kits 0.23.0：kits_item() 算題目適配（item$itemfit），和 fit_of(data, item) 同一個表；
-# 印出一行、診斷一列（note，不是 warn）、plot(item, type = "fit")、算不出來時 NULL、可以分享、kits_omni() 也有
+# 印出一行、診斷一列（note，不是 warn）、autoplot(item, type = "fit")、算不出來時 NULL、可以分享、kits_omni() 也有
 
 betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = c(-2, -1, 1), a6 = -1.5, a7 = 1.5,
               a8 = c(-0.5, 0.5))
@@ -90,7 +90,7 @@ test_that("印出：範圍內和範圍外各一行，在 Next: 之前，每行�
   expect_identical(which(out == line) + 1L, which(startsWith(out, "Next:")))
   out <- printed(noisy)
   expect_identical(fit_text(out), paste0("Item fit (conditional): 1 of 8 items outside 0.6-1.4 ",
-                                         "(1 underfit: a3); see x$itemfit, plot(x, type = \"fit\")."))
+                                         "(1 underfit: a3); see x$itemfit, autoplot(x, type = \"fit\")."))
   # 很多題在範圍外（7 題反向計分）：最多 5 個題號，再加 ...；太長時斷行，每行最多 100 字
   b <- stats::setNames(as.list(seq(-2, 2, length.out = 24)), sprintf("motor_item_%02d", 1:24))
   many_X <- kits_sim(seq(-3, 3, length.out = 400), b, seed = 3)
@@ -104,9 +104,9 @@ test_that("印出：範圍內和範圍外各一行，在 Next: 之前，每行�
   expect_match(fit_lines[1], head)
   all_text <- paste(fit_lines, collapse = " ")
   expect_identical(lengths(regmatches(all_text, gregexpr("motor_item_", all_text))), 5L)
-  expect_match(all_text, "motor_item_05, ...); see x$itemfit, plot(x, type = \"fit\").", fixed = TRUE)
-  # 範圍是 plot() 的預設（只寫一次）
-  expect_identical(kits:::itemfit_range(), eval(formals(kits:::plot.kits_itemfit)$range))
+  expect_match(all_text, "motor_item_05, ...); see x$itemfit, autoplot(x, type = \"fit\").", fixed = TRUE)
+  # 範圍是 autoplot() 的預設（只寫一次）
+  expect_identical(kits:::itemfit_range(), eval(formals(kits:::autoplot.kits_itemfit)$range))
 })
 
 test_that("診斷：item fit 一列；範圍外是 note（說出題號），範圍內是 ok；從來不是 warn", {
@@ -128,20 +128,19 @@ test_that("診斷：item fit 一列；範圍外是 note（說出題號），範�
   expect_false(any(dn$status == "warn"))
 })
 
-test_that("plot(item, type = \"fit\") 和 plot(kits_itemfit()) 同一張圖；items = 選題號；預設的 type 不變", {
-  data_of <- function(p) plotly::plotly_build(p)$x$data
-  layout_of <- function(p) plotly::plotly_build(p)$x$layout[c("title", "shapes", "xaxis", "yaxis")]
-  p_item <- plot(noisy, type = "fit")
-  p_fit <- plot(fit_of(noisy_X, noisy))
-  expect_s3_class(p_item, "plotly")
+test_that("autoplot(item, type = \"fit\") 和 autoplot(kits_itemfit()) 同一張圖；items = 選題號；預設的 type 不變", {
+  skip_if_no_ggplot()
+  data_of <- function(p) layer_of(p, 2)
+  p_item <- autoplot(noisy, type = "fit")
+  p_fit <- autoplot(fit_of(noisy_X, noisy))
+  expect_s3_class(p_item, "ggplot")
   expect_equal(data_of(p_item), data_of(p_fit))
-  expect_equal(layout_of(p_item), layout_of(p_fit))
-  p_two <- plot(noisy, type = "fit", items = c("a1", "a3"))
-  expect_equal(data_of(p_two), data_of(plot(fit_of(noisy_X, noisy), items = c("a1", "a3"))))
-  expect_identical(sort(unlist(lapply(data_of(p_two), \(d) as.character(d$x)))),
-                   c("a1", "a1", "a3", "a3"))
-  expect_error(plot(noisy, type = "fit", items = "zz"), class = "kits_error_input")
-  expect_identical(eval(formals(kits:::plot.kits_item)$type)[1], "category")
+  expect_equal(labs_of(p_item), labs_of(p_fit))
+  p_two <- autoplot(noisy, type = "fit", items = c("a1", "a3"))
+  expect_equal(data_of(p_two), data_of(autoplot(fit_of(noisy_X, noisy), items = c("a1", "a3"))))
+  expect_identical(sort(as.character(layer_input(p_two, 2)$item_id)), c("a1", "a1", "a3", "a3"))
+  expect_error(autoplot(noisy, type = "fit", items = "zz"), class = "kits_error_input")
+  expect_identical(eval(formals(kits:::autoplot.kits_item)$type)[1], "category")
 })
 
 test_that("算不出來時 item$itemfit 是 NULL、診斷有 note，校準照常完成", {
@@ -155,7 +154,9 @@ test_that("算不出來時 item$itemfit 是 NULL、診斷有 note，校準照常
   expect_identical(row$status, "note")
   expect_match(row$message, "not computed .*zero or a perfect score")
   expect_true("Item fit: not computed; see summary(x)." %in% printed(it))
-  expect_error(plot(it, type = "fit"), "no item fit", class = "kits_error_input")
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    expect_error(autoplot(it, type = "fit"), "no item fit", class = "kits_error_input")
+  }
   expect_error(fit_of(Y, it), class = "kits_error_fit")   # kits_itemfit() 照舊停下來
   # 舊的物件（沒有 itemfit 這個元素）：不印那一行
   old <- item
@@ -185,7 +186,7 @@ test_that("kits_omni()：x$item$itemfit、印出（指向 x$item）、診斷", {
   out <- utils::capture.output(print(k))
   expect_identical(fit_text(out, "^Abilities"),
                    paste0("Item fit (conditional): 1 of 8 items outside 0.6-1.4 (1 underfit: a3); ",
-                          "see x$item$itemfit, plot(x$item, type = \"fit\")."))
+                          "see x$item$itemfit, autoplot(x$item, type = \"fit\")."))
   expect_true(all(nchar(out) <= 100))
   expect_lt(grep("^Item fit", out), grep("^Abilities", out))
   expect_identical(sum(startsWith(out, "Next:")), 1L)
@@ -209,7 +210,7 @@ test_that("flag：underfit 優先、不然 overfit、其他 ok；剛好在 0.6�
   want <- c("ok", "ok", "underfit", "overfit", "underfit", "underfit", "overfit", NA, "underfit",
             "ok", NA)
   expect_identical(kits:::itemfit_flag(infit, outfit), want)
-  # 範圍是 plot() 的預設；給別的範圍時照那個範圍
+  # 範圍是 autoplot() 的預設；給別的範圍時照那個範圍
   expect_identical(kits:::itemfit_flag(1.45, 1, c(0.5, 1.5)), "ok")
   # 表裡的欄：在 outfit 後面，照同一個規則
   fit <- noisy$itemfit
@@ -233,7 +234,7 @@ test_that("印出和診斷：範圍外的題分成 underfit 和 overfit，underf
                                         "overfit", "underfit"))
   line <- paste0("Item fit (conditional): 6 of 8 items outside 0.6-1.4 ",
                  "(3 underfit, 3 overfit: a2, a6, a8, a1, a4, ...); ",
-                 "see x$itemfit, plot(x, type = \"fit\").")
+                 "see x$itemfit, autoplot(x, type = \"fit\").")
   out <- printed(both)
   expect_identical(fit_text(out), line)
   expect_true(all(nchar(out) <= 100))
@@ -241,7 +242,7 @@ test_that("印出和診斷：範圍外的題分成 underfit 和 overfit，underf
   low <- with_fit(item, infit = c(0.5, rep(1, 7)), outfit = rep(1, 8))
   expect_identical(fit_text(printed(low)),
                    paste0("Item fit (conditional): 1 of 8 items outside 0.6-1.4 (1 overfit: a1); ",
-                          "see x$itemfit, plot(x, type = \"fit\")."))
+                          "see x$itemfit, autoplot(x, type = \"fit\")."))
   # 全部在範圍內的句子不變
   line <- "Item fit (conditional): infit and outfit within 0.6-1.4 for all 8 items."
   expect_true(line %in% printed(item))
@@ -260,17 +261,17 @@ test_that("印出和診斷：範圍外的題分成 underfit 和 overfit，underf
   expect_identical(printed(old), out)
 })
 
-test_that("plot()：點的顏色是 flag（underfit 橘、overfit 藍、ok 灰），照圖的範圍", {
-  traces <- plotly::plotly_build(plot(noisy, type = "fit"))$x$data
-  names_of <- vapply(traces, \(d) d$name, character(1))
-  expect_identical(names_of, c("infit: underfit", "infit: ok", "outfit: underfit", "outfit: ok"))
-  expect_identical(vapply(traces, \(d) d$marker$color, character(1)),
-                   c("#D55E00", "#7F7F7F", "#D55E00", "#7F7F7F"))
-  expect_identical(vapply(traces, \(d) d$marker$symbol, character(1)),
-                   c("circle", "circle", "square", "square"))
-  expect_identical(as.character(traces[[1]]$x), "a3")
-  wide <- plotly::plotly_build(plot(noisy$itemfit, range = c(0.1, 10)))$x$data
-  expect_identical(vapply(wide, \(d) d$name, character(1)), c("infit: ok", "outfit: ok"))
+test_that("autoplot()：點的顏色是 flag（underfit 橘、overfit 藍、ok 灰），照圖的範圍", {
+  skip_if_no_ggplot()
+  p <- autoplot(noisy, type = "fit")
+  expect_identical(legend_labels(p), c("underfit", "ok"))
+  expect_identical(unname(legend_values(p)), c("#D55E00", "#7F7F7F"))
+  expect_identical(legend_labels(p, "shape"), c("infit", "outfit"))
+  expect_identical(unname(legend_values(p, "shape")), c(16, 15))   # 圓、方
+  d <- layer_input(p, 2)
+  expect_identical(unique(as.character(d$item_id[d$flag == "underfit"])), "a3")
+  wide <- autoplot(noisy$itemfit, range = c(0.1, 10))
+  expect_identical(legend_labels(wide), "ok")
 })
 
 test_that("type：conditional（預設，item$itemfit 也是）和 wle；記在 attr 和 info；印出第一行、圖的標題", {
@@ -289,8 +290,9 @@ test_that("type：conditional（預設，item$itemfit 也是）和 wle；記在 
                                   "within each item pattern"))
   expect_match(utils::capture.output(kits:::print.kits_itemfit(wle))[1], "^Item fit \\(wle\\)")
   expect_identical(attr(cond[1:3, ], "type"), "conditional")   # 選列時留著
-  title <- plotly::plotly_build(plot(cond))$x$layout$title$text
-  expect_match(title, "Item fit (conditional): mean squares", fixed = TRUE)
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    expect_match(labs_of(autoplot(cond))$title, "Item fit (conditional): mean squares", fixed = TRUE)
+  }
 })
 
 test_that("conditional：給定原始分，各題的條件期望值加起來是原始分；一題的題本、0 分、滿分不算", {

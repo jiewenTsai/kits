@@ -1,4 +1,4 @@
-# 圖（plotly）：都能建出來、資料不是空的；輸入檢查
+# 圖（ggplot2 的 autoplot()）：都能建出來、畫的資料對；輸入檢查
 set.seed(1)
 
 test_that("圖的英文字：代碼有名稱；沒有對照的代碼照印", {
@@ -20,9 +20,11 @@ test_that("比常模最大月齡還難、又沒有 age50 的題：圖會列出�
                       DIF = "none", stem = c("x", "y"))
   out <- old_item_positions(items, norm)
   expect_true(is.na(out$x[2]))
+  skip_if_no_ggplot()
   expect_message(p <- old_plot_growth(norm, out, "lan"), "hard")
-  notes <- vapply(plotly::plotly_build(p)$x$layout$annotations, function(a) a$text, character(1))
+  notes <- layer_input(p, 3)$text   # 右下角的註記：沒畫的題
   expect_true(any(grepl("hard", notes)))
+  expect_identical(layer_input(p, 2)$item_id, "a1")   # 只畫 a1
   expect_error(old_plot_growth(norm, transform(out, DIF = "girls"), "lan"), "DIF")
   expect_error(old_plot_growth(norm, out, "language"), "language")
 })
@@ -30,11 +32,13 @@ test_that("比常模最大月齡還難、又沒有 age50 的題：圖會列出�
 test_that("kits_plot_ladder：沒有名稱的欄代碼照印", {
   items <- data.frame(item_id = "a1", score = "motor", column = "motor", D = 40, DIF = "none", stem = "x",
                       age50 = 5, age_reach = 5)
+  skip_if_no_ggplot()
   p <- old_plot_ladder(items, columns = "motor", marks = data.frame(age_m = 6, D = 45))
-  expect_equal(as.character(plotly::plotly_build(p)$x$layout$xaxis$ticktext), "motor")
+  expect_equal(ggplot2::ggplot_build(p)$layout$panel_params[[1]]$x$get_labels(), "motor")
 })
 
-test_that("四種報告的圖都能建出 plotly 物件", {
+test_that("四種報告的圖都能建出 ggplot 物件", {
+  skip_if_no_ggplot()
   norm <- data.frame(score = "lan", age_m = 3:24)
   norm$P50 <- 20 + 15 * log(norm$age_m)
   for (q in c(3, 10, 90, 97)) norm[[paste0("P", q)]] <- norm$P50 + qnorm(q / 100) * 4
@@ -48,12 +52,12 @@ test_that("四種報告的圖都能建出 plotly 物件", {
   plots <- list(
     old_plot_growth(norm, items, "lan"),
     old_plot_ladder(items, "lan", old_ladder_marks(norm, "lan", ages = c(6, 12))),
-    plot(kits_vertical(s), type = "median"),
-    plot(fit)
+    autoplot(kits_vertical(s), type = "median"),
+    autoplot(fit)
   )
   for (p in plots) {
-    expect_s3_class(p, "plotly")
-    expect_gt(length(plotly::plotly_build(p)$x$data), 0)
+    expect_s3_class(p, "ggplot")
+    expect_gt(sum(vapply(seq_along(p$layers), function(i) nrow(layer_of(p, i)), 1L)), 0)
   }
 })
 
@@ -61,54 +65,59 @@ test_that("圖 C：實際月齡和波次名稱差超過 1 個月時，標題下�
   s <- data.frame(cohort = "M36", wave_m = rep(c(72, 84), each = 300),
                   age_m = rep(c(72.0, 86.5), each = 300),
                   theta = rnorm(600, 95, 4))
-  title <- plotly::plotly_build(plot(kits_vertical(s), type = "median"))$x$layout$title
-  if (is.list(title)) title <- title$text
+  skip_if_no_ggplot()
+  title <- labs_of(autoplot(kits_vertical(s), type = "median"))$title
   expect_match(title, "84-month wave 86.5")
   expect_no_match(title, "72-month wave")
 })
 
-test_that("plot() 的方法：Wright map、連結、常模都是 plotly", {
+test_that("autoplot() 的方法：Wright map（patchwork）、連結、常模都是 ggplot", {
+  skip_if_no_ggplot()
+  skip_if_not_installed("patchwork")
   betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
   X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
   k <- kits_omni(X)
-  p <- plot(k)
-  expect_s3_class(p, "plotly")
-  built <- plotly::plotly_build(p)
-  expect_gt(length(built$x$data), 1)
+  p <- autoplot(k)
+  expect_s3_class(p, "patchwork")
+  expect_gt(nrow(layer_of(p[[1]], 1)), 1)   # 孩子（分組的人數）
+  expect_equal(nrow(layer_of(p[[2]], 1)), nrow(coef(k$item)))   # 每個門檻一點
   from <- c(-2, -1, 0, 1, 2, 3, 0.5, 1.5)
   to <- 1 + from
   to[8] <- to[8] + 3   # 第 8 點會被篩掉
   link <- link_of_points(from, to, id = paste0("p", 1:8))
   expect_equal(link$dropped, "p8")
-  pl <- kits:::plot.kits_link(link)   # 測試時 kitsPreview 也載入，直接叫這裡的方法
-  expect_s3_class(pl, "plotly")
-  names_of <- vapply(plotly::plotly_build(pl)$x$data, function(d) if (is.null(d$name)) "" else as.character(d$name), character(1))
+  pl <- autoplot(link)
+  expect_s3_class(pl, "ggplot")
+  names_of <- legend_labels(pl)
   expect_true(any(grepl("Before screening", names_of)))
   expect_true(any(grepl("Screening band", names_of)))
   expect_true(all(c("Kept", "Dropped") %in% names_of))
   norm <- data.frame(age_m = c(6, 12, 18), mu = c(40, 55, 62), sigma = 5, epsilon = 0, delta = 1,
                      P3 = c(31, 46, 53), P50 = c(40, 55, 62), P97 = c(49, 64, 71))
   norm <- structure(list(table = kits_table(norm)), class = "kits_norms")
-  expect_s3_class(plot(norm, pct = c(3, 50, 97)), "plotly")
-  expect_s3_class(plot(norm, pct = c(3, 50, 97),
-                       scores = data.frame(theta = c(40, 50), age_m = c(6, 12))), "plotly")
-  expect_error(plot(norm, pct = 1), "P1")
-  expect_error(plot(norm, scores = data.frame(theta = 1)), "age_m")
+  expect_s3_class(autoplot(norm, pct = c(3, 50, 97)), "ggplot")
+  expect_s3_class(autoplot(norm, pct = c(3, 50, 97),
+                           scores = data.frame(theta = c(40, 50), age_m = c(6, 12))), "ggplot")
+  expect_error(autoplot(norm, pct = 1), "P1")
+  expect_error(autoplot(norm, scores = data.frame(theta = 1)), "age_m")
 })
 
 test_that("Wright map：人的長條是灰色（不透明），題目步驟是藍色", {
+  skip_if_no_ggplot()
+  skip_if_not_installed("patchwork")
   betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = -0.5)
   X <- kits_sim(seq(-3, 3, length.out = 300), betas, seed = 1)
-  built <- plotly::plotly_build(kits:::plot.kits_omni(kits_omni(X)))   # 測試時 kitsPreview 也載入，直接叫這裡的方法
-  bars <- Filter(function(d) identical(d$type, "bar"), built$x$data)
-  steps <- Filter(function(d) identical(d$mode, "markers"), built$x$data)
-  expect_equal(bars[[1]]$marker$color, PAL$gray)
-  expect_null(bars[[1]]$marker$opacity)
-  expect_true(length(steps) > 0)
-  expect_true(all(vapply(steps, function(d) d$marker$color == PAL$blue, logical(1))))
+  p <- autoplot(kits_omni(X))
+  bars <- layer_of(p[[1]], 1)
+  steps <- layer_of(p[[2]], 1)
+  expect_true(all(bars$fill == PAL$gray))
+  expect_true(all(is.na(bars$alpha)))
+  expect_gt(nrow(steps), 0)
+  expect_true(all(steps$colour == PAL$blue))
 })
 
 test_that("DIF 的顏色：kits_dif -> kits_dif_combine -> 成長曲線和階梯；none 灰、girls 橘、boys 藍、inconsistent 黑", {
+  skip_if_no_ggplot()
   pal <- c(none = "#7F7F7F", `favors girls` = "#D55E00", `favors boys` = "#0072B2", inconsistent = "#000000")
   b <- list(a1 = c(-1, 0), a2 = 0.5, a3 = -0.5, a4 = 0, a5 = 1)
   th <- seq(-3, 3, length.out = 300)
@@ -128,25 +137,28 @@ test_that("DIF 的顏色：kits_dif -> kits_dif_combine -> 成長曲線和階梯
   items <- data.frame(item_id = dif$item_id, score = "lan", column = "lan", D = c(40, 50, 55, 60, 65),
                       age50 = c(4, 8, 11, 15, 20), DIF = dif$DIF, stem = paste("Item", dif$item_id))
   items <- old_item_positions(items, norm)
-  built <- plotly::plotly_build(old_plot_growth(norm, items, "lan"))$x$data
-  markers <- Filter(function(tr) identical(tr$mode, "markers"), built)
-  got <- vapply(markers, function(tr) tr$marker$color[1], character(1))
-  names(got) <- vapply(markers, function(tr) tr$legendgroup, character(1))
+  growth <- old_plot_growth(norm, items, "lan")
+  pts <- layer_of(growth, 2)
+  dif_of <- items$DIF[match(layer_input(growth, 2)$item_id, items$item_id)]
+  got <- tapply(pts$colour, dif_of, unique)
   expect_setequal(names(got), names(pal))
-  expect_equal(toupper(got[names(pal)]), toupper(unname(pal)), ignore_attr = TRUE)
+  expect_equal(toupper(unlist(got[names(pal)])), toupper(unname(pal)), ignore_attr = TRUE)
   marks <- old_ladder_marks(norm, "lan", ages = c(6, 12))
-  ladder <- plotly::plotly_build(old_plot_ladder(items, "lan", marks))$x$data
-  lines <- Filter(function(tr) identical(tr$mode, "lines") && !is.null(tr$legendgroup), ladder)
-  got <- vapply(lines, function(tr) tr$line$color, character(1))
-  names(got) <- vapply(lines, function(tr) tr$legendgroup, character(1))
-  expect_equal(toupper(got[names(pal)]), toupper(unname(pal)), ignore_attr = TRUE)
+  ladder <- old_plot_ladder(items, "lan", marks)
+  rungs <- layer_of(ladder, 3)
+  dif_of <- items$DIF[match(layer_input(ladder, 3)$item_id, items$item_id)]
+  got <- tapply(rungs$colour, dif_of, unique)
+  expect_equal(toupper(unlist(got[names(pal)])), toupper(unname(pal)), ignore_attr = TRUE)
 })
 
-test_that("Wright map：兩格之間只有一點空隙，刻度還在", {
+test_that("Wright map：左 1、右 3，兩邊的 theta 軸相同，每題一個刻度", {
+  skip_if_no_ggplot()
+  skip_if_not_installed("patchwork")
   k <- kits_omni(kits_sim(rnorm(300), list(a1 = c(-1, 0), a2 = 0.5, a3 = -0.5), seed = 1))
-  lay <- plotly::plotly_build(kits:::plot.kits_omni(k))$x$layout
-  gap <- lay$xaxis2$domain[1] - lay$xaxis$domain[2]
-  expect_gt(gap, 0)
-  expect_lt(gap, 0.02)
-  expect_equal(length(lay$xaxis2$ticktext), 3)
+  p <- autoplot(k)
+  expect_equal(p$patches$layout$widths, c(1, 3))
+  y1 <- ggplot2::ggplot_build(p[[1]])$layout$panel_params[[1]]$y.range
+  y2 <- ggplot2::ggplot_build(p[[2]])$layout$panel_params[[1]]$y.range
+  expect_equal(y1, y2)
+  expect_equal(ggplot2::ggplot_build(p[[2]])$layout$panel_params[[1]]$x$get_labels(), c("a1", "a3", "a2"))   # 由易到難（第一步的門檻）
 })

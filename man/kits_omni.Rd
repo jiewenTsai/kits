@@ -3,14 +3,14 @@
 \name{kits_omni}
 \alias{kits_omni}
 \alias{print.kits_omni}
-\alias{plot.kits_omni}
+\alias{autoplot.kits_omni}
 \title{Calibrate and score in one step}
 \usage{
 kits_omni(data, ..., scale = NULL, fixed_params = NULL, persons = NULL)
 
 \method{print}{kits_omni}(x, digits = 2, ...)
 
-\method{plot}{kits_omni}(x, ...)
+\method{autoplot}{kits_omni}(object, ...)
 }
 \arguments{
 \item{data}{For \code{type = "observed"}: the responses (as in \code{\link[=kits_item]{kits_item()}}).}
@@ -35,6 +35,8 @@ by \code{group}, as in \code{\link[=kits_dif]{kits_dif()}}.}
 \item{x}{A \code{kits_omni}.}
 
 \item{digits}{Decimals to print (only the printout is rounded; the object keeps full precision).}
+
+\item{object}{A \code{kits_omni}, for \code{autoplot()}: the Wright map (ggplot2 and patchwork).}
 }
 \value{
 A \code{kits_omni}: a list with \code{item} (the \code{\link[=kits_item]{kits_item()}} result), \code{subj} (the \code{\link[=kits_subj]{kits_subj()}} result),
@@ -44,7 +46,7 @@ A \code{kits_omni}: a list with \code{item} (the \code{\link[=kits_item]{kits_it
 \code{\link[=kits_item]{kits_item()}} and then \code{\link[=kits_subj]{kits_subj()}} on the same data.
 Use it when no link is needed in between (for example a single cohort).
 With linking, call the two functions separately.
-\code{plot()} draws a Wright map: the abilities and the step thresholds on the same theta axis.
+\code{autoplot()} draws a Wright map: the abilities and the step thresholds on the same theta axis.
 }
 \details{
 Details: \code{jw.tutor::tutor("cml")}, \code{jw.tutor::tutor("wle")}, tutorial_algorithms/01_calibration.html
@@ -57,6 +59,6 @@ k <- kits_omni(X)
 k
 k$subj |>
   head()
-p <- plot(k)
-if (interactive()) p
+library(ggplot2)
+autoplot(k)
 }

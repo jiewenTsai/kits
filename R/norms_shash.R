@@ -51,7 +51,7 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #'   * `table`: one row per age (and group): `age_m` (with `by`, the group columns first), and
 #'     `mu`, `sigma`, `epsilon`, `delta` (location, scale, skewness, tail weight), `n`,
 #'     `neg_loglik` (the -log-likelihood of the kept solution) and the percentiles `P3`, `P5`, ...
-#'     `as.data.frame(x)` gives this table; `plot()` draws its percentile curves.
+#'     `as.data.frame(x)` gives this table; `autoplot()` draws its percentile curves.
 #'   * `coef`: the shash coefficients of each norm (one element per group, named like
 #'     `"sex = boy"`, or `"all"` without `by`): `mu_est`, `sigma_est`, `epsilon_est`, `delta_est`.
 #'   * `degrees`: the four degrees. `by`: the group columns, or NULL.
@@ -72,8 +72,8 @@ shash_z <- function(D, mu, sigma, epsilon, delta) {
 #'
 #' # The children binned: no single child in the plot
 #' scores <- tibble(theta = D, age_m = age)
-#' p <- plot(norm, scores = scores)
-#' if (interactive()) p
+#' library(ggplot2)
+#' autoplot(norm, scores = scores)
 #'
 #' # One norm per sex: one table, the group column first
 #' sex <- rep(c("boy", "girl"), 300)
@@ -529,7 +529,7 @@ print.kits_norms <- function(x, digits = 2, n = NULL, ...) {
         "kits_norm_screen() leaves them out. ",
         "Screen first: s |> filter(kits_norm_screen(s)$normed) |> kits_norms().\n", sep = "")
   }
-  cat("Next: predict(x, newdata), plot(x), plot(x, scores = scores).\n")
+  cat("Next: predict(x, newdata), autoplot(x), autoplot(x, scores = scores) (library(ggplot2)).\n")
   checks_line(x$diagnostics)
   invisible(x)
 }
@@ -541,7 +541,7 @@ summary.kits_norms <- function(object, digits = 2, ...) kits_summary(object, dig
 
 #' @rdname kits_norms
 #' @param row.names,optional Not used (as in [base::as.data.frame()]).
-#' @param what `"table"`: the norm table (the only table of a norm; `plot(x)` draws its percentiles).
+#' @param what `"table"`: the norm table (the only table of a norm; `autoplot(x)` draws its percentiles).
 #' @export
 as.data.frame.kits_norms <- function(x, row.names = NULL, optional = FALSE, what = "table", ...) {
   match_option(what, "table", "what")
@@ -551,64 +551,56 @@ as.data.frame.kits_norms <- function(x, row.names = NULL, optional = FALSE, what
 
 #' Plot a continuous norm: percentile curves, one norm or by group
 #'
-#' One norm: the percentile curves, with the children's scores optionally drawn behind them
-#' (binned by default, so the plot and its html file hold no single child).
+#' `autoplot()` draws the percentile curves of a norm (ggplot2), with the children's scores
+#' optionally drawn behind them (binned by default, so the plot holds no single child).
 #' A norm by group (`kits_norms(..., by = )`): one panel per domain x group, each group in its own
-#' colour.
+#' colour. The curves are `as.data.frame(x)` (the norm table).
 #'
-#' @seealso `plot()` of a `as.data.frame(item, what = "table")`: the growth curves with the items.
-#' @param x The result of [kits_norms()] (it can have a `segment` column).
+#' @seealso `autoplot()` of a `as.data.frame(item, what = "table")`: the growth curves with the items.
+#' @param object The result of [kits_norms()] (it can have a `segment` column).
 #' @param scores Optional: the scores of the children (a [kits_subj()] result, or a data.frame with
 #'   `theta` and `age_m`; for a norm by group also the group columns), drawn behind the curves.
-#' @param pct Which percentiles to draw; they must be columns of `x`.
+#' @param pct Which percentiles to draw; they must be columns of the norm table.
 #' @param persons How to draw the children: `"bins"` (default, counts per cell of a 40 x 40 grid)
 #'   or `"points"` (one point per child; for your own checks only, not for plots you share).
 #' @param min_cell With `persons = "bins"`, cells with fewer children than this are not drawn
 #'   (default 5).
 #' @param age_ticks By group: the age ticks.
-#' @param y_range By group: the range of the y axis, the same in every panel; by default one common
-#'   range from the data of all panels (rounded to multiples of 10).
+#' @param y_range The range of the y axis (the same in every panel); by default from the data.
 #' @param ... Not used.
-#' @return A plotly plot.
+#' @return A ggplot.
 #' @examples
 #' library(dplyr)
+#' library(ggplot2)
 #' # One norm per sex: one panel per sex
 #' set.seed(1)
 #' age <- runif(1200, 3, 24)
 #' sex <- rep(c("boy", "girl"), 600)
 #' D <- 20 + 15 * log(age) + as.integer(sex == "girl") + rnorm(1200, 0, 3)
 #' by_sex <- kits_norms(D, age, ages = 3:24, degrees = c(3, 2, 1, 1), by = tibble(sex = sex))
-#' p <- plot(by_sex)
-#' if (interactive()) p
-#' @export
-plot.kits_norms <- function(x, scores = NULL, pct = c(3, 10, 50, 90, 97),
-                            persons = c("bins", "points"),
-                            min_cell = 5, age_ticks = AGE_TICKS, y_range = NULL, ...) {
-  no_extra_args(..., fun = "plot.kits_norms")
+#' autoplot(by_sex)
+#' @exportS3Method ggplot2::autoplot
+autoplot.kits_norms <- function(object, scores = NULL, pct = c(3, 10, 50, 90, 97),
+                                persons = c("bins", "points"),
+                                min_cell = 5, age_ticks = AGE_TICKS, y_range = NULL, ...) {
+  need_ggplot()
+  no_extra_args(..., fun = "autoplot.kits_norms")
   persons <- match_option(persons, c("bins", "points"), "persons")
   need_number(min_cell, "min_cell", "one number of at least 1", lower = 1)
   abort_if(length(pct) == 0, "`pct` needs at least one percentile.")
   children <- norm_children(scores)
-  x <- norm_rows(x)   # kits_norms：它的表（by、量尺在屬性）
+  x <- norm_rows(object)   # kits_norms：它的表（by、量尺在屬性）
   if (!is.null(attr(x, "by"))) {
     return(norm_groups_plot(x, pct, age_ticks, y_range, children, persons, min_cell))
   }
   cols <- paste0("P", pct)
   need_cols(as.data.frame(x), c("age_m", cols), "x")
-  p <- plotly::plot_ly()
-  if (!is.null(children)) p <- add_children(p, children, persons, min_cell)
-  segments <- norm_segments(as.data.frame(x))
-  for (s in names(segments)) {
-    d <- segments[[s]]
-    for (q in cols) {
-      p <- plotly::add_lines(p, x = d$age_m, y = d[[q]], name = q, legendgroup = q, showlegend = s == names(segments)[1],
-                             line = list(color = PAL$blue, width = if (q == "P50") LINE_W$bold else LINE_W$thin,
-                                         dash = if (q %in% c("P3", "P97")) "dot" else "solid"),
-                             hovertext = sprintf("%s, %.1f%s: %.1f", q, d$age_m, LAB$month, d[[q]]), hoverinfo = "text")
-    }
-  }
-  plotly::layout(p, xaxis = list(title = LAB$age), yaxis = list(title = LAB$D)) |>
-    kits_style(LAB$title_norm_curves)
+  lines <- norm_lines_data(x, cols)
+  lines$colour <- factor(rep(LAB$all_children, nrow(lines)))
+  bins <- if (!is.null(children)) children_layer_data(children, persons, min_cell)
+  # 一個常模：P3、P97 畫虛線（和以前相同）
+  draw_norms(lines, bins, persons, stats::setNames(PAL$blue, LAB$all_children), NULL, y_range,
+             LAB$title_norm_curves, LAB$D, facet = FALSE, dotted = c("P3", "P97"))
 }
 
 # 畫在曲線後面的孩子：分數表（theta、age_m，和組的欄）
@@ -622,15 +614,13 @@ norm_children <- function(scores) {
   as.data.frame(scores)
 }
 
-# 孩子：分組畫（每格的人數，少於 min_cell 的格不畫），或一個孩子一個點
-add_children <- function(p, children, persons, min_cell) {
+# 孩子的圖層資料：分組（每格的人數，少於 min_cell 的格不留），或一個孩子一列（只留 age_m、theta）
+children_layer_data <- function(children, persons, min_cell) {
   if (persons == "points") {
-    marker <- list(color = PAL$light, size = 3)
-    return(plotly::add_markers(p, x = children$age_m, y = children$theta, marker = marker,
-                               name = LAB$persons,
-                               hoverinfo = "skip"))
+    ok <- is.finite(children$theta) & is.finite(children$age_m)
+    return(data.frame(age_m = children$age_m[ok], theta = children$theta[ok]))
   }
-  add_person_bins(p, children$theta, children$age_m, min_cell)
+  person_bins(children$theta, children$age_m, min_cell)
 }
 
 # 照組的常模：一列一個領域（domain 是組的欄時），一欄一個其他的組（例如性別）；孩子畫在自己那一組的格子
@@ -659,16 +649,16 @@ norm_groups_plot <- function(x, pct, age_ticks, y_range, children, persons, min_
 
 # 幾個組的欄接成一個名字（例如 "M03, boy"）；一欄時就是它的值
 group_text <- function(cols) {
-  cols |>
-    map(as.character) |>
-    purrr::reduce(\(a, b) paste(a, b, sep = ", "))
+  do.call(paste, c(lapply(unname(as.list(cols)), as.character), sep = ", "))
 }
 
-# 孩子的分數分組畫（隱私）：約 40 x 40 格，每格的人數；少於 min_cell 人的格不畫，圖裡沒有單一個孩子
-add_person_bins <- function(p, d, age_m, min_cell, n_bins = 40) {
+# 孩子的分數分組（隱私）：約 40 x 40 格，每格的人數；少於 min_cell 人的格不留，圖裡沒有單一個孩子。
+# 回傳 age_m、theta（格子的中點）、width、height、n，一列一格
+person_bins <- function(d, age_m, min_cell, n_bins = 40) {
+  none <- data.frame(age_m = double(), theta = double(), width = double(), height = double(), n = integer())
   ok <- is.finite(d) & is.finite(age_m)
   if (!any(ok)) {
-    return(p)
+    return(none)
   }
   edges <- function(v) {
     r <- range(v)
@@ -679,14 +669,14 @@ add_person_bins <- function(p, d, age_m, min_cell, n_bins = 40) {
   ey <- edges(d[ok])
   ix <- cut(age_m[ok], ex, include.lowest = TRUE, labels = FALSE)
   iy <- cut(d[ok], ey, include.lowest = TRUE, labels = FALSE)
-  counts <- matrix(tabulate(ix + (iy - 1) * n_bins, nbins = n_bins^2), n_bins, n_bins)   # 列是年齡、欄是分數
-  counts[counts < min_cell] <- NA
-  if (all(is.na(counts))) {
-    return(p)
+  counts <- tabulate(ix + (iy - 1) * n_bins, nbins = n_bins^2)   # 年齡變得最快
+  keep <- which(counts >= min_cell)
+  if (length(keep) == 0) {
+    return(none)
   }
   mids <- function(e) (utils::head(e, -1) + e[-1]) / 2
-  plotly::add_heatmap(p, x = mids(ex), y = mids(ey), z = t(counts), colorscale = list(c(0, PAL$light), c(1, PAL$gray)),
-                      showscale = FALSE, name = LAB$persons, hovertemplate = "n = %{z}<extra></extra>")
+  data.frame(age_m = mids(ex)[(keep - 1) %% n_bins + 1], theta = mids(ey)[(keep - 1) %/% n_bins + 1],
+             width = diff(ex)[1], height = diff(ey)[1], n = counts[keep])
 }
 
 # shash 的界（和 cNORM 相同）：log sigma 和 epsilon 在 -10..10，log delta 在 -2..2。
@@ -797,7 +787,7 @@ lower_degrees_advice <- function(degrees) {
   paste0("Lower the polynomial degrees with the `degrees` argument (now c(", paste(degrees, collapse = ", "), ")), ",
          paste0("for example degrees = c(3, 2, 1, 1): the default c(5, 4, 3, 2) suits many waves (KIT has about 12 over 3 to 72 ",
                 "months), "),
-         "not 2 to 5 waves. Then check the percentile curves with plot().")
+         "not 2 to 5 waves. Then check the percentile curves with autoplot().")
 }
 
 # nlminb 停在梯度還不夠小的地方時（大 N 的 -log L 很平）：在不在界上的係數走牛頓步（公式的 Hessian），

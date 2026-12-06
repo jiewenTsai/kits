@@ -66,37 +66,41 @@ test_that("幾個領域的 kits_vertical() 用 list_rbind(names_to = \"domain\")
                class = "kits_error_scale")
 })
 
-test_that("plot(kits_vertical)：type = \"mean\" 或 \"median\"；一個領域一格", {
+test_that("autoplot(kits_vertical)：type = \"mean\" 或 \"median\"；一個領域一格", {
+  skip_if_no_ggplot()
   both <- purrr::list_rbind(list(lan = v_lan, motor = v_motor), names_to = "domain")
-  for (p in list(plot(v_lan), plot(v_lan, type = "median"), plot(both),
-                 plot(both, type = "median"))) {
-    expect_s3_class(p, "plotly")
+  for (p in list(autoplot(v_lan), autoplot(v_lan, type = "median"), autoplot(both),
+                 autoplot(both, type = "median"))) {
+    expect_s3_class(p, "ggplot")
   }
-  built <- plotly::plotly_build(plot(both, type = "median"))
-  panels <- unique(vapply(built$x$data, function(d) d$xaxis, character(1)))
-  expect_length(panels, 2)
-  expect_equal(as.vector(built$x$data[[1]]$y), v_lan$median[v_lan$cohort == "M03"])
-  notes <- vapply(built$x$layout$annotations, function(a) a$text, character(1))
-  expect_true(all(c("Language", "Motor") %in% notes))
-  expect_error(plot(v_lan, type = "mode"), "type", class = "kits_error_input")
+  p <- autoplot(both, type = "median")
+  expect_equal(n_panels(p), 2)
+  expect_identical(panel_names(p), c("Language", "Motor"))
+  d <- layer_input(p, 3)
+  expect_equal(d$y[d$domain == "lan" & d$cohort == "M03"], v_lan$median[v_lan$cohort == "M03"])
+  expect_equal(d$lower[d$domain == "lan"], v_lan$P25)
+  expect_equal(n_panels(autoplot(v_lan)), 1)
+  expect_error(autoplot(v_lan, type = "mode"), "type", class = "kits_error_input")
   one <- kits_vertical(data.frame(theta = rnorm(40), wave_m = rep(1:2, 20)))
-  expect_s3_class(plot(one, type = "median"), "plotly")
+  expect_s3_class(autoplot(one, type = "median"), "ggplot")
 })
 
-test_that("plot(kits_vertical)：月齡的註記、hover 的月齡、cohorts 的順序、age_ticks、y_range", {
+test_that("autoplot(kits_vertical)：月齡的註記、實際月齡、cohorts 的順序、age_ticks、y_range", {
+  skip_if_no_ggplot()
   late <- dplyr::mutate(s_lan, age_m = ifelse(wave_m == 48, 50.5, wave_m))
-  built <- plotly::plotly_build(plot(kits_vertical(late), type = "median",
-                                     cohorts = c("M36", "M03"),
-                                     age_ticks = c(12, 36, 50), y_range = c(30, 90)))
-  title <- built$x$layout$title
-  if (is.list(title)) title <- title$text
+  p <- autoplot(kits_vertical(late), type = "median", cohorts = c("M36", "M03"),
+                age_ticks = c(12, 36, 50), y_range = c(30, 90))
+  title <- labs_of(p)$title
   expect_match(title, "48-month wave 50.5")
   expect_no_match(title, "36-month wave")
-  expect_identical(built$x$data[[1]]$name, "M36")
-  expect_match(built$x$data[[1]]$hovertext[1], "actual median age")
-  expect_equal(built$x$layout$xaxis$tickvals, c(12, 36, 50))
-  expect_equal(built$x$layout$yaxis$range, c(30, 90))
-  expect_error(plot(v_lan, cohorts = "M99"), "M99", class = "kits_error_input")
+  expect_identical(legend_labels(p), c("M36", "M03"))
+  expect_identical(unname(legend_values(p)[1]), PAL$blue)   # 第一個世代藍色
+  d <- layer_input(p, 3)
+  expect_true(50.5 %in% d$x)   # 點在實際月齡的中位數
+  b <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]
+  expect_equal(b$x$breaks[!is.na(b$x$breaks)], c(12, 36, 50))
+  expect_equal(p$coordinates$limits$y, c(30, 90))
+  expect_error(autoplot(v_lan, cohorts = "M99"), "M99", class = "kits_error_input")
 })
 
 # ---- 泛型、套件裡面不叫被取代的函數 -----------------------------------------------------------------------------
@@ -150,7 +154,7 @@ test_that("0.22.0 停用的函數拿掉了；平常的用法沒有 kits_warning_
   expect_no_error(no_old(precision_of(item03, kits_subj_table(scores))))
   expect_no_error(no_old(suppressMessages(kits_drift(X03, item03))))
   expect_no_error(no_old(summary(co, theta = 0)))
-  expect_no_error(no_old(plot(v_lan, type = "median")))
+  if (requireNamespace("ggplot2", quietly = TRUE)) expect_no_error(no_old(autoplot(v_lan, type = "median")))
 })
 
 test_that("kits_vertical()：一個世代在共同波次只有 1 人時不停下來，檢查註記 z 算不出來（K49）", {

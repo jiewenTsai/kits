@@ -32,7 +32,9 @@ test_that("as.data.frame(item, what = \"table\") 和 kits_item_table(item) 相�
   expect_identical(as.data.frame(item_d, what = "table"), kits_item_table(item_d))
   expect_identical(as.data.frame(item_d, what = "table", norms = norm, rp = 0.5),
                    kits_item_table(item_d, norm))
-  expect_s3_class(plot(as.data.frame(item_d, what = "table", norms = norm)), "plotly")
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    expect_s3_class(autoplot(as.data.frame(item_d, what = "table", norms = norm)), "ggplot")
+  }
   # 兩個校準各一張表，rbind() 疊起來：和原本給 list 的 kits_item_table() 相同，常模留著，照樣能畫
   X2 <- kits_sim(rnorm(400, 1), list(a2 = c(0, 1), a3 = 0.5, a4 = -0.5, a5 = 1), seed = 3)
   item2_d <- kits_item(X2, scale = "demo2") |>
@@ -44,7 +46,7 @@ test_that("as.data.frame(item, what = \"table\") 和 kits_item_table(item) 相�
   ref <- suppressMessages(kits_item_table(list(coef(item_d), coef(item2_d)), norm))
   expect_equal(as.data.frame(both), as.data.frame(ref), ignore_attr = TRUE)
   expect_identical(attr(both, "norm"), attr(ref, "norm"))
-  expect_s3_class(plot(both), "plotly")
+  if (requireNamespace("ggplot2", quietly = TRUE)) expect_s3_class(autoplot(both), "ggplot")
   # 常模不同時不留
   norm2 <- kits_norms(D + 1, age, ages = 3:24, degrees = c(3, 2, 1, 1))
   t3 <- as.data.frame(item2_d, what = "table", norms = norm2)
@@ -86,6 +88,8 @@ test_that("kits_omni() 的類別是 kits_omni；它的方法照舊", {
     d
   })())
   expect_equal(predict(k, 0), predict(k$item, 0))
-  expect_s3_class(plot(k), "plotly")
+  if (requireNamespace("ggplot2", quietly = TRUE) && requireNamespace("patchwork", quietly = TRUE)) {
+    expect_s3_class(autoplot(k), "patchwork")
+  }
   expect_s3_class(summary(k), "kits_summary")
 })

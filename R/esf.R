@@ -19,7 +19,7 @@
 #'
 #' @param item The item parameters: a [kits_item()] result (or its `fit`, a [kits_omni()], or a
 #'   data.frame with `item_id`, `item_score`, `beta`).
-#' @param items Optional item ids: the items of the pattern (default: all items). For `plot()`:
+#' @param items Optional item ids: the items of the pattern (default: all items). For `autoplot()`:
 #'   which items to draw (default: all items of `x`).
 #' @param pattern_id Optional: one item pattern of `item$design` (a [kits_item()] or its `fit`
 #'   result); its items. Give `items` or `pattern_id`, not both.
@@ -52,8 +52,8 @@
 #'   kits_item(scale = "lan M03")
 #' esf <- kits_esf(item, pattern_id = "bk03")
 #' esf
-#' p <- plot(esf)
-#' if (interactive()) p
+#' library(ggplot2)
+#' autoplot(esf)
 #' @noRd
 kits_esf <- function(item, items = NULL, pattern_id = NULL, ...) {
   no_extra_args(..., fun = "kits_esf")
@@ -107,7 +107,7 @@ print.kits_esf <- function(x, ...) {
   cat("Conditional infit/outfit and the item-restscore gamma (summary(item, data = d)) are built on\n",
       "  x$moments$expected = E(X_i | r) and x$moments$variance = Var(X_i | r),\n",
       "  from P(X_i = x | r) = e_ix gamma^(-i)_{r-x} / gamma_r (x$prob).\n", sep = "")
-  cat("Next: plot(x) (conditional expected scores), x$prob, x$moments,\n",
+  cat("Next: autoplot(x) (conditional expected scores; library(ggplot2)), x$prob, x$moments,\n",
       "  summary(item, data = d, type = c(\"fit\", \"restscore\")).\n", sep = "")
   invisible(x)
 }
@@ -119,26 +119,28 @@ as.data.frame.kits_esf <- function(x, ...) {
 }
 
 #' @noRd
-#' @export
-plot.kits_esf <- function(x, items = NULL, ...) {
-  shown <- pick_items(x$items, items)
-  d <- x$moments
+#' @exportS3Method ggplot2::autoplot
+autoplot.kits_esf <- function(object, items = NULL, ...) {
+  need_ggplot()
+  shown <- pick_items(object$items, items)
+  d <- as.data.frame(object$moments)
+  d <- d[d$item_id %in% shown, c("item_id", "r", "expected"), drop = FALSE]
+  d$item_id <- factor(d$item_id, levels = shown)
+  draw_esf(d)
+}
+
+# 條件期望分數（object$moments 的 r、expected）：一題一條線和點；8 題以後換線型
+draw_esf <- function(d) {
+  force(d)
+  shown <- levels(d$item_id)
   cols <- c(PAL$blue, PAL$orange, PAL$gray, "#009E73", "#CC79A7", "#E69F00", "#56B4E9", PAL$black)
-  dashes <- c("solid", "dash", "dot")
-  p <- plotly::plot_ly()
-  for (j in seq_along(shown)) {
-    e <- d[d$item_id == shown[j], ]
-    hover <- sprintf("%s: r = %d, E(X | r) = %.3f, Var(X | r) = %.3f", shown[j], as.integer(e$r),
-                     e$expected, e$variance)
-    look <- list(color = cols[(j - 1) %% length(cols) + 1], width = LINE_W$main,
-                 dash = dashes[((j - 1) %/% length(cols)) %% length(dashes) + 1])
-    p <- plotly::add_trace(p, x = e$r, y = e$expected, type = "scatter", mode = "lines+markers",
-                           name = shown[j], line = look,
-                           marker = list(color = look$color, size = MARKER_SIZE - 2),
-                           hovertext = hover, hoverinfo = "text")
-  }
-  p |>
-    plotly::layout(xaxis = list(title = "Raw score r on these items"),
-                   yaxis = list(title = "E(X_i | r) (conditional expected item score)")) |>
-    kits_style("Conditional expected item scores given the raw score (CML)")
+  j <- seq_along(shown)
+  dashes <- c("solid", "dashed", "dotted")[((j - 1) %/% length(cols)) %% 3 + 1]
+  ggplot2::ggplot(d, ggplot2::aes(.data$r, .data$expected, colour = .data$item_id, linetype = .data$item_id)) +
+    ggplot2::geom_line(linewidth = LW$main) +
+    ggplot2::geom_point(size = 1.5) +
+    ggplot2::scale_colour_manual(values = stats::setNames(cycle_cols(length(shown), cols), shown), name = NULL) +
+    ggplot2::scale_linetype_manual(values = stats::setNames(dashes, shown), name = NULL) +
+    ggplot2::labs(x = "Raw score r on these items", y = "E(X_i | r) (conditional expected item score)",
+                  title = "Conditional expected item scores given the raw score (CML)")
 }

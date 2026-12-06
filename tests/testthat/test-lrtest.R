@@ -283,30 +283,31 @@ test_that("兩組時每題的 DIF 和 LR 檢定在同一個結果裡；ref 沒�
   expect_true("a1" %in% y$left_out)
 })
 
-test_that("plot：兩組是組對組（identity 線、+/- 1.96 SE），多組是每組對全部", {
+test_that("autoplot：兩組是組對組（identity 線、+/- 1.96 SE），多組是每組對全部", {
+  skip_if_no_ggplot()
   x <- kits_dif(ref$X, "raw")
-  p <- plot(x, type = "steps")
-  expect_s3_class(p, "plotly")
-  types <- vapply(p$x$data, \(tr) if (is.null(tr$mode)) "" else tr$mode, "")
-  expect_true("lines" %in% types)
-  pts <- Filter(\(tr) identical(tr$mode, "markers"), p$x$data)
-  expect_identical(sum(vapply(pts, \(tr) length(tr$x), 1L)), nrow(part(x, "diff")))
-  expect_true(all(vapply(pts, \(tr) !is.null(tr$error_x) && !is.null(tr$error_y), TRUE)))
-  p3 <- plot(kits_dif(ref$X, ref$split3))
-  expect_s3_class(p3, "plotly")
-  expect_true(all(c("xaxis3", "yaxis3") %in% names(p3$x$layout)))
-  expect_s3_class(plot(x, type = "steps", items = c("a1", "a2")), "plotly")
-  expect_error(plot(x, type = "steps", items = "zz"), class = "kits_error_input")
-  expect_error(plot(kits_dif(ref$X, ref$split3), type = "items"), "two groups", class = "kits_error_input")
+  p <- autoplot(x, type = "steps")
+  expect_s3_class(p, "ggplot")
+  expect_identical(geoms_of(p), c("GeomAbline", "GeomErrorbar", "GeomErrorbar", "GeomPoint"))
+  expect_identical(nrow(layer_of(p, 4)), nrow(part(x, "diff")))
+  expect_equal(n_panels(p), 1)
+  p3 <- autoplot(kits_dif(ref$X, ref$split3))
+  expect_s3_class(p3, "ggplot")
+  expect_equal(n_panels(p3), 3)
+  expect_equal(nrow(layer_of(autoplot(x, type = "steps", items = c("a1", "a2")), 4)),
+               sum(part(x, "diff")$item_id %in% c("a1", "a2")))
+  expect_error(autoplot(x, type = "steps", items = "zz"), class = "kits_error_input")
+  expect_error(autoplot(kits_dif(ref$X, ref$split3), type = "items"), "two groups", class = "kits_error_input")
 })
 
-test_that("plot(type = \"steps\", items = )：三組、有一組在選的題裡沒有步驟時也畫得出來", {
+test_that("autoplot(type = \"steps\", items = )：三組、有一組在選的題裡沒有步驟時也畫得出來", {
+  skip_if_no_ggplot()
   X <- ref$X
   g <- rep(c("A", "B", "C"), length.out = nrow(X))
   X[g == "A", "a5"] <- 0   # A 組 a5 只有 0 分：沒有步驟
   x <- suppressMessages(kits_dif(X, g))
   expect_false(any(part(x, "steps")$group == "A" & part(x, "steps")$item_id == "a5"))
-  p <- plot(x, items = "a5")
-  expect_s3_class(p, "plotly")
-  expect_true(all(c("xaxis3", "yaxis3") %in% names(p$x$layout)))
+  p <- autoplot(x, items = "a5")
+  expect_s3_class(p, "ggplot")
+  expect_true(n_panels(p) >= 2)
 })

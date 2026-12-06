@@ -76,7 +76,7 @@ usable_run <- function(ok, best) {
 #'   `bias`, `sd`, `rmse`; on the scale in `attr(, "scale")`.
 #'   `attr(, "ranges")`: one row per form, `form`, `n_items`, `max_raw`, `from`, `to` (the usable range; NA when no
 #'   point of the grid reaches the criterion), `min_rmse` and `at` (where it is smallest).
-#'   `attr(, "criterion")`, diagnostics and [kits_info] too. `plot()` draws the RMSE curves.
+#'   `attr(, "criterion")`, diagnostics and [kits_info] too. `autoplot()` draws the RMSE curves.
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}
@@ -94,8 +94,8 @@ usable_run <- function(ok, best) {
 #' forms <- list(easy = sprintf("a%02d", 1:8), hard = sprintf("a%02d", 5:12))
 #' pr <- kits_precision(item, forms, criterion = 0.6)
 #' pr
-#' p <- plot(pr)
-#' if (interactive()) p
+#' library(ggplot2)
+#' autoplot(pr)
 #' @noRd
 kits_precision <- function(item, forms, theta = seq(-6, 6, by = 0.1), link = NULL, criterion = NULL) {
   call <- call_text(sys.call())
@@ -182,28 +182,37 @@ print.kits_precision <- function(x, digits = 2, ...) {
               nrow(x) / length(unique(x$form)), scale_label(scale_of(x))))
   cat(sprintf("Usable range (RMSE < %s):\n", format(signif(attr(x, "criterion"), 3))))
   print(format_table(attr(x, "ranges"), digits), row.names = FALSE, right = TRUE)
-  cat("The curves: as.data.frame(x); plot(x).\n")
+  cat("The curves: as.data.frame(x); autoplot(x) (library(ggplot2)).\n")
   checks_line(attr(x, "diagnostics"))
   invisible(x)
 }
 
 #' @noRd
-#' @export
-plot.kits_precision <- function(x, ...) {
-  cols <- c(PAL$blue, PAL$orange, "#009E73", "#CC79A7", "#E69F00", "#56B4E9", PAL$black, PAL$gray)
-  forms <- unique(x$form)
-  crit <- attr(x, "criterion")
-  p <- plotly::plot_ly()
-  for (i in seq_along(forms)) {
-    d <- filter(as.data.frame(x), form == forms[i])
-    hover <- sprintf("%s<br>theta %.2f: RMSE %.2f (bias %.2f, SD %.2f)", forms[i], d$theta, d$rmse, d$bias, d$sd)
-    p <- plotly::add_lines(p, x = d$theta, y = d$rmse, name = forms[i], hovertext = hover, hoverinfo = "text",
-                           line = list(color = cols[(i - 1) %% length(cols) + 1], width = LINE_W$main))
-  }
-  p <- plotly::add_lines(p, x = range(x$theta), y = rep(crit, 2), name = sprintf(LAB$criterion, crit), hoverinfo = "skip",
-                         line = list(color = PAL$gray, width = LINE_W$thin, dash = "dash"))
-  scale <- scale_of(x)
+#' @exportS3Method ggplot2::autoplot
+autoplot.kits_precision <- function(object, ...) {
+  need_ggplot()
+  d <- drop_table_class(as.data.frame(object))
+  d$form <- factor(d$form, levels = unique(d$form))
+  crit <- attr(object, "criterion")
+  scale <- scale_of(object)
   x_title <- if (is.na(scale)) "theta" else if (scale == "D") "D" else sprintf("theta (%s)", scale)
-  plotly::layout(p, xaxis = list(title = x_title), yaxis = list(title = LAB$rmse, rangemode = "tozero")) |>
-    kits_style(LAB$title_precision)
+  draw_precision(d[c("form", "theta", "rmse")], crit, x_title)
+}
+
+draw_precision <- function(d, crit, x_title) {
+  force(d)
+  cols <- c(PAL$blue, PAL$orange, "#009E73", "#CC79A7", "#E69F00", "#56B4E9", PAL$black, PAL$gray)
+  forms <- levels(d$form)
+  line <- data.frame(x = range(d$theta), y = crit, name = sprintf(LAB$criterion, crit))
+  ggplot2::ggplot() +
+    ggplot2::geom_line(ggplot2::aes(.data$x, .data$y, colour = .data$name), data = line, linewidth = LW$thin,
+                       linetype = "dashed") +
+    ggplot2::geom_line(ggplot2::aes(.data$theta, .data$rmse, colour = .data$form), data = d, linewidth = LW$main) +
+    ggplot2::scale_colour_manual(values = c(stats::setNames(cycle_cols(length(forms), cols), forms),
+                                            stats::setNames(PAL$gray, line$name[1])),
+                                 breaks = c(forms, line$name[1]), name = NULL,
+                                 guide = ggplot2::guide_legend(override.aes = list(
+                                   linetype = c(rep("solid", length(forms)), "dashed")))) +
+    ggplot2::expand_limits(y = 0) +
+    ggplot2::labs(x = x_title, y = LAB$rmse, title = LAB$title_precision)
 }
