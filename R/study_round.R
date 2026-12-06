@@ -280,7 +280,7 @@ study_scale_try <- function(x, rows, part, label, persons) {
   domain <- part$domain[1]
   cohort <- part$bank_cohort[1]
   noted <- part[!is.na(part$detail), ]
-  borrow <- study_log(label, domain, cohort, NA, ifelse(noted$manual, "bank_choice", "borrowed_bank"), noted$detail)
+  borrow <- study_log(label, domain, cohort, NA, ifelse(noted$borrowed, "borrowed_bank", "bank_choice"), noted$detail)
   out <- tryCatch({
     rows <- study_current_ids(x, rows, domain, cohort)
     X <- study_matrix(rows, length(unique(part$cohort)) > 1)

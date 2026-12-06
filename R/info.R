@@ -119,10 +119,13 @@ hash_of <- function(x) {
   on.exit(close(inp), add = TRUE, after = FALSE)
   on.exit(close(out), add = TRUE, after = FALSE)
   readBin(inp, "raw", 14L)   # 序列化的表頭（含 R 的版本）不算
-  repeat {
-    b <- readBin(inp, "raw", 2^24)
+  # 照剩下的大小讀：readBin() 先開 n 個位元組的空間，固定讀 2^24 時小資料每次也要 16 MB
+  left <- file.size(f) - 14
+  while (left > 0) {
+    b <- readBin(inp, "raw", min(left, 2^24))
     if (length(b) == 0L) break
     writeBin(b, out)
+    left <- left - length(b)
   }
   flush(out)
   unname(tools::md5sum(body))

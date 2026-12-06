@@ -341,6 +341,9 @@ test_that("without newdata, the plan of each round is rebuilt from the stored ta
   # 和那一輪的紀錄相同
   lg <- st3$log[st3$log$id %in% c("borrowed_bank", "bank_choice"), ]
   expect_identical(sort(lg$detail), sort(p$detail[!is.na(p$detail)]))
+  # 紀錄的代碼看有沒有借用（借用另一世代的題庫 = borrowed_bank，手動借也是；其他的手動選擇 = bank_choice）
+  at <- match(lg$detail, p$detail)
+  expect_identical(lg$id, ifelse(p$borrowed[at], "borrowed_bank", "bank_choice"))
   # 空的研究：沒有列，欄位照舊
   p0 <- as.data.frame(kits(), what = "plan")
   expect_identical(names(p0), names(p))
