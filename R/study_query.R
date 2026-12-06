@@ -90,7 +90,7 @@ study_steps_check <- function(tab, known) {
     e <- kits_condition(paste0("`steps$step` must be whole numbers >= 1; these are not: ",
                                some_ids(paste0(id[bad], " (", shown[bad], ")"), 10), "."), "kits_error_input", "error")
     e$items <- unique(id[bad])
-    stop(e)
+    kits_stop(e)
   }
   n <- tapply(num, id, \(v) length(unique(v)))
   twice <- names(n)[n > 1]
@@ -106,7 +106,7 @@ study_steps_check <- function(tab, known) {
                                some_ids(sprintf("%s (step %d, highest %d)", ok$item_id[over], ok$step[over], top[over]), 10),
                                "."), "kits_error_items", "error")
     e$items <- ok$item_id[over]
-    stop(e)
+    kits_stop(e)
   }
   unknown <- ok$item_id[is.na(top)]
   if (length(unknown) > 0) {

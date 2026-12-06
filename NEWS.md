@@ -29,6 +29,9 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 * Queries on a study (`predict()`, `as.data.frame(what = "items" | "raw_table" | "vertical")`) keep the scores, rebuilt links and bank thresholds they computed in a small internal cache keyed by content, so a second query on the same study and data does not compute them again. Results are identical; `options(kits.cache = FALSE)` turns it off.
 * `R CMD check` is clean: examples no longer call removed functions; `htmlwidgets` is no longer imported; `rlang` is imported for the cache keys.
 
+* kits no longer imports purrr (base R inside; purrr is in Suggests for the examples). Results are identical.
+* Errors print with cli's layout (`Error:` then `! message`, wrapped to the console); messages are laid out by cli too. The condition classes are the same (errors also have `rlang_error`), and `conditionMessage()` gives the text as written, on one line. kits imports cli.
+
 # kits 0.35.0
 
 The last version of the second generation. It only adds: every result and number of 0.34.1 stays the same,

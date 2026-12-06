@@ -34,7 +34,7 @@ study_round <- function(x, data, label = NULL, bank = NULL, exclude = NULL, sour
       "`exclude =`, or fix the data, and run the round again."), "kits_error_round", "error")
     e$stopped <- data.frame(domain = keys$domain[stopped], cohort = keys$bank_cohort[stopped])
     e$log <- log
-    stop(e)
+    kits_stop(e)
   }
   ok <- res
   x$versions <- bind_rows(x$versions, list_rbind(map(ok, "versions"))) |>

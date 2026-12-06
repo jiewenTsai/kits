@@ -229,7 +229,7 @@ validate_study <- function(x) {
   fail <- \(field, ...) {
     e <- kits_condition(paste0("Not a valid kits study: ", ...), "kits_error_spec", "error")
     e$field <- field
-    stop(e)
+    kits_stop(e)
   }
   need <- c("design", "settings", names(STUDY_TABLES), "info")
   miss <- setdiff(need, names(x))
@@ -451,7 +451,7 @@ update.kits <- function(object, data = NULL, anchors = NULL, steps = NULL, setti
       "Do them in two update() calls, e.g. x |> update(settings = ...) |> update(data = d)."),
       "kits_error_update", "error")
     e$given <- names(given)[given]
-    stop(e)
+    kits_stop(e)
   }
   validate_study(object)
   what <- names(given)[given]
