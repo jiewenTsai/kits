@@ -82,6 +82,7 @@ library(kits)
 library(dplyr)
 library(tidyr)
 library(purrr)
+library(ggplot2)   # 圖：autoplot()
 ```
 
 
@@ -199,7 +200,7 @@ s_resp <- kits_subj(resp, item_resp)
 
 沒給 `scale` 時，量尺叫「領域 世代」（這裡是 `lan M03`），並說一聲。
 `kits_dif(resp, "sex")`、`summary(item, data = resp)`、`as.data.frame(item, what = "table", data = resp)` 也一樣。
-`summary(resp)` 列出每一波的題本，`plot(resp)` 畫每一波答了哪些題。
+`summary(resp)` 列出每一波的題本，`autoplot(resp)` 畫每一波答了哪些題。
 下面的流程用矩陣加上 `persons`，兩種寫法的數字相同。
 
 
@@ -237,11 +238,13 @@ summary(item03)
 
 第一列的 `nlminb code 1` 是正常的：它的停止標準很嚴，梯度已經夠小。
 
-`plot()` 畫每題每個分數的機率曲線，一題一格。
+`autoplot()` 畫每題每個分數的機率曲線，一題一格。
+kits 的圖都是 ggplot2 的 `autoplot()`（ggplot2 要另外裝，用之前 `library(ggplot2)`），樣式是 ggplot2 的預設；
+畫的數字可以用 `as.data.frame(x, what = )` 拿到。
 `items =` 選要畫的題。
 
 ```{r, out.width = "100%", fig.height = 5}
-plot(item03, items = c("lan01", "lan04", "lan08"))
+autoplot(item03, items = c("lan01", "lan04", "lan08"))
 ```
 
 每次校準的原點都不一樣。
@@ -317,11 +320,11 @@ coef(k_mix$item)
 head(k_mix$subj, 3)
 ```
 
-`plot()` 是 Wright map：左邊是孩子能力的分佈，右邊是每題每個步驟的門檻。
+`autoplot()` 是 Wright map：左邊是孩子能力的分佈，右邊是每題每個步驟的門檻。
 兩邊用同一個 θ 軸。
 
 ```{r, out.width = "100%", fig.height = 4}
-plot(k_mix)
+autoplot(k_mix)
 ```
 
 後面的連結、計分、常模、檢查，二點計分和混合計分都一樣做。
@@ -387,11 +390,11 @@ c(co_boot$intercept, co_cut$intercept)
 
 jw.tutor 套件的 `jw.tutor::tutor(co_boot)` 列出這四步，和每一步的公式與文獻（進階篇第 9 節）。
 
-`plot()` 畫每個點、篩選前的線和它的篩選帶（± 2 SD）、最後的線。
+`autoplot()` 畫每個點、篩選前的線和它的篩選帶（± 2 SD）、最後的線。
 滑鼠停在點上可以看題號和殘差。
 
 ```{r, out.width = "100%", fig.height = 4.5}
-plot(co)
+autoplot(co)
 ```
 
 
@@ -605,10 +608,10 @@ use <- lan |>
 ```
 
 這份模擬資料每一波都放進常模。
-`plot(screen)` 畫每一波最低分的比例；拿掉的波次是橘色，虛線是 20%。
+`autoplot(screen)` 畫每一波最低分的比例；拿掉的波次是橘色，虛線是 20%。
 
 ```{r, out.width = "100%", fig.height = 3.5}
-plot(screen)
+autoplot(screen)
 ```
 
 **5.2 月齡範圍。**
@@ -647,12 +650,12 @@ norm$table |>
 summary(norm)
 ```
 
-`plot(norm)` 畫百分位曲線。
+`autoplot(norm)` 畫百分位曲線。
 給 `scores =`（分數表）時，也畫出孩子：每一格畫人數，少於 5 個孩子的格子不畫。
 `persons = "points"` 改成每個孩子一個點。
 
 ```{r, out.width = "100%", fig.height = 4.5}
-plot(norm, scores = use)
+autoplot(norm, scores = use)
 ```
 
 `kits_norms()` 是三步：範圍內的資料、shash 的最大概似、每個月齡的參數和百分位。
@@ -700,16 +703,16 @@ fit03
   不然低於 0.6 是 `overfit`（太好預測）；其他是 `ok`。
   flag 是提醒去看這一題，不是刪題的規則。
 
-`plot()` 畫每題的 infit 和 outfit；灰色的帶是常用的範圍 0.6 到 1.4，點的顏色是 flag。
+`autoplot()` 畫每題的 infit 和 outfit；灰色的帶是常用的範圍 0.6 到 1.4，點的顏色是 flag。
 
 ```{r, out.width = "100%", fig.height = 3.5}
-plot(fit03)
+autoplot(fit03)
 ```
 
 不寫 `type` 時，`summary(item, data = )` 一次給三樣：
 `fit`（上面這張表）、`restscore`（每題和其他題總分的 gamma，觀察的對模型預期的；Kreiner, 2011），
 和 `reliability`（這份資料的邊際信度）。
-每一樣都留著自己的類別，所以 `plot(summary(item03, data = X03)$restscore)` 也能畫。
+每一樣都留著自己的類別，所以 `autoplot(summary(item03, data = X03)$restscore)` 也能畫。
 
 **全部一起檢查**：`kits_check()` 把每個結果的警告和註記放在同一張表。
 預設只列警告和註記；`all = TRUE` 列出每一項。

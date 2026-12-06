@@ -54,7 +54,7 @@ stack_attrs <- function(out, parts) {
   attr(out, "links_without_se") <- combine_no_se_records(parts)   # 有一張表的連結誤差沒有帶下來：疊起來也沒有
   attr(out, "raw_theta") <- combine_raw_theta(parts)                # 每張分數表的原始分 -> theta 的來源
   # 1.0：題目表（as.data.frame(item, what = "table")）一個校準一張；疊起來時，各表的常模和 DIF 的標籤相同就留著，
-  # 所以疊好的表照樣能 plot()
+  # 所以疊好的表照樣能 autoplot()
   attr(out, "norm") <- same_attr(kits, "norm")
   attr(out, "dif_labels") <- same_attr(kits, "dif_labels")
   out

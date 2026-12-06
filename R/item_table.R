@@ -1,12 +1,12 @@
 # 題目表（kits_item_table）：一題一列，D、通過月齡、常模中位數到達的月齡、DIF、題幹；表裡帶著常模，
-# 所以 plot() 直接畫成長曲線（type = "growth"）和成長階梯（type = "ladder"）。
+# 所以 autoplot() 直接畫成長曲線（type = "growth"）和成長階梯（type = "ladder"）。
 # 常模可以不給：通過月齡只要作答（data）就算得出來，常模只用在「常模中位數到達的月齡」和圖。
 
 #' Item table: each item with its D, ages, DIF and stem, for the report plots
 #'
 #' One row per item: the D of its milestone step, the age at which a share of the children pass it,
 #' the age at which the norm median reaches its D, its sex DIF and its stem. The table keeps the
-#' norm (summary numbers, no child's data), so `plot()` draws the growth curves with the items
+#' norm (summary numbers, no child's data), so `autoplot()` draws the growth curves with the items
 #' (`type = "growth"`, one panel per domain) or the developmental ladder (`type = "ladder"`).
 #'
 #' Details: `vignette("kits-advanced", package = "kits")`, sections 7.3 to 7.5 and 10.9.
@@ -16,7 +16,7 @@
 #'   `domain` and `column`), or a list of them (stacked in order).
 #' @param norms Optional: the norm, a [kits_norms()] result for one domain, or by domain
 #'   (`by = "domain"`); P10, P50 and P90 are used. Without it the table has `D` and, with `data`,
-#'   the observed pass ages, but no place on the growth chart (`age_reach`, ...) and no `plot()`.
+#'   the observed pass ages, but no place on the growth chart (`age_reach`, ...) and no `autoplot()`.
 #' @param data Optional responses with ages: a [kits_resp()], or what it takes (a long data.frame,
 #'   or a wide data.frame of item scores), with `age_m` and `wave_m`. For each item, a logistic
 #'   regression of passing (a score of at least `step`) on age gives the age at which a share `rp`
@@ -94,9 +94,9 @@
 #'
 #' # No norm: D and the observed pass ages from the responses only
 #' kits_item_table(thr, data = resp)
-#' p <- plot(item_tab)
-#' p <- plot(item_tab, type = "ladder", ages = c(6, 12, 18))
-#' if (interactive()) p
+#' library(ggplot2)
+#' autoplot(item_tab)
+#' autoplot(item_tab, type = "ladder", ages = c(6, 12, 18))
 #' @noRd
 kits_item_table <- function(item, norms = NULL, data = NULL, dif = NULL, stems = NULL, rp = 0.5,
                             dif_cut = 0.3, step = 1, thr) {
@@ -115,7 +115,7 @@ kits_item_table <- function(item, norms = NULL, data = NULL, dif = NULL, stems =
   out <- if (is.null(norm)) items else item_positions(items, norm, rp)
   out <- kits_table(as.data.frame(out), "kits_item_table")
   if (rp != 0.5) attr(out, "rp") <- rp
-  attr(out, "dif_labels") <- table_dif_labels(dif)   # 兩個方向的標籤（plot() 的顏色照方向）
+  attr(out, "dif_labels") <- table_dif_labels(dif)   # 兩個方向的標籤（autoplot() 的顏色照方向）
   attr(out, "norm") <- norm
   first <- if (is.data.frame(item) || inherits(item, "kits_item")) item else item[[1]]
   attr(out, "scale") <- scale_of(if (is.null(norms)) first else norms)
@@ -253,14 +253,15 @@ table_stems <- function(stems) {
 
 #' Plot an item table: growth curves and the developmental ladder
 #'
-#' Draws the item table of `as.data.frame(item, what = "table", norms = )` (see
-#' [as.data.frame.kits_results]): the growth curves of the norm with the items at their D (`type =
-#' "growth"`, one panel per domain), or the developmental ladder (`type = "ladder"`). The table
-#' keeps the norm (P10, P50 and P90; summary numbers, no child's data); a table made without
-#' `norms` has no plot.
+#' `autoplot()` draws the item table of `as.data.frame(item, what = "table", norms = )` (see
+#' [as.data.frame.kits_results]) with ggplot2: the growth curves of the norm with the items at
+#' their D (`type = "growth"`, one panel per domain), or the developmental ladder (`type =
+#' "ladder"`). The table keeps the norm (P10, P50 and P90; summary numbers, no child's data) in
+#' `attr(, "norm")`; a table made without `norms` has no plot. The plot draws the columns of the
+#' table itself (`x`, `D`, `DIF`, `empirical`) and the norm.
 #' Details: `vignette("kits-advanced", package = "kits")`, sections 7.3 to 7.5.
 #'
-#' @param x An item table (class `kits_item_table`).
+#' @param object An item table (class `kits_item_table`).
 #' @param type `"growth"` (the default; growth curves with the items) or `"ladder"` (the
 #'   developmental ladder).
 #' @param items Which items to draw (item ids); by default all of them.
@@ -269,9 +270,10 @@ table_stems <- function(stems) {
 #' @param y_range For `type = "growth"`: the range of the D axis, the same in every panel; by
 #'   default from the data.
 #' @param ... Not used.
-#' @return A plotly plot.
+#' @return A ggplot.
 #' @examples
 #' library(dplyr)
+#' library(ggplot2)
 #' set.seed(1)
 #' age <- runif(800, 3, 24)
 #' D <- 20 + 15 * log(age) + rnorm(800, 0, 3)
@@ -282,14 +284,15 @@ table_stems <- function(stems) {
 #' d_link <- kits_linking(item, tibble(item_id = names(betas), tau = c(40, 55, 60, 70)))
 #' item_d <- kits_convert(item, d_link)
 #' item_tab <- as.data.frame(item_d, what = "table", norms = norm)
-#' p <- plot(item_tab)
-#' p <- plot(item_tab, type = "ladder", ages = c(6, 12, 18))
-#' if (interactive()) p
-#' @export
-plot.kits_item_table <- function(x, type = c("growth", "ladder"), items = NULL,
-                                 ages = c(3, 6, 9, 12, 18, 24, 36, 48, 60, 72, 84),
-                                 age_ticks = AGE_TICKS,
-                                 y_range = NULL, ...) {
+#' autoplot(item_tab)
+#' autoplot(item_tab, type = "ladder", ages = c(6, 12, 18))
+#' @exportS3Method ggplot2::autoplot
+autoplot.kits_item_table <- function(object, type = c("growth", "ladder"), items = NULL,
+                                     ages = c(3, 6, 9, 12, 18, 24, 36, 48, 60, 72, 84),
+                                     age_ticks = AGE_TICKS,
+                                     y_range = NULL, ...) {
+  need_ggplot()
+  x <- object
   type <- match_option(type, c("growth", "ladder"), "type")
   norm <- attr(x, "norm")
   abort_if(is.null(norm), "This table has no norm, so it has no growth chart or ladder. ",

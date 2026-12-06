@@ -2,15 +2,17 @@
 % Please edit documentation in R/norms_screen.R, R/plots_results.R
 \name{kits_norm_screen}
 \alias{kits_norm_screen}
-\alias{plot.kits_norm_screen}
+\alias{autoplot.kits_norm_screen}
 \title{Screening waves before fitting norms: waves with scores piled at the floor}
 \usage{
 kits_norm_screen(x, wave_m, cohort = NULL, cut = 20, ...)
 
-\method{plot}{kits_norm_screen}(x, ...)
+\method{autoplot}{kits_norm_screen}(object, ...)
 }
 \arguments{
-\item{x}{A \code{kits_norm_screen}.}
+\item{x}{The score of each person-wave (for example the D score), or a \code{\link[=kits_subj]{kits_subj()}} result
+(its \code{theta}, \code{wave_m} and \code{cohort} are used; the scale is not checked here: \code{\link[=kits_norms]{kits_norms()}}
+says when it is not \code{"D"}).}
 
 \item{wave_m}{The wave (months) of each person-wave (with a kits_subj: taken from its column).}
 
@@ -22,6 +24,8 @@ norms; the percentage is first rounded to 1 decimal (as printed in \code{floor_p
 
 \item{...}{Not used: an argument the function does not have stops with an error (class
 \code{kits_error_input}).}
+
+\item{object}{A \code{kits_norm_screen}, for \code{autoplot()}.}
 }
 \value{
 A \code{kits_norm_screen}: a list that prints briefly. Its elements:
@@ -51,6 +55,6 @@ screen$normed
 kits_norm_screen(D, wave_m, cohort = rep(c("M03", "M36"), times = 6))
 
 # The share at the lowest score of each wave; the waves left out in orange
-p <- plot(screen)
-if (interactive()) p
+library(ggplot2)
+autoplot(screen)
 }

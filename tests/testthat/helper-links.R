@@ -44,7 +44,7 @@ subj_table_of <- function(item, X, wave_m = NULL) {
     kits_subj_table()
 }
 
-# 題目表的內部的函數（kits_item_table() 和它的 plot() 用）：0.21.0 的表（領域的欄叫 score）先改名
+# 題目表的內部的函數（kits_item_table() 和它的 autoplot() 用）：0.21.0 的表（領域的欄叫 score）先改名
 score_dom <- function(d) {
   rp <- attr(d, "rp")
   d <- as.data.frame(d)

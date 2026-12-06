@@ -1,5 +1,5 @@
 # 題目表的 RP 和 DIF 的方向（0.23.0 的兩個錯）：kits_item_table() 的 D 和月齡要同一個 RP；DIF 的方向
-# 在 kits_dif_combine()、kits_item_table()、plot() 用同一個 dif_direction()，標籤用真正的組和 cut。
+# 在 kits_dif_combine()、kits_item_table()、autoplot() 用同一個 dif_direction()，標籤用真正的組和 cut。
 
 set.seed(23)
 betas <- list(a1 = c(-1, 0), a2 = 0.5, a3 = -0.5, a4 = 0, a5 = 1)
@@ -81,23 +81,25 @@ test_that("ref = \"girl\"：符號相反，標籤仍然是對的組（三處相�
   tab_girl <- quiet(kits_item_table(thr, norm, dif = d1_girl))
   expect_identical(tab_girl$DIF, tab_boy$DIF)
   expect_identical(tab_girl$DIF[tab_girl$item_id == "a5"], "favors boys")
-  # plot()：a5 在 "Favors boy" 那一組
-  traces <- plotly::plotly_build(plot(d1_girl))$x$data
-  a5 <- traces[[which(vapply(traces, \(t) "a5" %in% t$y, logical(1)))]]
-  expect_identical(a5$name, "Favors boy (> 0.3)")
+  # autoplot()：a5 在 "Favors boy" 那一組
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    d <- layer_input(autoplot(d1_girl), 3)
+    expect_identical(as.character(d$legend[d$item_id == "a5"]), "Favors boy (> 0.3)")
+  }
   # 兩個 kits_dif() 的 ref 不同：停下來
   expect_error(kits_dif_combine(d1_boy, d2_girl), "same `ref`", class = "kits_error_input")
 })
 
-test_that("其他的 cut：題目表的 dif_cut、kits_dif_combine() 的 cut、plot() 的 cut 判斷相同", {
+test_that("其他的 cut：題目表的 dif_cut、kits_dif_combine() 的 cut、autoplot() 的 cut 判斷相同", {
+  skip_if_no_ggplot()
   for (cut in c(0.1, 0.7)) {
     expected <- dif_direction(d1_boy$items$dif, cut, "girl", "boy")
     tab <- quiet(kits_item_table(thr, norm, dif = d1_boy, dif_cut = cut))
     expect_identical(tab$DIF, expected[match(tab$item_id, d1_boy$items$item_id)])
     only_one <- kits_dif_combine(d1_boy, d1_boy, cut = cut)
     expect_identical(only_one$DIF, expected[match(only_one$item_id, d1_boy$items$item_id)])
-    traces <- plotly::plotly_build(plot(d1_boy, cut = cut))$x$data
-    up <- unlist(lapply(traces, \(t) if (identical(t$name, sprintf("Favors girl (> %g)", cut))) t$y))
+    d <- layer_input(autoplot(d1_boy, cut = cut), 3)
+    up <- as.character(d$item_id[d$legend %in% sprintf("Favors girl (> %g)", cut)])
     expect_setequal(up, d1_boy$items$item_id[expected %in% "favors girls"])
   }
   # 0.3 和 0.7 給不同的結果（這組資料）

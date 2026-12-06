@@ -341,10 +341,10 @@ item_diagnostics <- function(fit, calib, left_out, n_persons, book_n, fit_row = 
   diag_table(rows)
 }
 
-# 每題的 flag（itemfit_flag()，plot() 的範圍）：從 infit、outfit 算，所以沒有 flag 欄的舊物件也可以
+# 每題的 flag（itemfit_flag()，autoplot() 的範圍）：從 infit、outfit 算，所以沒有 flag 欄的舊物件也可以
 itemfit_flags <- function(itemfit) itemfit_flag(itemfit$infit, itemfit$outfit)
 
-# 題目適配在可接受範圍（plot() 的範圍，itemfit_range()）外的題：underfit 的題在前，再來 overfit；
+# 題目適配在可接受範圍（autoplot() 的範圍，itemfit_range()）外的題：underfit 的題在前，再來 overfit；
 # 算不出來的（NA）不算
 itemfit_outside <- function(itemfit) {
   flag <- itemfit_flags(itemfit)
@@ -393,7 +393,7 @@ itemfit_row <- function(itemfit) {
   })
   msg <- sprintf("%d of %d items outside %s (%s): %s; see x$itemfit, %s",
                  length(bad), n, rng, paste(c(type, "infit or outfit"), collapse = " "),
-                 paste(stats::na.omit(groups), collapse = ", "), "plot(x, type = \"fit\")")
+                 paste(stats::na.omit(groups), collapse = ", "), "autoplot(x, type = \"fit\")")
   diag_row("item fit", length(bad), "note", msg)
 }
 
@@ -415,7 +415,7 @@ itemfit_lines <- function(x, where = "x") {
   }
   head <- sprintf("%s: %d of %d items outside %s (%s: %s);", label, length(bad), itemfit_n(fit), rng,
                   itemfit_split(fit), some_ids(bad, 5))
-  see <- sprintf("see %s$itemfit, plot(%s, type = \"fit\").", where, where)
+  see <- sprintf("see %s$itemfit, autoplot(%s, type = \"fit\").", where, where)
   lines <- strwrap(head, width = 101, exdent = 2)   # 每行最多 100 字；see 不拆開
   last <- paste(lines[length(lines)], see)
   if (nchar(last) <= 100) c(utils::head(lines, -1), last) else c(lines, paste0("  ", see))
@@ -488,8 +488,8 @@ print.kits_item <- function(x, digits = 2, n = 6, ...) {
     return(invisible(x))
   }
   cat(itemfit_lines(x), sep = "\n")
-  cat("Next: kits_subj(data, x), kits_linking(x, ...), plot(x, type = \"fit\"), plot(x), ",
-      "confint(x).\n", sep = "")
+  cat("Next: kits_subj(data, x), kits_linking(x, ...), autoplot(x, type = \"fit\"), autoplot(x), ",
+      "confint(x)\n  (autoplot(): library(ggplot2)).\n", sep = "")
   checks_line(x$diagnostics)
   invisible(x)
 }
@@ -574,7 +574,7 @@ coef.kits_item <- function(object, rp = 0.5, ...) {
 #' [kits_item()] and then [kits_subj()] on the same data.
 #' Use it when no link is needed in between (for example a single cohort).
 #' With linking, call the two functions separately.
-#' `plot()` draws a Wright map: the abilities and the step thresholds on the same theta axis.
+#' `autoplot()` draws a Wright map: the abilities and the step thresholds on the same theta axis.
 #'
 #' Details: `jw.tutor::tutor("cml")`, `jw.tutor::tutor("wle")`, tutorial_algorithms/01_calibration.html
 #' and 02_scoring.html.
@@ -590,8 +590,8 @@ coef.kits_item <- function(object, rp = 0.5, ...) {
 #' k
 #' k$subj |>
 #'   head()
-#' p <- plot(k)
-#' if (interactive()) p
+#' library(ggplot2)
+#' autoplot(k)
 #' @export
 kits_omni <- function(data, ..., scale = NULL, fixed_params = NULL, persons = NULL) {
   no_extra_args(..., fun = "kits_omni")
@@ -630,7 +630,7 @@ print.kits_omni <- function(x, digits = 2, ...) {
   cat(sprintf("Abilities (WLE, $subj): %d person-waves, theta mean %s, SD %s, range %s to %s\n",
               length(th), fmt(mean(th), digits), fmt(stats::sd(th), digits), fmt(min(th), digits),
               fmt(max(th), digits)))
-  cat("Next: plot(x) (Wright map), as.data.frame(x$subj, what = \"raw_table\"),\n",
+  cat("Next: autoplot(x) (Wright map; library(ggplot2)), as.data.frame(x$subj, what = \"raw_table\"),\n",
       "      kits_linking(x$item, ...) to link this scale to another.\n", sep = "")
   checks_line(x$diagnostics)
   invisible(x)
@@ -638,39 +638,55 @@ print.kits_omni <- function(x, digits = 2, ...) {
 
 
 #' @rdname kits_omni
+#' @param object A `kits_omni`, for `autoplot()`: the Wright map (ggplot2 and patchwork).
 #' @param ... Not used.
-#' @export
-plot.kits_omni <- function(x, ...) {
-  wright_plot(x$item$thresholds, x$subj$theta)
+#' @exportS3Method ggplot2::autoplot
+autoplot.kits_omni <- function(object, ...) {
+  need_ggplot(patchwork = TRUE)
+  wright_plot(object$item$thresholds, object$subj$theta)
 }
 
-# Wright map（內部用；plot(kits_omni) 和 plot(item, type = "wright", scores = )）：左邊孩子的能力（分組的人數），
-# 右邊每題每個步驟的門檻，題目照 milestone step 由易到難排
+# Wright map（內部用；autoplot(kits_omni) 和 autoplot(item, type = "wright", scores = )）：左邊孩子的能力（分組的人數），
+# 右邊每題每個步驟的門檻，題目照 milestone step 由易到難排。左 1、右 3（patchwork），兩邊共用 theta 軸
 wright_plot <- function(thresholds, theta) {
-  levels <- thresholds |>
-    filter(item_score == 1) |>
-    arrange(thr) |>
-    pull(item_id)
-  thr <- mutate(as.data.frame(thresholds), x = match(item_id, levels))
-  symbols <- c("circle", "square", "diamond", "triangle-up", "cross", "x")
+  d <- wright_plot_data(thresholds, theta)
+  draw_wright(d$persons, d$steps)
+}
 
-  # 先分組算次數再畫，圖裡只有每組的人數，沒有個人的值
+# Wright map 的資料（內部用）：persons 是分組的人數（hist() 的 30 組；圖裡沒有個人的值）：lower、upper、n；
+# steps 是每個門檻：item_id（factor，照 milestone step 由易到難）、item_score、thr
+wright_plot_data <- function(thresholds, theta) {
+  thr <- as.data.frame(thresholds)
+  first <- thr[thr$item_score == 1, , drop = FALSE]
+  levels <- first$item_id[order(first$thr)]
   bins <- graphics::hist(theta, breaks = 30, plot = FALSE)
-  persons <- plotly::plot_ly(x = bins$counts, y = bins$mids, type = "bar", orientation = "h", marker = list(color = PAL$gray),
-                             name = LAB$persons, hovertext = sprintf("%.2f to %.2f: %d", utils::head(bins$breaks, -1),
-                                                                         bins$breaks[-1], bins$counts), hoverinfo = "text")
-  items <- plotly::plot_ly()
-  for (k in sort(unique(thr$item_score))) {
-    d <- filter(thr, item_score == k)
-    items <- plotly::add_markers(items, x = d$x, y = d$thr, name = paste(LAB$step, k),
-                                 marker = list(color = PAL$blue, size = MARKER_SIZE,
-                                               symbol = symbols[(k - 1) %% length(symbols) + 1]),
-                                 hovertext = sprintf("%s, %s %d: %.2f", d$item_id, LAB$step, k, d$thr), hoverinfo = "text")
-  }
-  # 兩格之間只留一點空隙：右邊那格和左邊共用 theta 軸，沒有自己的刻度字
-  plotly::subplot(persons, items, shareY = TRUE, widths = c(0.25, 0.75), titleX = TRUE, margin = c(0.004, 0.004, 0, 0)) |>
-    plotly::layout(xaxis = list(title = LAB$persons, autorange = "reversed"),
-                   xaxis2 = list(title = "", tickvals = seq_along(levels), ticktext = levels, tickangle = -90),
-                   yaxis = list(title = LAB$theta)) |>
-    kits_style(LAB$title_wright)
+  persons <- data.frame(lower = utils::head(bins$breaks, -1), upper = bins$breaks[-1], n = bins$counts)
+  steps <- data.frame(item_id = factor(thr$item_id, levels = levels), item_score = as.integer(thr$item_score),
+                      thr = thr$thr)
+  list(persons = persons, steps = steps)
+}
+
+draw_wright <- function(persons, steps) {
+  force(persons); force(steps)
+  y_lim <- range(c(persons$lower, persons$upper, steps$thr), na.rm = TRUE)
+  ks <- sort(unique(steps$item_score))
+  steps$step <- factor(paste(LAB$step, steps$item_score), levels = paste(LAB$step, ks))
+  shapes <- c(16, 15, 18, 17, 3, 4)
+  left <- ggplot2::ggplot(persons) +
+    ggplot2::geom_rect(ggplot2::aes(xmin = 0, xmax = .data$n, ymin = .data$lower, ymax = .data$upper),
+                       fill = PAL$gray) +
+    ggplot2::scale_x_reverse() +
+    ggplot2::coord_cartesian(ylim = y_lim) +
+    ggplot2::labs(x = LAB$persons, y = LAB$theta)
+  right <- ggplot2::ggplot(steps, ggplot2::aes(.data$item_id, .data$thr, shape = .data$step)) +
+    ggplot2::geom_point(colour = PAL$blue, size = 2) +
+    ggplot2::scale_shape_manual(values = stats::setNames(shapes[(ks - 1) %% length(shapes) + 1], levels(steps$step)),
+                                name = NULL) +
+    ggplot2::scale_x_discrete(drop = FALSE) +
+    ggplot2::coord_cartesian(ylim = y_lim) +
+    ggplot2::labs(x = NULL, y = NULL) +
+    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5),
+                   axis.text.y = ggplot2::element_blank(), axis.ticks.y = ggplot2::element_blank())
+  patchwork::wrap_plots(left, right, widths = c(1, 3)) +
+    patchwork::plot_annotation(title = LAB$title_wright)
 }

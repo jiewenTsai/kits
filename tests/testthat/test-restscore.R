@@ -155,11 +155,12 @@ test_that("print shows the counts, the significant and the largest rows, and Nex
   expect_true(any(grepl("^Next:", out)))
 })
 
-test_that("plot() draws observed against expected gamma with the identity line", {
-  p <- rs_method("plot", rs)
-  expect_s3_class(p, "plotly")
-  traces <- p$x$data
-  expect_identical(traces[[1]]$name, "observed = expected")
-  expect_equal(sum(map_int(traces[-1], \(tr) length(tr$x))), nrow(rs))
-  expect_error(rs_method("plot", rs, items = "zz"), class = "kits_error_input")
+test_that("autoplot() draws observed against expected gamma with the identity line", {
+  skip_if_no_ggplot()
+  p <- rs_method("autoplot", rs)
+  expect_s3_class(p, "ggplot")
+  expect_true("observed = expected" %in% legend_labels(p))
+  expect_identical(layer_input(p, 1)$x, layer_input(p, 1)$y)   # identity line
+  expect_equal(nrow(layer_of(p, 3)), nrow(rs))
+  expect_error(rs_method("autoplot", rs, items = "zz"), class = "kits_error_input")
 })

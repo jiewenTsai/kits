@@ -9,7 +9,7 @@
 \alias{logLik.kits_dif}
 \alias{vcov.kits_dif}
 \alias{nobs.kits_dif}
-\alias{plot.kits_dif}
+\alias{autoplot.kits_dif}
 \title{Differences between groups: LR test and item DIF}
 \usage{
 kits_dif(
@@ -44,7 +44,7 @@ kits_dif(
 
 \method{nobs}{kits_dif}(object, ...)
 
-\method{plot}{kits_dif}(x, type = c("items", "steps"), items = NULL, cut = 0.3, ...)
+\method{autoplot}{kits_dif}(object, type = c("items", "steps"), items = NULL, cut = 0.3, ...)
 }
 \arguments{
 \item{data}{Responses: a matrix (one row per person-wave, one column per item, row names are
@@ -97,11 +97,11 @@ differences to show (largest |difference| first).}
 
 \item{object}{A \code{kits_dif}.}
 
-\item{type}{What \code{plot()} draws: \code{"items"} (the default with two groups; each item's \code{dif}
-with its 95\% CI, beyond +/- \code{cut} in colour) or \code{"steps"} (the graphical model check, the
-default with more groups: with two groups the beta of each step in the second group against
-the first, orange beyond Wald |z| 1.96; with more groups one panel per group against the joint
-calibration).}
+\item{type}{What \code{autoplot()} draws (ggplot2): \code{"items"} (the default with two groups; each
+item's \code{dif} with its 95\% CI, beyond +/- \code{cut} in colour) or \code{"steps"} (the graphical model
+check, the default with more groups: with two groups the beta of each step in the second group
+against the first, orange beyond Wald |z| 1.96; with more groups one panel per group against
+the joint calibration; the points are \code{as.data.frame(x, what = "steps")}).}
 
 \item{items}{Which items to draw (item ids); by default all of them.}
 
@@ -135,7 +135,7 @@ joint calibration too);
 Not part of the object spec (they may change): \code{group_steps} (one row per group and estimated
 step: \code{group}, \code{item_id}, \code{item_score}, \code{beta}, \code{se}, on the origin of the joint calibration),
 \code{full} (the joint calibration: \code{item_id}, \code{item_score}, \code{beta}, \code{se}) and \code{vcov}.
-\code{as.data.frame(x, what = "steps")} gives the points of \code{plot(x, type = "steps")}.
+\code{as.data.frame(x, what = "steps")} gives the points of \code{autoplot(x, type = "steps")}.
 }
 \description{
 Calibrates each group of person-waves on its own by CML and tests whether the step parameters
@@ -182,9 +182,9 @@ resp <- kitm03$responses |>
 kits_dif(resp, "wave")
 
 # Each item with its 95\% CI; beyond +/- cut in colour; then each step in both groups
-p <- plot(dif)
-p <- plot(dif, type = "steps")
-if (interactive()) p
+library(ggplot2)
+autoplot(dif)
+autoplot(dif, type = "steps")
 }
 \references{
 Andersen, E. B. (1973). A goodness of fit test for the Rasch model. \emph{Psychometrika, 38}, 123-140.

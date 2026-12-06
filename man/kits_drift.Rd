@@ -3,14 +3,14 @@
 \name{kits_drift}
 \alias{kits_drift}
 \alias{print.kits_drift}
-\alias{plot.kits_drift}
+\alias{autoplot.kits_drift}
 \title{Item drift: do the items behave the same in a new wave of data?}
 \usage{
 kits_drift(data, ref, cut = 2, min_n = 30, ...)
 
 \method{print}{kits_drift}(x, digits = 2, ...)
 
-\method{plot}{kits_drift}(x, type = c("scatter", "difference"), items = NULL, ...)
+\method{autoplot}{kits_drift}(object, type = c("scatter", "difference"), items = NULL, ...)
 }
 \arguments{
 \item{data}{New data: a matrix (one row per person-wave, one column per item, row names are
@@ -30,9 +30,11 @@ a table of step parameters (\code{item_id}, \code{item_score}, \code{beta}; the 
 
 \item{digits}{Decimals to print (only the printout is rounded; the object keeps full precision).}
 
-\item{type}{What \code{plot()} draws: \code{"scatter"} (the default; the new threshold of each step against
-the old one, with the line of the judged steps) or \code{"difference"} (the distance of each step
-from that line).}
+\item{object}{A \code{kits_drift}, for \code{autoplot()}.}
+
+\item{type}{What \code{autoplot()} draws (ggplot2): \code{"scatter"} (the default; the new threshold of
+each step against the old one, with the line of the judged steps) or \code{"difference"} (the
+distance of each step from that line). The points are \code{as.data.frame(x, what = type)}.}
 
 \item{items}{Which items to draw (item ids); by default all of them.}
 }
@@ -83,7 +85,7 @@ item_new <- kits_item(new, fixed_params = drift$fix)
 coef(item_new)
 
 # New against old thresholds; the steps of the drifted item in orange
-p <- plot(drift)
-p <- plot(drift, type = "difference")
-if (interactive()) p
+library(ggplot2)
+autoplot(drift)
+autoplot(drift, type = "difference")
 }

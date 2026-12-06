@@ -35,8 +35,9 @@ and the same-age z \code{predict(norm, newdata)}.
 item-restscore, marginal reliability), the LR test of \code{\link[=kits_dif]{kits_dif()}}, the provenance \link{kits_info}; R's generics \link{kits_methods}; tables and
 plot data \link{as.data.frame.kits_results}; one-row summaries \code{summary(x)$overview}.
 \item Step 7, items and report plots: DIF \code{\link[=kits_dif]{kits_dif()}} (Bechger & Maris,
-2015) and \code{\link[=kits_dif_combine]{kits_dif_combine()}}, \code{as.data.frame(item, what = "table")}; \code{plot()} of most results (plotly;
-save one with \code{htmlwidgets::saveWidget()}).
+2015) and \code{\link[=kits_dif_combine]{kits_dif_combine()}}, \code{as.data.frame(item, what = "table")}; \code{autoplot()} of most results
+(ggplot2, in Suggests: \code{library(ggplot2)}; save one with \code{ggplot2::ggsave()}); the data of each plot is
+\code{as.data.frame(x, what = )} or the main table.
 \item Step 8, a new wave: \code{\link[=kits_drift]{kits_drift()}}, then \code{kits_item(X_new, fixed_params = drift$fix)}.
 \item Step 9, the algorithms: \code{jw.tutor::tutor()}; \code{predict(item, theta, type = "info")},
 \code{predict(item, theta)}, \code{predict(item, theta, type = "prob")}.

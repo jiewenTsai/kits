@@ -28,8 +28,9 @@
 #'   item-restscore, marginal reliability), the LR test of [kits_dif()], the provenance [kits_info]; R's generics [kits_methods]; tables and
 #'   plot data [as.data.frame.kits_results]; one-row summaries `summary(x)$overview`.
 #' * Step 7, items and report plots: DIF [kits_dif()] (Bechger & Maris,
-#'   2015) and [kits_dif_combine()], `as.data.frame(item, what = "table")`; `plot()` of most results (plotly;
-#'   save one with `htmlwidgets::saveWidget()`).
+#'   2015) and [kits_dif_combine()], `as.data.frame(item, what = "table")`; `autoplot()` of most results
+#'   (ggplot2, in Suggests: `library(ggplot2)`; save one with `ggplot2::ggsave()`); the data of each plot is
+#'   `as.data.frame(x, what = )` or the main table.
 #' * Step 8, a new wave: [kits_drift()], then `kits_item(X_new, fixed_params = drift$fix)`.
 #' * Step 9, the algorithms: `jw.tutor::tutor()`; `predict(item, theta, type = "info")`,
 #'   `predict(item, theta)`, `predict(item, theta, type = "prob")`.

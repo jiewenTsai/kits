@@ -683,3 +683,62 @@ study_kits_vertical <- function(s) {
     kits_vertical(part)
   })
 }
+
+# ---- autoplot(x, what = "vertical")：垂直量尺的圖 ------------------------------------------------------------------
+
+#' Plot a study: the vertical scale
+#'
+#' `autoplot()` of the container [kits()] draws `as.data.frame(x, what = "vertical", newdata = )`
+#' with ggplot2: the median of each cohort at each wave (bars from P25 to P75), one panel per domain
+#' and stage (`"none"`, each cohort on its own scale; `"internal"`, on the reference cohort's
+#' scale; `"external"`, on D). Filled points are from `newdata`, open points from earlier rounds.
+#'
+#' @param object A study ([kits()]).
+#' @param what What to draw; only `"vertical"` for now.
+#' @param newdata Optional responses, as in `as.data.frame(x, what = "vertical", newdata = )`.
+#' @param stage Which stages to draw (`"none"`, `"internal"`, `"external"`); by default every
+#'   stage in the table.
+#' @param bank Optional manual choice of banks for `newdata`, as in `update(x, data = , bank = )`.
+#' @param ... Not used.
+#' @return A ggplot.
+#' @seealso [as.data.frame.kits()] for the data of the plot.
+#' @exportS3Method ggplot2::autoplot
+autoplot.kits <- function(object, what = "vertical", newdata = NULL, stage = NULL, bank = NULL, ...) {
+  need_ggplot()
+  no_extra_args(..., fun = "autoplot.kits")
+  match_option(what, "vertical", "what")
+  d <- as.data.frame(object, what = "vertical", newdata = newdata, bank = bank)
+  if (!is.null(stage)) {
+    stage <- match_option(stage, c("none", "internal", "external"), "stage")
+    d <- d[d$stage %in% stage, , drop = FALSE]
+  }
+  abort_if(nrow(d) == 0, "No vertical-scale rows to draw (no newdata, no earlier rounds, or no rows in `stage`).")
+  draw_study_vertical(study_vertical_plot_data(d))
+}
+
+# 容器的垂直量尺的圖的資料：x（實際月齡的中位數；沒有時用波次）、panel（"領域: stage"）、source（this、earlier）
+study_vertical_plot_data <- function(d) {
+  d <- as.data.frame(d)
+  d$x <- ifelse(is.finite(d$age_med), d$age_med, d$wave_m)
+  stages <- c("none", "internal", "external")
+  d <- d[order(match(d$stage, stages)), , drop = FALSE]
+  d$panel <- factor(paste0(d$domain, ": ", d$stage), levels = unique(paste0(d$domain, ": ", d$stage)))
+  d$cohort <- factor(d$cohort, levels = unique(d$cohort))
+  d$source <- factor(d$source, levels = c("this", "earlier"))
+  d$group <- paste(d$panel, d$cohort, d$scale)
+  d
+}
+
+draw_study_vertical <- function(d) {
+  force(d)
+  cohorts <- levels(d$cohort)
+  ggplot2::ggplot(d, ggplot2::aes(.data$x, .data$median, colour = .data$cohort, group = .data$group)) +
+    ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$P25, ymax = .data$P75), width = 0, na.rm = TRUE) +
+    ggplot2::geom_line(linewidth = LW$main, na.rm = TRUE) +
+    ggplot2::geom_point(ggplot2::aes(shape = .data$source), size = 2.5, fill = "#FFFFFF", na.rm = TRUE) +
+    ggplot2::scale_colour_manual(values = stats::setNames(cycle_cols(length(cohorts)), cohorts), name = NULL) +
+    ggplot2::scale_shape_manual(values = c(this = 16, earlier = 21), name = NULL, drop = TRUE) +
+    ggplot2::scale_x_continuous(breaks = AGE_TICKS) +
+    ggplot2::facet_wrap("panel", scales = "free_y") +
+    ggplot2::labs(x = LAB$age, y = LAB$median_iqr_plain, title = LAB$title_vertical_median)
+}

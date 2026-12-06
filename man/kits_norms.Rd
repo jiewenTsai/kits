@@ -86,7 +86,7 @@ group columns (one row per score). No group may be NA.}
 
 \item{row.names, optional}{Not used (as in \code{\link[base:as.data.frame]{base::as.data.frame()}}).}
 
-\item{what}{\code{"table"}: the norm table (the only table of a norm; \code{plot(x)} draws its percentiles).}
+\item{what}{\code{"table"}: the norm table (the only table of a norm; \code{autoplot(x)} draws its percentiles).}
 }
 \value{
 A \code{kits_norms}, a list (since 1.0; before, a table with attributes) with the fields
@@ -94,7 +94,7 @@ A \code{kits_norms}, a list (since 1.0; before, a table with attributes) with th
 \item \code{table}: one row per age (and group): \code{age_m} (with \code{by}, the group columns first), and
 \code{mu}, \code{sigma}, \code{epsilon}, \code{delta} (location, scale, skewness, tail weight), \code{n},
 \code{neg_loglik} (the -log-likelihood of the kept solution) and the percentiles \code{P3}, \code{P5}, ...
-\code{as.data.frame(x)} gives this table; \code{plot()} draws its percentile curves.
+\code{as.data.frame(x)} gives this table; \code{autoplot()} draws its percentile curves.
 \item \code{coef}: the shash coefficients of each norm (one element per group, named like
 \code{"sex = boy"}, or \code{"all"} without \code{by}): \code{mu_est}, \code{sigma_est}, \code{epsilon_est}, \code{delta_est}.
 \item \code{degrees}: the four degrees. \code{by}: the group columns, or NULL.
@@ -128,8 +128,8 @@ as.data.frame(norm) |>
 
 # The children binned: no single child in the plot
 scores <- tibble(theta = D, age_m = age)
-p <- plot(norm, scores = scores)
-if (interactive()) p
+library(ggplot2)
+autoplot(norm, scores = scores)
 
 # One norm per sex: one table, the group column first
 sex <- rep(c("boy", "girl"), 300)

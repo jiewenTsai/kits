@@ -211,7 +211,7 @@ print.kits_item_restscore <- function(x, digits = 3, n = 10, ...) {
   }
   cat("With large N, small differences become significant:",
       "look at the size of gamma_obs - gamma_exp.\n")
-  cat("Next: plot(x), summary(item, data = d, type = \"fit\"), as.data.frame(x) for all rows.\n")
+  cat("Next: autoplot(x) (library(ggplot2)), summary(item, data = d, type = \"fit\"), as.data.frame(x) for all rows.\n")
   checks_line(attr(x, "diagnostics"))
   invisible(x)
 }
@@ -221,38 +221,45 @@ print.kits_item_restscore <- function(x, digits = 3, n = 10, ...) {
 #' @examples
 #'
 #' # Observed against expected gamma; off the line = misfit
-#' p <- plot(rs)
-#' if (interactive()) p
-#' @export
-plot.kits_item_restscore <- function(x, items = NULL, ...) {
+#' library(ggplot2)
+#' autoplot(rs)
+#' @exportS3Method ggplot2::autoplot
+autoplot.kits_item_restscore <- function(object, items = NULL, ...) {
+  need_ggplot()
+  d <- restscore_plot_data(object, items)
+  ends <- range(c(d$gamma_obs - 1.96 * d$se, d$gamma_obs + 1.96 * d$se, d$gamma_exp), na.rm = TRUE)
+  draw_restscore(d, ends + c(-0.02, 0.02))
+}
+
+# 題目與其餘分數的圖的資料（內部用）：as.data.frame(x) 中選的題、兩個 gamma 都有的列，加上 label（題號，
+# 有幾種題本時加題本）和 group（lower、higher than expected (p_adj < 0.05)、not significant）
+restscore_plot_data <- function(x, items = NULL) {
   d <- as.data.frame(x)
   shown <- pick_items(unique(d$item_id), items)
-  d <- filter(d, item_id %in% shown, is.finite(gamma_obs), is.finite(gamma_exp))
+  d <- d[d$item_id %in% shown & is.finite(d$gamma_obs) & is.finite(d$gamma_exp), , drop = FALSE]
   one_pattern <- length(unique(d$pattern_id)) <= 1
   d$label <- if (one_pattern) d$item_id else paste0(d$item_id, " (", d$pattern_id, ")")
   sig <- d$p_adj < 0.05
-  d$group <- case_when(sig & d$gamma_obs < d$gamma_exp ~ "lower than expected (p_adj < 0.05)",
-                       sig ~ "higher than expected (p_adj < 0.05)",
-                       .default = "not significant")
-  looks <- list(`lower than expected (p_adj < 0.05)` = PAL$orange,
-                `higher than expected (p_adj < 0.05)` = PAL$blue, `not significant` = PAL$gray)
-  ends <- range(c(d$gamma_obs - 1.96 * d$se, d$gamma_obs + 1.96 * d$se, d$gamma_exp), na.rm = TRUE)
-  ends <- ends + c(-0.02, 0.02)
-  p <- plotly::plot_ly() |>
-    plotly::add_lines(x = ends, y = ends, name = "observed = expected", hoverinfo = "skip",
-                      line = list(color = PAL$gray, width = LINE_W$thin, dash = "dash"))
-  for (g in intersect(names(looks), d$group)) {
-    e <- d[d$group == g, ]
-    hover <- sprintf("%s: observed %.3f, expected %.3f (n = %d, p_adj = %s)", e$label, e$gamma_obs,
-                     e$gamma_exp, as.integer(e$n), format.pval(e$p_adj, digits = 2))
-    p <- plotly::add_markers(p, x = e$gamma_exp, y = e$gamma_obs, name = g,
-                             error_y = list(type = "data", array = 1.96 * e$se, color = looks[[g]],
-                                            thickness = LINE_W$thin, width = 0),
-                             marker = list(color = looks[[g]], size = MARKER_SIZE + 1),
-                             hovertext = hover, hoverinfo = "text")
-  }
-  p |>
-    plotly::layout(xaxis = list(title = "Expected gamma (PCM)", range = ends),
-                   yaxis = list(title = "Observed gamma (+/- 1.96 SE)", range = ends)) |>
-    kits_style("Item-restscore association (Kreiner, 2011)")
+  groups <- c("lower than expected (p_adj < 0.05)", "higher than expected (p_adj < 0.05)", "not significant")
+  g <- ifelse(sig %in% TRUE & d$gamma_obs < d$gamma_exp, groups[1], ifelse(sig %in% TRUE, groups[2], groups[3]))
+  d$group <- factor(g, levels = groups[groups %in% g])
+  drop_table_class(d)
+}
+
+draw_restscore <- function(d, ends) {
+  force(d)
+  looks <- c(`lower than expected (p_adj < 0.05)` = PAL$orange, `higher than expected (p_adj < 0.05)` = PAL$blue,
+             `not significant` = PAL$gray)[levels(d$group)]
+  line <- data.frame(x = ends, y = ends, name = "observed = expected")
+  ggplot2::ggplot() +
+    ggplot2::geom_line(ggplot2::aes(.data$x, .data$y, colour = .data$name), data = line, linewidth = LW$thin,
+                       linetype = "dashed") +
+    ggplot2::geom_errorbar(ggplot2::aes(.data$gamma_exp, ymin = .data$gamma_obs - 1.96 * .data$se,
+                                        ymax = .data$gamma_obs + 1.96 * .data$se, colour = .data$group),
+                           data = d, width = 0, linewidth = LW$thin, na.rm = TRUE) +
+    ggplot2::geom_point(ggplot2::aes(.data$gamma_exp, .data$gamma_obs, colour = .data$group), data = d, size = 2.5) +
+    mixed_colour_scale(points = looks, lines = c(`observed = expected` = PAL$gray), linetypes = "dashed") +
+    ggplot2::coord_cartesian(xlim = ends, ylim = ends) +
+    ggplot2::labs(x = "Expected gamma (PCM)", y = "Observed gamma (+/- 1.96 SE)",
+                  title = "Item-restscore association (Kreiner, 2011)")
 }

@@ -346,3 +346,21 @@ test_that("without newdata, the plan of each round is rebuilt from the stored ta
   expect_identical(names(p0), names(p))
   expect_identical(nrow(p0), 0L)
 })
+
+test_that("autoplot(x)：容器的垂直量尺，資料是 as.data.frame(x, what = \"vertical\")；一個領域 x stage 一格", {
+  skip_if_no_ggplot()
+  st <- query_study()
+  d <- query_data()
+  p <- autoplot(st, newdata = d)
+  va <- as.data.frame(st, what = "vertical", newdata = d)
+  expect_s3_class(p, "ggplot")
+  expect_setequal(panel_names(p), unique(paste0(va$domain, ": ", va$stage)))
+  pts <- layer_input(p, 3)
+  expect_equal(sort(pts$median), sort(va$median))
+  expect_identical(legend_labels(p, "shape"), "this")   # newdata 的點：實心
+  p0 <- autoplot(st, stage = "external")
+  expect_identical(panel_names(p0), c("lan: external", "motor: external"))   # 沒給 newdata：之前的點
+  expect_identical(legend_labels(p0, "shape"), "earlier")   # 之前的點：空心
+  expect_error(autoplot(st, what = "bank"), "what", class = "kits_error_input")
+  expect_error(autoplot(st, stage = "x"), "stage", class = "kits_error_input")
+})

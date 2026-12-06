@@ -101,7 +101,7 @@ shift_cols <- function(g, k, width) {
 #' @param item The item parameters: a [kits_item()] result (or its `fit`, a [kits_omni()], or a
 #'   data.frame with `item_id`, `item_score`, `beta`).
 #' @param theta The abilities (a numeric vector), on the calibration scale of `item` (logits).
-#' @param items Optional item ids (default: all items of `item`). For `plot()`: the items to draw
+#' @param items Optional item ids (default: all items of `item`). For `autoplot()`: the items to draw
 #'   (default: all items of `x`); `type = "category"` draws the first of them.
 #' @return A `kits_pcm_prob` object, a list with
 #'   * `prob`: long, one row per item, theta and score: `item_id`, `theta`, `x`, `prob`;
@@ -129,8 +129,8 @@ shift_cols <- function(g, k, width) {
 #'   kits_resp() |>
 #'   kits_item(scale = "lan M03")
 #' pp <- kits_pcm_prob(item, seq(-6, 6, by = 0.1), items = c("lana01", "lana02"))
-#' p <- plot(pp, items = "lana02")
-#' if (interactive()) p
+#' library(ggplot2)
+#' autoplot(pp, items = "lana02")
 #' @noRd
 kits_pcm_prob <- function(item, theta, items = NULL) {
   pcm_prob_obj(item, theta, items, call_text(sys.call()))
@@ -219,8 +219,8 @@ print.kits_pcm_prob <- function(x, ...) {
       "  predict(item, theta, type = \"info\"), from the same core.\n", sep = "")
   cat("CML is the other way round: P(X = x | r), conditional on the raw score r,\n",
       "  with theta gone; here the probabilities are conditional on theta, not on r.\n", sep = "")
-  cat("Next: plot(x) (category curves), plot(x, type = \"expected\"), ",
-      "plot(x, type = \"information\"),\n  x$prob, x$moments; jw.tutor::tutor_esf() for P(X = x | r).\n", sep = "")
+  cat("Next: autoplot(x) (category curves; library(ggplot2)), autoplot(x, type = \"expected\"), ",
+      "autoplot(x, type = \"information\"),\n  x$prob, x$moments; jw.tutor::tutor_esf() for P(X = x | r).\n", sep = "")
   invisible(x)
 }
 
@@ -236,45 +236,49 @@ as.data.frame.kits_pcm_prob <- function(x, ...) {
 #'   `"expected"`: the expected test score (blue) and item scores (gray);
 #'   `"information"`: the test information (blue), its slope I'(theta) (orange, dashed) and the
 #'   item information (gray).
-#' @export
+#' @exportS3Method ggplot2::autoplot
 #' @noRd
-plot.kits_pcm_prob <- function(x, type = c("category", "expected", "information"), items = NULL, ...) {
+autoplot.kits_pcm_prob <- function(object, type = c("category", "expected", "information"), items = NULL, ...) {
+  need_ggplot()
+  x <- object
   type <- match.arg(type)
   shown <- pick_items(x$items, items)
   if (type == "category") {
-    return(pcm_category_plot(x, shown[1]))
+    item <- shown[1]
+    d <- as.data.frame(x$prob)
+    d <- d[d$item_id == item, , drop = FALSE]
+    P <- matrix(d$prob, nrow = nrow(x$test), byrow = TRUE)
+    curves <- data.frame(item_id = item, theta = rep(x$test$theta, ncol(P)),
+                         item_score = rep(seq_len(ncol(P)) - 1L, each = nrow(P)), p = as.vector(P))
+    return(draw_item_category(curves, "theta", sprintf("Category probabilities of %s under the PCM", item),
+                              "P(X = x | theta)", facet = FALSE))
   }
   info <- type == "information"
-  test_y <- if (info) x$test$information else x$test$expected
   item_y <- if (info) "variance" else "expected"
-  what <- if (info) "Information" else "Expected score"
-  p <- plotly::plot_ly()
-  for (i in shown) {
-    m <- x$moments[x$moments$item_id == i, ]
-    hover <- sprintf("%s<br>theta %.2f: %s %.3f", i, m$theta, tolower(what), m[[item_y]])
-    p <- plotly::add_lines(p, x = m$theta, y = m[[item_y]], name = i, legendgroup = "items",
-                           showlegend = i == shown[1], line = list(color = PAL$gray, width = LINE_W$thin),
-                           hovertext = hover, hoverinfo = "text")
-  }
-  hover <- sprintf("Test<br>theta %.2f: %s %.3f", x$test$theta, tolower(what), test_y)
-  p <- plotly::add_lines(p, x = x$test$theta, y = test_y, name = "Test", hovertext = hover,
-                         hoverinfo = "text", line = list(color = PAL$blue, width = LINE_W$main))
-  if (info) {
-    hover <- sprintf("theta %.2f: I'(theta) %.3f", x$test$theta, x$test$information_slope)
-    p <- plotly::add_lines(p, x = x$test$theta, y = x$test$information_slope, name = "I'(theta)",
-                           hovertext = hover, hoverinfo = "text",
-                           line = list(color = PAL$orange, width = LINE_W$main, dash = "dash"))
-  }
-  title <- if (info) "Information = Var(X | theta) under the PCM" else "Expected scores under the PCM"
-  plotly::layout(p, xaxis = list(title = "theta"), yaxis = list(title = what)) |>
-    kits_style(title)
+  m <- as.data.frame(x$moments)
+  m <- m[m$item_id %in% shown, , drop = FALSE]
+  items_d <- data.frame(item_id = m$item_id, theta = m$theta, value = m[[item_y]])
+  test <- as.data.frame(x$test)
+  lines <- data.frame(name = "Test", theta = test$theta, value = if (info) test$information else test$expected)
+  if (info) lines <- rbind(lines, data.frame(name = "I'(theta)", theta = test$theta, value = test$information_slope))
+  draw_pcm_moments(items_d, lines, if (info) "Information" else "Expected score",
+                   if (info) "Information = Var(X | theta) under the PCM" else "Expected scores under the PCM")
 }
 
-# 一題的類別機率曲線：x$prob 的這一題變回矩陣（列是 theta，欄是分數），每個分數一條線（category_lines()）
-pcm_category_plot <- function(x, item) {
-  d <- x$prob[x$prob$item_id == item, ]
-  P <- matrix(d$prob, nrow = nrow(x$test), byrow = TRUE)
-  category_lines(item, x$test$theta, P) |>
-    plotly::layout(xaxis = list(title = "theta"), yaxis = list(title = "P(X = x | theta)", range = c(0, 1))) |>
-    kits_style(sprintf("Category probabilities of %s under the PCM", item))
+# 期望分數或訊息量：每題一條灰線（圖例一項 "Items"），測驗一條藍線；訊息量再加 I'(theta)（橘虛線）
+draw_pcm_moments <- function(items_d, lines, y_title, title) {
+  force(items_d); force(lines)
+  items_d$name <- "Items"
+  looks <- c(Items = PAL$gray, Test = PAL$blue, `I'(theta)` = PAL$orange)[c("Items", unique(lines$name))]
+  ltys <- c(Items = "solid", Test = "solid", `I'(theta)` = "dashed")[names(looks)]
+  lws <- c(Items = LW$thin, Test = LW$main, `I'(theta)` = LW$main)[names(looks)]
+  ggplot2::ggplot() +
+    ggplot2::geom_line(ggplot2::aes(.data$theta, .data$value, group = .data$item_id, colour = .data$name,
+                                    linetype = .data$name, linewidth = .data$name), data = items_d) +
+    ggplot2::geom_line(ggplot2::aes(.data$theta, .data$value, colour = .data$name, linetype = .data$name,
+                                    linewidth = .data$name), data = lines) +
+    ggplot2::scale_colour_manual(values = looks, breaks = names(looks), name = NULL) +
+    ggplot2::scale_linetype_manual(values = ltys, breaks = names(looks), name = NULL) +
+    ggplot2::scale_linewidth_manual(values = lws, breaks = names(looks), name = NULL) +
+    ggplot2::labs(x = "theta", y = y_title, title = title)
 }

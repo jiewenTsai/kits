@@ -97,12 +97,12 @@ test_that("和 CML 的概似用的 gamma 完全相同（kitm03 12 個月的語�
   expect_true(any(grepl("^Next:", out)))
   expect_true(any(grepl("...", out, fixed = TRUE)))   # 長的表只印頭尾
   expect_identical(as.data.frame(esf), structure(esf$gamma, class = "data.frame"))
-  p <- plot(esf, items = esf$items[1:3])
-  expect_s3_class(p, "plotly")
-  expect_length(p$x$data, 3)
-  expect_identical(p$x$data[[1]]$line$color, "#0072B2")
-  expect_identical(p$x$data[[2]]$line$color, "#D55E00")
-  expect_identical(p$x$data[[3]]$line$color, "#7F7F7F")
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    p <- autoplot(esf, items = esf$items[1:3])
+    expect_s3_class(p, "ggplot")
+    expect_identical(legend_labels(p), esf$items[1:3])   # 一題一條線
+    expect_identical(unname(legend_values(p)), c("#0072B2", "#D55E00", "#7F7F7F"))
+  }
   expect_s3_class(kits_provenance(esf), "kits_info")
 })
 
@@ -127,5 +127,7 @@ test_that("輸入錯誤時停下來", {
   expect_error(kits_esf(tiny, items = "zz"), class = "kits_error_items")
   expect_error(kits_esf(tiny, pattern_id = "bk1"), class = "kits_error_input")
   expect_error(kits_esf(tiny, foo = 1), class = "kits_error_input")
-  expect_error(plot(kits_esf(tiny), items = "zz"), class = "kits_error_input")
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    expect_error(autoplot(kits_esf(tiny), items = "zz"), class = "kits_error_input")
+  }
 })

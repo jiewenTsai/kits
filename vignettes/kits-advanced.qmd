@@ -21,8 +21,8 @@ options(width = 110)
 
 | 步驟 | 函數 | 做什麼 |
 |---|---|---|
-| 7 題目分析與報告的圖 | `kits_dif()`、`kits_dif_combine()`、`as.data.frame(item, what = "table")` 和它的 `plot()` | 性別 DIF 和 LR 檢定、通過月齡、題目的位置、成長曲線和階梯 |
-| 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )`、`summary(scores, by = )` 和它的 `plot()` | 偏移檢查、固定參數校準、各波次的中位數 |
+| 7 題目分析與報告的圖 | `kits_dif()`、`kits_dif_combine()`、`as.data.frame(item, what = "table")` 和它的 `autoplot()` | 性別 DIF 和 LR 檢定、通過月齡、題目的位置、成長曲線和階梯 |
+| 8 新的波次 | `kits_drift()`、`kits_item(fixed_params = )`、`summary(scores, by = )` 和它的 `autoplot()` | 偏移檢查、固定參數校準、各波次的中位數 |
 | 9 演算法和程式 | `predict(item, theta)`；`jw.tutor::tutor()` 和教學腳本（jw.tutor 套件） | 每一步的公式、函數和文獻；拆開的演算法；教學腳本 |
 | 10 量尺的性質 | `kits_convert()` 的 `se_link`、`summary(scores, by = )`、`summary(item, forms = )`、`predict(item, theta)`、`kits_link_check()`、`summary(link, theta = )`、`coef(item, rp = )`、`as.data.frame(item, what = "table", rp = )` | 連結誤差、垂直量尺、精準度、原始分對照、連結的檢查、反應機率、品質管制（Kolen & Brennan, 2014） |
 
@@ -33,6 +33,7 @@ library(kits)
 library(dplyr)
 library(tidyr)
 library(purrr)
+library(ggplot2)   # 圖：autoplot()
 ```
 
 
@@ -178,11 +179,11 @@ dif36 <- kits_dif(Xs36, sex36)
 dif03
 ```
 
-`plot()` 畫每題的 DIF 和 95% 信賴區間。
+`autoplot()` 畫每題的 DIF 和 95% 信賴區間。
 超過 `cut`（預設 0.3）的題上色：橘色有利女孩，藍色有利男孩。
 
 ```{r, out.width = "100%", fig.height = 4}
-plot(dif03)
+autoplot(dif03)
 ```
 
 `Overall test` 檢定是不是有任何一題有 DIF。
@@ -191,10 +192,10 @@ plot(dif03)
 印出來的 `LR test` 一行就是它；數字在 `dif03$lrtest`，每個步驟的差和 Wald z 在 `dif03$steps`。
 `kits_dif()` 的結果是一個 list：每題的 DIF 在 `dif03$items`（`as.data.frame(dif03)` 也是它）。
 人數多時 p 值幾乎都很小，要看差的大小。
-`plot(type = "steps")` 畫每個步驟在兩組的 beta，|z| 超過 1.96 的是橘色：
+`autoplot(type = "steps")` 畫每個步驟在兩組的 beta，|z| 超過 1.96 的是橘色：
 
 ```{r, out.width = "100%", fig.height = 4}
-plot(dif03, type = "steps")
+autoplot(dif03, type = "steps")
 ```
 
 `group` 也可以是 `"raw"`（每個作答組合裡，原始分的中位數分成高低兩組）或 `"wave"`（一個波次一組）。
@@ -265,21 +266,21 @@ item_tab <- as.data.frame(item, what = "table", norms = norm, data = resp, step 
 不同 step 的題不是同一種里程碑，讀表和圖時要分開看。
 反向計分在整理資料時做（例如 `5 - x`）；同一題在不同波次的點數不同時，要當成兩題（不同的 `item_id`）。
 
-### 7.4 成長曲線與題目：`plot(item_tab)`
+### 7.4 成長曲線與題目：`autoplot(item_tab)`
 
 點的顏色是性別 DIF：灰色沒有、橘色有利女孩、藍色有利男孩、黑色兩個世代不一致。
 
 ```{r, out.width = "100%", fig.height = 5}
-plot(item_tab)
+autoplot(item_tab)
 ```
 
-### 7.5 成長階梯：`plot(item_tab, type = "ladder")`
+### 7.5 成長階梯：`autoplot(item_tab, type = "ladder")`
 
 每題一條橫線，放在 milestone step 的 D；顏色和上圖相同。
 右邊的刻度是常模中位數到達這個 D 的月齡，`ages` 給要標的月齡。
 
 ```{r, out.width = "100%", fig.height = 6}
-plot(item_tab, type = "ladder", ages = c(6, 12, 24, 36, 48))
+autoplot(item_tab, type = "ladder", ages = c(6, 12, 24, 36, 48))
 ```
 
 ### 7.6 男女的常模：`kits_norms(..., by = "sex")`
@@ -295,11 +296,11 @@ norm_sex$table |>
   head()
 ```
 
-`plot()` 一組畫一格。
+`autoplot()` 一組畫一格。
 好幾個領域疊在一起時（有 `domain` 欄），用 `by = c("domain", "sex")`：一列一個領域，一欄一個性別。
 
 ```{r, out.width = "100%", fig.height = 4}
-plot(norm_sex)
+autoplot(norm_sex)
 ```
 
 同齡 z 用自己那一組的曲線：
@@ -310,12 +311,13 @@ use |>
   summarise(mean_z = mean(z, na.rm = TRUE), .by = sex)
 ```
 
-`plot(norm_sex, scores = use)` 也把孩子畫在曲線後面，每一格是自己那一組的孩子。
+`autoplot(norm_sex, scores = use)` 也把孩子畫在曲線後面，每一格是自己那一組的孩子。
 
 其他報告的圖用法相同：
 
-* 各波次的中位數：`plot(summary(s, by = c("cohort", "wave_m"))$vertical, type = "median")`（第 8.4 節）。
-* 存成互動的 html：`htmlwidgets::saveWidget(p, "fig.html")`（kitsUI 也能存 png）。
+* 各波次的中位數：`autoplot(summary(s, by = c("cohort", "wave_m"))$vertical, type = "median")`（第 8.4 節）。
+* 存成圖檔：`ggplot2::ggsave("fig.png", autoplot(norm_sex))`；圖是 ggplot2 的預設樣式，要換就加 `+ theme_*()`。
+* 圖的資料：`as.data.frame(x, what = )`（或主表），可以自己畫（kitsUI 用它畫互動的圖）。
 
 
 ## 8 新的波次
@@ -354,11 +356,11 @@ drift <- kits_drift(X_new, item36)
 drift
 ```
 
-`plot()` 畫新舊門檻和那條線；偏移的題是橘色，建議固定的題是藍色。
+`autoplot()` 畫新舊門檻和那條線；偏移的題是橘色，建議固定的題是藍色。
 `type = "difference"` 畫每個步驟離線多遠。
 
 ```{r, out.width = "100%", fig.height = 4}
-plot(drift)
+autoplot(drift)
 ```
 
 怎麼讀：
@@ -452,7 +454,7 @@ s_new |>
 kits_check(drift, item_new, s_new, norm_all)
 ```
 
-### 8.4 各波次的中位數：`plot(v, type = "median")`
+### 8.4 各波次的中位數：`autoplot(v, type = "median")`
 
 `summary(scores, by = c("cohort", "wave_m"))` 的 `vertical` 給每個世代 × 波次一列。
 裡面有中位數、P25、P75、人數，和實際月齡的中位數（`age_med`）。
@@ -463,11 +465,11 @@ v_all |>
   select(cohort, wave_m, n, age_med, median, P25, P75)
 ```
 
-`plot(type = "median")` 畫中位數，線段是 P25 到 P75，點在實際月齡的中位數。
+`autoplot(type = "median")` 畫中位數，線段是 P25 到 P75，點在實際月齡的中位數。
 月齡和波次差超過 1 個月時，標題下面會註明。
 
 ```{r, out.width = "100%", fig.height = 4.5}
-plot(v_all, type = "median")
+autoplot(v_all, type = "median")
 ```
 
 好幾個領域時，每個領域各做一次，再疊起來：
@@ -639,16 +641,16 @@ v
 
 最大的波次的 `sd_true` 比前面小很多時，診斷會註記量尺縮小（scale shrinkage，p. 468）。
 
-`plot(v)` 畫平均 ± SD。
+`autoplot(v)` 畫平均 ± SD。
 
 ```{r, out.width = "100%", fig.height = 4}
-plot(v)
+autoplot(v)
 ```
 
-`plot(v, type = "median")` 畫中位數，線段是 P25 到 P75。
+`autoplot(v, type = "median")` 畫中位數，線段是 P25 到 P75。
 
 ```{r, out.width = "100%", fig.height = 4}
-plot(v, type = "median")
+autoplot(v, type = "median")
 ```
 
 ### 10.5 量尺上的精準度：`summary(item, forms = )`
@@ -669,7 +671,7 @@ list(pr03, pr36) |>
 給分數的原始分換算表（`as.data.frame(scores, what = "raw_table")`）時，每個波次的題本各一條曲線。
 
 ```{r, out.width = "100%", fig.height = 4}
-plot(pr03)
+autoplot(pr03)
 ```
 
 ### 10.6 兩組題的原始分對照：`as.data.frame(item, what = "raw_table")` 和 `predict(item, theta)`
@@ -837,7 +839,7 @@ item_tab80 |>
   head()
 ```
 每個波次都已經超過 80% 的孩子通過時，`age80` 是 NA。
-有常模時，兩種圖（`plot()`、`type = "ladder"`）會標出 RP。
+有常模時，兩種圖（`autoplot()`、`type = "ladder"`）會標出 RP。
 
 ### 10.10 新波次的品質管制
 

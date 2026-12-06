@@ -77,25 +77,30 @@ test_that("kits_norm_z()：每個孩子用自己那組的曲線；沒有組的�
   expect_true(all(is.na(z2[1:2])))
 })
 
-test_that("plot()：一個分數 x 一組一格；分數也是組時一列一個分數；孩子只畫在一個常模後面", {
-  built <- plotly::plotly_build(plot(by_sex))
-  expect_length(built$x$data, 10)
-  colours <- unique(vapply(built$x$data, function(d) d$line$color, character(1)))
-  expect_identical(colours, c("#0072B2", "#D55E00"))
-  notes <- vapply(built$x$layout$annotations, function(a) a$text, character(1))
-  expect_true(all(c("Boys", "Girls") %in% notes))
+test_that("autoplot()：一個分數 x 一組一格；分數也是組時一列一個分數；孩子只畫在一個常模後面", {
+  skip_if_no_ggplot()
+  p <- autoplot(by_sex)
+  lines <- layer_of(p, 1)
+  expect_equal(nrow(unique(lines[c("PANEL", "group")])), 10)   # 兩格 x 5 條百分位線
+  expect_identical(unique(lines$colour), c("#0072B2", "#D55E00"))
+  expect_identical(panel_names(p), c("Boys", "Girls"))
   two <- kits_norms(D, age, ages = 3:30, degrees = c(3, 2, 1, 1),
                     by = data.frame(domain = domain, sex = sex))
-  expect_length(plotly::plotly_build(plot(two))$x$data, 20)
+  p2 <- autoplot(two)
+  expect_equal(n_panels(p2), 4)
+  expect_equal(nrow(unique(layer_of(p2, 1)[c("PANEL", "group")])), 20)
+  expect_equal(max(ggplot2::ggplot_build(p2)$layout$layout$COL), 2)   # 一欄一組（性別）
   motor <- two
   motor$table <- dplyr::filter(two$table, domain == "motor")   # 只畫一部分：表的子集
-  expect_length(plotly::plotly_build(plot(motor, pct = c(10, 50, 90)))$x$data, 6)
+  p3 <- autoplot(motor, pct = c(10, 50, 90))
+  expect_equal(nrow(unique(layer_of(p3, 1)[c("PANEL", "group")])), 6)
   children <- data.frame(theta = D, age_m = age, sex = sex)
-  with_children <- plotly::plotly_build(plot(by_sex, scores = children))$x$data
-  expect_length(with_children, 12)   # 每一格：孩子的格子 + 5 條線
-  expect_error(plot(by_sex, scores = children[c("theta", "age_m")]), "sex",
+  with_children <- autoplot(by_sex, scores = children)
+  expect_identical(geoms_of(with_children), c("GeomTile", "GeomLine"))   # 孩子的格子在線的後面
+  expect_setequal(as.character(layer_input(with_children, 1)$panel), c("Boys", "Girls"))
+  expect_error(autoplot(by_sex, scores = children[c("theta", "age_m")]), "sex",
                class = "kits_error_input")
   single <- kits_norms(D, age, ages = 3:30, degrees = c(3, 2, 1, 1))
-  expect_s3_class(plot(single, scores = children), "plotly")
-  expect_error(plot(single, d = D, age_m = age), "does not have", class = "kits_error_input")
+  expect_s3_class(autoplot(single, scores = children), "ggplot")
+  expect_error(autoplot(single, d = D, age_m = age), "does not have", class = "kits_error_input")
 })

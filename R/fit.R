@@ -187,8 +187,8 @@ cond_table <- function(key, beta_of) {
              free = as.vector(esf$free))
 }
 
-# plot() 的題目適配畫的可接受範圍，也是 kits_item() 印出和診斷用的範圍（只在 plot.kits_itemfit() 的預設寫一次）
-itemfit_range <- function() eval(formals(plot.kits_itemfit)$range)
+# autoplot() 的題目適配畫的可接受範圍，也是 kits_item() 印出和診斷用的範圍（只在 autoplot.kits_itemfit() 的預設寫一次）
+itemfit_range <- function() eval(formals(autoplot.kits_itemfit)$range)
 
 # 題目的 flag（Rasch 的用語，Linacre；Wright & Linacre 1994）：infit 或 outfit 高於範圍是 underfit（雜訊，
 # 比較嚴重，兩個都有時算它）；不然低於範圍是 overfit（太好預測）；其他 ok；剛好在界線上算 ok；兩個都 NA 時 NA

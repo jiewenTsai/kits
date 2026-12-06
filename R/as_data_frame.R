@@ -1,12 +1,12 @@
 # as.data.frame()（1.0，spec §10 第 8 點）：as.data.frame(x) 是物件的主表（item 的門檻表、link 的 points、drift 的 items）；
-# 畫圖的資料是 as.data.frame(x, what = "<圖的名字>")，what 和 plot(x, type = ) 用同一組名字。
+# 畫圖的資料是 as.data.frame(x, what = "<圖的名字>")，what 和 autoplot(x, type = ) 用同一組名字。
 # 0.34 的一列摘要（item、link、drift、kits_omni）搬到 summary(x)$overview，好用 dplyr::bind_rows() 疊起來比較。
 # 數字直接從物件拿（和 print()、summary() 相同）；checks 是診斷裡最嚴重的狀態（warn、note、ok）。
 
 #' The tables of kits results
 #'
 #' `as.data.frame(x)` gives the main table of a result, as a plain data.frame. With `what`, it gives
-#' the data of a plot instead: `what` takes the names of `plot(x, type = )`, so that a program can
+#' the data of a plot instead: `what` takes the names of `autoplot(x, type = )`, so that a program can
 #' draw the plot itself (the plots are not part of the object spec). The one-row summaries of
 #' kits 0.34 (of a calibration, a link, a drift check, a one-shot run) are `summary(x)$overview`:
 #' stack them with `dplyr::bind_rows()` to compare, for example, the links of every domain.
@@ -35,7 +35,7 @@
 #'   a child); `"fit"`: `x$itemfit`; `"observed"` (needs `data`): one row per item, group and bin
 #'   of 0.5 logits with at least 10 children: `item_id`, `group`, `step`, `bin`, `theta` (the mean
 #'   theta in the bin), `n`, `n_pass`, `pct`. `items`, `theta`, `scores`, `data`, `group`, `step`
-#'   and `persons` are those of `plot(x, type = )`; every item is kept unless `items` is given.
+#'   and `persons` are those of `autoplot(x, type = )`; every item is kept unless `items` is given.
 #' * A link: `"points"` (the same as the main table).
 #' * [kits_drift()]: `"scatter"` and `"difference"`: the steps (`x$points`) with `status`
 #'   (`"fix"`, `"drift"`, `"other"`, `"not judged"`) and `step` (`"item:score"`).
@@ -49,7 +49,7 @@
 #' scale of the norm (a [kits_item()] converted with [kits_convert()]). The options, in `...`:
 #' * `norms`: optional, a [kits_norms()] result for one domain, or by domain (`by = "domain"`);
 #'   P10, P50 and P90 are used. Without it the table has `D` and, with `data`, the observed pass
-#'   ages, but no place on the growth chart and no `plot()`.
+#'   ages, but no place on the growth chart and no `autoplot()`.
 #' * `data`: optional responses with ages (a [kits_resp()], or what it takes, with `age_m` and
 #'   `wave_m`). For each item, a logistic regression of passing on age gives the age at which a
 #'   share `rp` pass (NA when the pass rate of the waves does not cross `rp`).
@@ -66,8 +66,8 @@
 #' with `data`), `DIF` (`"none"`, `"favors girls"`, `"favors boys"` or `"inconsistent"`), `stem`
 #' (the item id when not given), and with `norms` the place on the growth chart: `age_reach`,
 #' `below_range`, `above_range`, `empirical`, `x`. The table (class `kits_item_table`) keeps the
-#' norm in `attr(, "norm")` and the RP in `attr(, "rp")`; `plot()` draws the growth curves or the
-#' ladder ([plot.kits_item_table()]). With `data`, its diagnostics list the items with perfect
+#' norm in `attr(, "norm")` and the RP in `attr(, "rp")`; `autoplot()` draws the growth curves or the
+#' ladder ([autoplot.kits_item_table()]). With `data`, its diagnostics list the items with perfect
 #' separation by age.
 #'
 #' The raw-score table (`what = "raw_table"`; until kits 1.0 `kits_subj_table()`):
@@ -106,11 +106,11 @@
 #'
 #' @param x A kits result (see above).
 #' @param row.names,optional Not used (as in [base::as.data.frame()]).
-#' @param what The main table (the default), the data of a plot (the `type` of `plot(x)`), or
+#' @param what The main table (the default), the data of a plot (the `type` of `autoplot(x)`), or
 #'   for [kits_item()] and [kits_subj()] the item table (`"table"`) and the raw-score table
 #'   (`"raw_table"`).
 #' @param ... For [kits_item()] the options of the plot data (`items`, `theta`, `scores`, `data`,
-#'   `group`, `step`, `persons`, as in `plot(x, type = )`), of the item table (`norms`, `data`,
+#'   `group`, `step`, `persons`, as in `autoplot(x, type = )`), of the item table (`norms`, `data`,
 #'   `dif`, `stems`, `rp`, `dif_cut`, `step`) or of the raw-score table (`design`); otherwise not
 #'   used.
 #' @return A data.frame.
@@ -123,7 +123,7 @@
 #' link <- kits_linking(item_old, item_young, n_boot = 100)
 #' as.data.frame(link)
 #'
-#' # The data of a plot: the same names as plot(x, type = )
+#' # The data of a plot: the same names as autoplot(x, type = )
 #' as.data.frame(item_young, what = "expected", theta = c(-1, 0, 1))
 #'
 #' # Several links in one table: their overviews
@@ -208,7 +208,7 @@ as.data.frame.kits_drift <- function(x, row.names = NULL, optional = FALSE, what
   drift_plot_data(x)
 }
 
-# 偏移的圖的資料：每個步驟，加上題的狀態（plot.kits_drift() 的點）
+# 偏移的圖的資料：每個步驟，加上題的狀態（autoplot.kits_drift() 的點）
 drift_plot_data <- function(x, shown = x$items$item_id) {
   status <- as.data.frame(x$items) |>
     transmute(item_id, status = case_when(is.na(drift) ~ "not judged", drift ~ "drift",

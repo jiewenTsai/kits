@@ -83,7 +83,7 @@
 #'   Not part of the object spec (they may change): `group_steps` (one row per group and estimated
 #'   step: `group`, `item_id`, `item_score`, `beta`, `se`, on the origin of the joint calibration),
 #'   `full` (the joint calibration: `item_id`, `item_score`, `beta`, `se`) and `vcov`.
-#'   `as.data.frame(x, what = "steps")` gives the points of `plot(x, type = "steps")`.
+#'   `as.data.frame(x, what = "steps")` gives the points of `autoplot(x, type = "steps")`.
 #' @seealso [kits_dif_combine()] to combine two cohorts, [kits_drift()], `summary(item, data = )` (item fit).
 #' @references
 #' Andersen, E. B. (1973). A goodness of fit test for the Rasch model. *Psychometrika, 38*, 123-140.
@@ -631,7 +631,7 @@ dif_overall <- function(steps) {
   list(stat = stat, df = n - 1L, p = stats::pchisq(stat, n - 1L, lower.tail = FALSE))
 }
 
-# 每題 dif 的 SE（給 plot() 的信賴區間）：置中的步驟差 C d 的共變異 C (V_1 + V_2) C'，
+# 每題 dif 的 SE（給 autoplot() 的信賴區間）：置中的步驟差 C d 的共變異 C (V_1 + V_2) C'，
 # 一題的 dif 是它的步驟的平均（權重 w），所以 SE = sqrt(w' C (V_1 + V_2) C' w)
 # 錨題（anchor = "gini"，非預設；Strobl, Kopf, Kohler, von Oertzen & Zeileis, 2021；psychotools 的 anchor() 預設）。
 # 每題的 dif 只有相對的差是確定的（Bechger & Maris, 2015）：原點要另外假設。"mean" 假設所有題的 DIF 平均是 0；
@@ -951,7 +951,7 @@ dots_names <- function(exprs, given) {
   if (any(out == "") || anyDuplicated(out) > 0) as.character(seq_along(exprs)) else out
 }
 
-# DIF 的方向（kits_dif_combine()、kits_item_table()、plot() 共用）：大於 cut 對 focal 有利，小於 -cut
+# DIF 的方向（kits_dif_combine()、kits_item_table()、autoplot() 共用）：大於 cut 對 focal 有利，小於 -cut
 # 對 ref 有利，其餘 none；NA 留 NA。標籤用組的名字：boy、girl 寫成 "favors boys"、"favors girls"
 dif_direction <- function(estimate, cut = 0.3, focal = "girl", ref = "boy") {
   labels <- dif_labels(focal, ref)

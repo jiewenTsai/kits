@@ -295,7 +295,7 @@ print.kits_check <- function(x, ...) {
 #' A calibration does not keep the responses, so the statistics that need them come with `data =`:
 #' `summary(item, data = d)` gives the item fit, the item-restscore association and the marginal
 #' reliability on `d` (`type` picks which). `summary(item, forms = )` gives the precision of each
-#' form across the scale. Each part keeps its own class, so `plot(summary(item, data =
+#' form across the scale. Each part keeps its own class, so `autoplot(summary(item, data =
 #' d)$restscore)` draws it. Until kits 1.0 these came from `kits_itemfit()`,
 #' `kits_item_restscore()`, `kits_marginal_rel()` and `kits_precision()`; the numbers are the same.
 #' For scores, `summary(s)` also gives the empirical reliability of the scores, from `theta` and
@@ -346,14 +346,14 @@ print.kits_check <- function(x, ...) {
 #'     squares, expected value 1) and `flag` against 0.6 to 1.4 (Wright & Linacre, 1994):
 #'     `"underfit"` (above 1.4), `"overfit"` (below 0.6), `"ok"`. Persons with a zero or a perfect
 #'     score are left out (Christensen, Kreiner & Mesbah, 2013). On the calibration data it is
-#'     `object$itemfit`. `plot()` draws it.
+#'     `object$itemfit`. `autoplot()` draws it.
 #'   * `restscore` (class `kits_item_restscore`): Kreiner's (2011) test, one row per item and item
 #'     pattern with at least `min_n` persons: `item_id`, `pattern_id`, `n`, `gamma_obs` (the
 #'     Goodman-Kruskal gamma of item score x rest score), `gamma_exp` (the gamma the PCM implies),
 #'     `se` (asymptotic; Goodman & Kruskal, 1972), `z`, `p` and `p_adj` (Benjamini & Hochberg,
 #'     1995). `gamma_obs` below `gamma_exp`: the item separates less than the model implies; above:
 #'     more (for example local dependence). With large N, look at the size of the difference.
-#'     Skipped patterns: `attr(, "skipped")`. `plot()` draws it.
+#'     Skipped patterns: `attr(, "skipped")`. `autoplot()` draws it.
 #'   * `reliability` (class `kits_marginal_rel`), one row: `n`, `n_items`, `n_patterns`, `mean`,
 #'     `sd` (the ability distribution by marginal maximum likelihood with the item parameters
 #'     fixed), `marginal` (the marginal reliability: sigma^2 I(theta) / (sigma^2 I(theta) + 1)
@@ -365,7 +365,7 @@ print.kits_check <- function(x, ...) {
 #'     theta: `form`, `theta`, `expected` (E\[theta-hat | theta\] of the WLE, from the raw-score
 #'     distribution of the Lord-Wingersky recursion; Thissen et al., 1995), `bias`, `sd`, `rmse`;
 #'     `attr(, "ranges")`: per form the usable range where RMSE < `criterion` (`from`, `to`, `min_rmse`,
-#'     `at`). `plot()` draws the RMSE curves.
+#'     `at`). `autoplot()` draws the RMSE curves.
 #'   * for scores ([kits_subj()]): `reliability`, one row: `n`, `var_theta`, `mean_se2` and
 #'     `empirical` = (Var(theta) - mean(se^2)) / Var(theta), over the rows with finite `theta` and
 #'     `se` (the empirical reliability of the WLE; no responses needed).
@@ -387,7 +387,7 @@ print.kits_check <- function(x, ...) {
 #'     `sd_ratio`); its `se_link` is the linking error of the difference: when both cohorts'
 #'     scores know their chain of links (with resamples), the chains are resampled together, so a
 #'     link both cohorts pass through cancels; otherwise the two errors are added as if
-#'     independent. `plot()` draws it (see [plot.kits_vertical()]). Until kits 1.0 this table
+#'     independent. `autoplot()` draws it (see [autoplot.kits_vertical()]). Until kits 1.0 this table
 #'     came from `kits_vertical()`.
 #' @references
 #' Bechger, T. M., Maris, G., Verstralen, H. H. F. M., & Béguin, A. A. (2003). Using classical
@@ -438,8 +438,8 @@ print.kits_check <- function(x, ...) {
 #' item_sum$fit
 #' item_sum$restscore
 #' item_sum$reliability
-#' p <- plot(item_sum$restscore)
-#' if (interactive()) p
+#' library(ggplot2)
+#' autoplot(item_sum$restscore)
 #'
 #' # The precision of two forms across the scale
 #' forms <- list(short = c("a1", "a2"), all = c("a1", "a2", "a3", "a4"))
@@ -465,8 +465,7 @@ print.kits_check <- function(x, ...) {
 #' s_waves <- kits_subj(X, item, persons = persons)
 #' v <- summary(s_waves, by = c("cohort", "wave_m"))$vertical
 #' v
-#' p <- plot(v, type = "median")
-#' if (interactive()) p
+#' autoplot(v, type = "median")
 #' @name summary.kits_results
 NULL
 

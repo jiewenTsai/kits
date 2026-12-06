@@ -4,7 +4,7 @@
 \alias{kits_item}
 \alias{print.kits_item}
 \alias{coef.kits_item}
-\alias{plot.kits_item}
+\alias{autoplot.kits_item}
 \title{Item calibration: the PCM by CML in RTMB, plus the threshold of every step}
 \usage{
 kits_item(data, ..., scale = NULL, fixed_params = NULL)
@@ -13,8 +13,8 @@ kits_item(data, ..., scale = NULL, fixed_params = NULL)
 
 \method{coef}{kits_item}(object, rp = 0.5, ...)
 
-\method{plot}{kits_item}(
-  x,
+\method{autoplot}{kits_item}(
+  object,
   type = c("category", "expected", "wright", "fit", "observed"),
   items = NULL,
   theta = NULL,
@@ -55,13 +55,14 @@ P(X >= k) = \code{rp}. Default 0.5 (RP50, as calibrated); links use RP50 only. F
 converted with \code{\link[=kits_convert]{kits_convert()}}, the thresholds at \code{rp} are computed on the calibration and
 converted with the same links (\code{x$info$links}), so they are on the scale of the item.}
 
-\item{type}{What \code{plot()} draws: \code{"category"} (the default; the probability of each score
-against theta, one panel per item), \code{"expected"} (the expected score of each item), \code{"wright"}
-(a Wright map; needs \code{scores}, on the scale of the thresholds), \code{"fit"} (\code{x$itemfit}) or
-\code{"observed"} (needs \code{data}: the share of children who pass each item against their theta, one
-line per group, in bins of 0.5 logits with at least 10 children; the ticks at the top are the
-thetas of those who pass, at the bottom of those who fail; grey: the model; bottom right:
-infit and outfit of \code{summary(x, data = )$fit} on \code{data}).}
+\item{type}{What \code{autoplot()} draws (ggplot2): \code{"category"} (the default; the probability of
+each score against theta, one panel per item), \code{"expected"} (the expected score of each item),
+\code{"wright"} (a Wright map; needs \code{scores}, on the scale of the thresholds; needs patchwork),
+\code{"fit"} (\code{x$itemfit}) or \code{"observed"} (needs \code{data}: the share of children who pass each item
+against their theta, one line per group, in bins of 0.5 logits with at least 10 children; the
+ticks at the top are the thetas of those who pass, at the bottom of those who fail; dashed:
+the model; bottom right: infit and outfit of \code{summary(x, data = )$fit} on \code{data}). The data of
+each plot is \code{as.data.frame(x, what = type)}.}
 
 \item{items}{Which items to draw (item ids); by default all of them, or the first 9 when there
 are more (with a message).}
@@ -158,16 +159,18 @@ bank
 # Thresholds at RP80: the theta at which P(X >= k) = .8
 coef(item, rp = 0.8)
 
-# The probability of each score of each item
-p <- plot(item)
-p <- plot(item, items = c("a1", "a2"))
+# Plots (ggplot2): the probability of each score of each item
+library(ggplot2)
+autoplot(item)
+autoplot(item, items = c("a1", "a2"))
 # The expected score of each item
-p <- plot(item, type = "expected")
-# A Wright map: the children beside the thresholds
-p <- plot(item, type = "wright", scores = kits_subj(X, item))
+autoplot(item, type = "expected")
+# A Wright map: the children beside the thresholds (needs patchwork)
+if (requireNamespace("patchwork", quietly = TRUE)) {
+  autoplot(item, type = "wright", scores = kits_subj(X, item))
+}
 # Item fit: infit and outfit of each item (x$itemfit)
-p <- plot(item, type = "fit")
-# Observed share passing against theta, by a group, beside the model (grey)
-p <- plot(item, type = "observed", data = X, group = rep(c("a", "b"), length.out = nrow(X)))
-if (interactive()) p
+autoplot(item, type = "fit")
+# Observed share passing against theta, by a group, beside the model (dashed)
+autoplot(item, type = "observed", data = X, group = rep(c("a", "b"), length.out = nrow(X)))
 }
