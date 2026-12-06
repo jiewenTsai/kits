@@ -64,22 +64,28 @@ study_round <- function(x, data, label = NULL, bank = NULL, exclude = NULL, sour
   if (!is.null(extend)) x <- extend(x, label)
   x <- study_tables_typed(x)
   # 波次摘要最後才算：分數用加完這一輪的題庫（和 predict() 相同的參數，見 study_wave_summary()）
-  summary <- list_rbind(map(seq_along(ok), \(i) {
-    study_wave_summary(x, ok[[i]]$X, ok[[i]]$item, persons, keys$domain[i], keys$bank_cohort[i], label)
-  }))
+  own <- map(seq_along(ok), \(i) study_wave_scores(x, ok[[i]]$X, ok[[i]]$item, persons, keys$domain[i], keys$bank_cohort[i],
+                                                   by_item = details))
+  summary <- list_rbind(map(seq_along(ok), \(i) study_wave_summary(own[[i]], keys$bank_cohort[i], keys$domain[i], label)))
   x$wave_summary <- study_table(as.data.frame(bind_rows(x$wave_summary, summary)), "wave_summary")
-  if (details) attr(x, "details") <- study_round_details(ok, keys, plan)
+  if (details) {
+    for (i in seq_along(ok)) ok[[i]]$scores <- own[[i]]
+    attr(x, "details") <- study_round_details(ok, keys, plan)
+  }
   x
 }
 
 # 這一輪每個量尺的校準結果（update(x, data = , details = TRUE)）。研究本身不留：給畫面用（kitsUI 的圖），
 # 存檔前拿掉（attr(x, "details") <- NULL）。一個量尺（題庫的領域 × 世代）一個元素，名字是 "domain cohort"：
 #   item：這一輪的 kits_item（固定校準，或沒有題庫時的自由校準）；drift：kits_drift（沒有題庫或不能判斷時 NULL）；
-#   X：校準用的作答矩陣（題號是目前的版本，分數類別已處理）；flag_fixed：「可固定的題少於幾題」算 flag（沒有題庫時 NA）
+#   X：校準用的作答矩陣（題號是目前的版本，分數類別已處理）；flag_fixed：「可固定的題少於幾題」算 flag（沒有題庫時 NA）；
+#   scores：波次摘要用的分數（kits_subj(X, item, persons = )，見 study_wave_scores()；算不出來或這一輪停下來時 NULL）。
+#   和自己再算一次 kits_subj(X, item, persons = ) 相同（波次摘要也用它；theta 和不用 details 時相同）
 # 再加 plan：這一輪的題庫計畫（as.data.frame(x, what = "plan", newdata = data) 的列）
 study_round_details <- function(res, keys, plan) {
   scales <- map(res, \(r) list(item = r$item, drift = r$drift, X = r$X,
-                               flag_fixed = if (is.null(r$flag_fixed)) NA_real_ else r$flag_fixed))
+                               flag_fixed = if (is.null(r$flag_fixed)) NA_real_ else r$flag_fixed,
+                               scores = r$scores))
   names(scales) <- study_scale_label(keys$domain, keys$bank_cohort)
   list(scales = scales, plan = plan)
 }
@@ -624,14 +630,23 @@ study_fit_fixed <- function(X, scale, domain, cohort, label, drift, ref, moved, 
 # x 是加完這一輪的研究。這個量尺的題目參數和題庫裡的（study_part_parms()，predict() 用的）是同一組數字時，
 # 分數用 study_own_scores() 算：分數只由作答、每一步的參數和受試者決定（和參數的列的順序無關），所以 theta 相同、
 # 摘要不變；而且這一輪的資料之後 predict() 的分數（同樣的作答、參數、受試者）直接從快取拿，不再算一次。
-# 不是同一組時（例如有題沒進題庫）照舊用 item
-study_wave_summary <- function(x, X, item, persons, domain, cohort, label) {
+# 不是同一組時（例如有題沒進題庫）照舊用 item。算不出分數時 NULL。
+# by_item = TRUE（details = TRUE）時一律用 item：這些分數交給呼叫的人（details 的 scores），要和他自己算的
+# kits_subj(X, item, persons = ) 完全相同（快取的分數 theta 相同，但記的參數表列的順序和 item 不同）
+study_wave_scores <- function(x, X, item, persons, domain, cohort, by_item = FALSE) {
+  if (by_item) {
+    return(tryCatch(kits_subj(X, item, persons = persons), error = \(e) NULL))
+  }
   parms <- study_part_parms(x$bank, domain, cohort, X)
-  own <- tryCatch(if (study_same_parms(item, parms)) {
+  tryCatch(if (study_same_parms(item, parms)) {
     study_own_scores(list(X = X, parms = parms), persons)
   } else {
     kits_subj(X, item, persons = persons)
   }, error = \(e) NULL)
+}
+
+# 波次摘要：own 是 study_wave_scores() 的分數（NULL 時沒有摘要）
+study_wave_summary <- function(own, cohort, domain, label) {
   if (is.null(own)) {
     return(NULL)
   }

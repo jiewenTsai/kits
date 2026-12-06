@@ -33,8 +33,9 @@ leave out), \code{details} (\code{TRUE} to get the calibration of each scale, se
 With \code{details = TRUE} the new study carries \code{attr(, "details")}, a list: \code{scales}, one element
 per scale (domain and bank cohort, named \code{"domain cohort"}) with \code{item} (the \code{\link[=kits_item]{kits_item()}} of
 this round), \code{drift} (the \code{\link[=kits_drift]{kits_drift()}}; NULL when the scale had no bank or drift could not be
-judged), \code{X} (the response matrix that was calibrated, with current item versions) and
-\code{flag_fixed}; and \code{plan} (the banks the round used). The tables of the study are the same with
+judged), \code{X} (the response matrix that was calibrated, with current item versions),
+\code{flag_fixed} and \code{scores} (the \code{\link[=kits_subj]{kits_subj()}} scores of \code{X} with \code{item}, the ones the wave
+summary used; NULL when they could not be computed); and \code{plan} (the banks the round used). The tables of the study are the same with
 or without it. It is meant for showing the round (for example its plots) and can be large:
 take it, then drop it (\code{attr(st, "details") <- NULL}) before saving. The next \code{update()} drops
 it too. If the round stops, the error holds the details of the scales that did not stop in

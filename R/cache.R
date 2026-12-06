@@ -6,7 +6,9 @@
 # 當鑰匙，算一次存起來：kitsUI 一個分頁換到另一個分頁時不重算（kitsUI 0.9.9 的 round$memo 也是這樣）。
 #
 # update(x, data = ) 和 update(x, anchors = ) 也把算好的東西放進來（同樣的鑰匙）：這一輪的分數（波次摘要算的，
-# study_wave_summary()）、資料的 md5、剛建好的連結。所以這一輪之後的第一個查詢也不重算。
+# study_wave_scores()）、資料的 md5、剛建好的連結。所以這一輪之後的第一個查詢也不重算。
+# 例外：update(x, data = , details = TRUE) 的分數用 item 算（details 的 scores 要和 kits_subj(X, item, persons = )
+# 完全相同），不放進快取；之後第一次 predict() 才算（kitsUI 不用 predict() 算這一輪的分數）。
 #
 # 記憶體有上限：每一種最多存 STUDY_CACHE_MAX 筆，滿了丟掉最早的一筆。
 # 研究物件本身不放快取（物件不變、saveRDS() 的檔案不變大）。

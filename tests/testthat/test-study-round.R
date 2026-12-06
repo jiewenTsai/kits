@@ -73,6 +73,17 @@ test_that("details = TRUE gives the fit, drift and matrix of each scale; the stu
   moved <- m$drift$items$item_id[m$drift$items$drift %in% TRUE]
   expect_setequal(moved, dt$log$item_id[dt$log$id == "drift" & dt$log$domain == "motor"])
   expect_identical(nrow(det$plan), nrow(as.data.frame(st1, what = "plan", newdata = d2)))
+  # 波次摘要用的分數：和自己算的 kits_subj(X, item, persons = ) 完全相同（連 info 的呼叫寫法）
+  X <- m$X
+  item <- m$item
+  persons <- dplyr::distinct(as.data.frame(d2)[intersect(c("visit_id", "subj_id", "wave_m", "age_m", "sex", "cohort"),
+                                                         names(d2))])
+  expect_s3_class(m$scores, "kits_subj")
+  expect_identical(m$scores, kits_subj(X, item, persons = persons))
+  # 摘要的中位數就是這些分數的中位數
+  ws <- dt$wave_summary[dt$wave_summary$round == "2" & dt$wave_summary$domain == "motor", ]
+  sc <- as.data.frame(m$scores)
+  expect_equal(ws$p50, as.vector(tapply(sc$theta, sc$wave_m, stats::median)[as.character(ws$wave_m)]))
   # 第一輪（沒有題庫）：自由校準，沒有 drift
   f1 <- attr(update(kits(), data = d1, details = TRUE), "details")$scales[["lan M03"]]
   expect_null(f1$drift)

@@ -408,8 +408,9 @@ print.summary.kits <- function(x, ...) {
 #'   With `details = TRUE` the new study carries `attr(, "details")`, a list: `scales`, one element
 #'   per scale (domain and bank cohort, named `"domain cohort"`) with `item` (the [kits_item()] of
 #'   this round), `drift` (the [kits_drift()]; NULL when the scale had no bank or drift could not be
-#'   judged), `X` (the response matrix that was calibrated, with current item versions) and
-#'   `flag_fixed`; and `plan` (the banks the round used). The tables of the study are the same with
+#'   judged), `X` (the response matrix that was calibrated, with current item versions),
+#'   `flag_fixed` and `scores` (the [kits_subj()] scores of `X` with `item`, the ones the wave
+#'   summary used; NULL when they could not be computed); and `plan` (the banks the round used). The tables of the study are the same with
 #'   or without it. It is meant for showing the round (for example its plots) and can be large:
 #'   take it, then drop it (`attr(st, "details") <- NULL`) before saving. The next `update()` drops
 #'   it too. If the round stops, the error holds the details of the scales that did not stop in
