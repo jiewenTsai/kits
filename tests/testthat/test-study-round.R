@@ -35,6 +35,40 @@ test_that("a later round keeps the old bank, adds new steps and makes new versio
   expect_identical(nrow(st1$rounds), 1L)               # 原物件不變
 })
 
+test_that("details = TRUE gives the fit, drift and matrix of each scale; the study tables do not change", {
+  d1 <- round_data(c(3, 6, 12), c("lan", "motor"))
+  d2 <- round_data(c(18, 24), c("lan", "motor"))
+  st1 <- update(kits(), data = d1, label = "1")
+  expect_null(attr(st1, "details"))
+  st2 <- suppressMessages(update(st1, data = d2, label = "2"))
+  dt <- suppressMessages(update(st1, data = d2, label = "2", details = TRUE))
+  det <- attr(dt, "details")
+  with_details <- dt
+  attr(dt, "details") <- NULL
+  expect_identical(unclass(dt)[setdiff(names(dt), "info")], unclass(st2)[setdiff(names(st2), "info")])
+  expect_setequal(names(det$scales), c("lan M03", "motor M03"))
+  m <- det$scales[["motor M03"]]
+  expect_s3_class(m$item, "kits_item")
+  expect_s3_class(m$drift, "kits_drift")
+  expect_true("bodyaf15_r2" %in% colnames(m$X))           # 新版本的題號
+  expect_true(is.numeric(m$flag_fixed) && m$flag_fixed >= 1)
+  # 題庫加的新步驟就是 item 的參數
+  cf <- as.data.frame(coef(m$item))
+  add <- dt$bank[dt$bank$round == "2" & dt$bank$domain == "motor", ]
+  expect_identical(add$beta, cf$beta[match(paste(add$item_id, add$item_score), paste(cf$item_id, cf$item_score))])
+  # 偏移的題就是紀錄的 drift
+  moved <- m$drift$items$item_id[m$drift$items$drift %in% TRUE]
+  expect_setequal(moved, dt$log$item_id[dt$log$id == "drift" & dt$log$domain == "motor"])
+  expect_identical(nrow(det$plan), nrow(as.data.frame(st1, what = "plan", newdata = d2)))
+  # 第一輪（沒有題庫）：自由校準，沒有 drift
+  f1 <- attr(update(kits(), data = d1, details = TRUE), "details")$scales[["lan M03"]]
+  expect_null(f1$drift)
+  expect_true(is.na(f1$flag_fixed))
+  # 下一次 update() 不帶上一次的結果
+  expect_null(attr(update(with_details, steps = c(lanc02 = 2)), "details"))
+  expect_error(update(st1, data = d2, details = NA), "details", class = "kits_error_input")
+})
+
 test_that("round labels default to R<n> and must be new letters and digits", {
   st <- update(kits(), data = round_data(3), label = "A1")
   expect_identical(study_round_label(st, NULL), "R2")

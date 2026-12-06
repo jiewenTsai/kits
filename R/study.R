@@ -403,7 +403,17 @@ print.summary.kits <- function(x, ...) {
 #'   adds nothing and the error (class `kits_error_round`) holds `$stopped` and `$log`. Options in
 #'   `...`: `label` (the round name, default `R<n>`), `bank` (a data.frame of `domain`, `cohort`,
 #'   `bank_cohort` to choose the bank of a scale), `exclude` (a data.frame of `domain`, `cohort` to
-#'   leave out).
+#'   leave out), `details` (`TRUE` to get the calibration of each scale, see below).
+#'
+#'   With `details = TRUE` the new study carries `attr(, "details")`, a list: `scales`, one element
+#'   per scale (domain and bank cohort, named `"domain cohort"`) with `item` (the [kits_item()] of
+#'   this round), `drift` (the [kits_drift()]; NULL when the scale had no bank or drift could not be
+#'   judged), `X` (the response matrix that was calibrated, with current item versions) and
+#'   `flag_fixed`; and `plan` (the banks the round used). The tables of the study are the same with
+#'   or without it. It is meant for showing the round (for example its plots) and can be large:
+#'   take it, then drop it (`attr(st, "details") <- NULL`) before saving. The next `update()` drops
+#'   it too. If the round stops, the error holds the details of the scales that did not stop in
+#'   `$details`.
 #' * `anchors`: an anchor table (`item_id`, `tau`, one key, e.g.
 #'   `gsed_anchors[gsed_anchors$key == "gsed2406", ]`) to make the internal links and the link to D,
 #'   or `FALSE` for the internal links only. Links already made are kept (frozen).
@@ -454,6 +464,8 @@ update.kits <- function(object, data = NULL, anchors = NULL, steps = NULL, setti
     kits_stop(e)
   }
   validate_study(object)
+  # 上一次 update(data = , details = TRUE) 的結果只屬於那一次：新的研究不帶
+  attr(object, "details") <- NULL
   what <- names(given)[given]
   out <- switch(what,
     settings = {

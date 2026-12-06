@@ -11,7 +11,10 @@
 # bank：NULL（照規則）或 data.frame(domain, cohort, bank_cohort)：這個資料量尺所有波次改用哪個世代的題庫
 # exclude：NULL 或 data.frame(domain, cohort)：這一輪不做的資料量尺（作答拿掉，題庫、版本、連結都不動）
 # source：記在 sources 的名字（預設 "data"）；md5 是資料本身的指紋
-study_round <- function(x, data, label = NULL, bank = NULL, exclude = NULL, source = "data") {
+# details：TRUE 時，回傳的研究帶 attr(, "details")：這一輪每個量尺的校準結果（study_round_details()）。
+#   有量尺停下來時，錯誤條件的 $details 是沒停的量尺的結果。研究的表不受影響
+study_round <- function(x, data, label = NULL, bank = NULL, exclude = NULL, source = "data", details = FALSE) {
+  abort_if(!is.logical(details) || length(details) != 1 || is.na(details), "`details` must be TRUE or FALSE.")
   data <- study_check_data(data)
   label <- study_round_label(x, label)
   all_data <- data
@@ -34,6 +37,7 @@ study_round <- function(x, data, label = NULL, bank = NULL, exclude = NULL, sour
       "`exclude =`, or fix the data, and run the round again."), "kits_error_round", "error")
     e$stopped <- data.frame(domain = keys$domain[stopped], cohort = keys$bank_cohort[stopped])
     e$log <- log
+    if (details) e$details <- study_round_details(res[!stopped], keys[!stopped, , drop = FALSE], plan)
     kits_stop(e)
   }
   ok <- res
@@ -64,7 +68,20 @@ study_round <- function(x, data, label = NULL, bank = NULL, exclude = NULL, sour
     study_wave_summary(x, ok[[i]]$X, ok[[i]]$item, persons, keys$domain[i], keys$bank_cohort[i], label)
   }))
   x$wave_summary <- study_table(as.data.frame(bind_rows(x$wave_summary, summary)), "wave_summary")
+  if (details) attr(x, "details") <- study_round_details(ok, keys, plan)
   x
+}
+
+# 這一輪每個量尺的校準結果（update(x, data = , details = TRUE)）。研究本身不留：給畫面用（kitsUI 的圖），
+# 存檔前拿掉（attr(x, "details") <- NULL）。一個量尺（題庫的領域 × 世代）一個元素，名字是 "domain cohort"：
+#   item：這一輪的 kits_item（固定校準，或沒有題庫時的自由校準）；drift：kits_drift（沒有題庫或不能判斷時 NULL）；
+#   X：校準用的作答矩陣（題號是目前的版本，分數類別已處理）；flag_fixed：「可固定的題少於幾題」算 flag（沒有題庫時 NA）
+# 再加 plan：這一輪的題庫計畫（as.data.frame(x, what = "plan", newdata = data) 的列）
+study_round_details <- function(res, keys, plan) {
+  scales <- map(res, \(r) list(item = r$item, drift = r$drift, X = r$X,
+                               flag_fixed = if (is.null(r$flag_fixed)) NA_real_ else r$flag_fixed))
+  names(scales) <- study_scale_label(keys$domain, keys$bank_cohort)
+  list(scales = scales, plan = plan)
 }
 
 # 同一題、同一個資料世代有新版本時，只留最新的一列（dplyr::slice_tail(n = 1, by = ) 的寫法）
@@ -346,7 +363,10 @@ study_scale <- function(x, X, domain, cohort, label, row_cohorts, borrowed) {
   detail <- sprintf("fixed calibration: %d items fixed", n_fixed)
   if (length(borrowed) > 0) detail <- paste0(detail, " (", paste(borrowed, collapse = ", "), " data use another cohort's bank)")
   log <- bind_rows(log, lg(NA, "calibration_fixed", detail))
-  study_scale_done(fit$X, fit$item, bank, fit$versions, log, domain, cohort, label)
+  out <- study_scale_done(fit$X, fit$item, bank, fit$versions, log, domain, cohort, label)
+  out$drift <- drift
+  out$flag_fixed <- flag_fixed
+  out
 }
 
 # 偏移題的說明（英文；文字不承諾）：哪幾步被拿掉
