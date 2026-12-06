@@ -48,6 +48,8 @@ The third generation. Breaking changes follow the gen-3 object spec. Changes:
 * A manual bank choice that borrows another cohort's bank is logged as `borrowed_bank` (as kitsUI did); other manual choices stay `bank_choice`.
 * `options(kits.progress = function(i, n, scale))` is called before each scale of `update(x, data = )` starts, for a progress bar.
 
+* kitsPreview (the first generation) is no longer in Suggests, and the tests that compared with it are gone. They were skipped whenever kitsPreview was not installed.
+
 # kits 0.35.0
 
 The last version of the second generation. It only adds: every result and number of 0.34.1 stays the same,

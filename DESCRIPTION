@@ -64,7 +64,6 @@ Suggests:
     cNORM,
     dexter,
     ggplot2 (>= 3.5.0),
-    kitsPreview,
     knitr,
     patchwork,
     purrr (>= 1.0.0),
