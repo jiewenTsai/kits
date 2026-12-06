@@ -363,14 +363,20 @@ draw_link <- function(pts, lines) {
 #' line.
 #' Details: `jw.tutor::tutor("link")` and tutorial_algorithms/03_linking.html.
 #'
+#' A study from [kits()] keeps each link it made as points and settings. `kits_linking(study)`
+#' rebuilds those links from the points: the same coefficients, linking error and checks as when the
+#' link was made. Give `to` to rebuild only some of them; the other arguments are not used.
+#'
 #' @references
 #' Kolen, M. J., & Brennan, R. L. (2014). *Test equating, scaling, and linking* (3rd ed.). Springer.
 #' \doi{10.1007/978-1-4939-0317-7}
 #'
 #' @param from The calibration to be converted: a [kits_item()] result (for example the M36 cohort), a [kits_omni()],
 #'   its thresholds table (optionally with a `domain` column), or a named list of them, one per domain.
+#'   Or a study from [kits()], to get its stored links (see above).
 #' @param to The target: a calibration ([kits_item()], [kits_omni()] or a thresholds table), or a
 #'   data.frame of anchor items with `item_id`, `tau` and optionally `step` (the pass step).
+#'   With a study: `NULL` (every link) or the names of links (`as.data.frame(study, what = "links")$link`).
 #' @param step Which step of each item gives the points.
 #'   Between two calibrations: `NULL` (every common step) or one whole number.
 #'   To anchor items: the pass step, "pass" is a score of at least `step`; `NULL` means 1, the milestone step.
@@ -402,6 +408,9 @@ draw_link <- function(pts, lines) {
 #'   * `diagnostics`: the checks of the link (see [kits_check()]); `info`: see [kits_info].
 #'   * `n_items` and, between two calibrations, `items_total`.
 #'   * `domains` (with domains): `domain`, `n`, `intercept`, and the shared `slope`.
+#'
+#'   With a study: a list of `kits_link`, named by link (in the order of
+#'   `as.data.frame(study, what = "links")`); an empty list when the study has no links yet.
 #' @examples
 #' library(dplyr)
 #' # Each cohort answers part of the items; a3, a4, a5 are common
@@ -435,6 +444,18 @@ draw_link <- function(pts, lines) {
 #' @export
 kits_linking <- function(from, to, step = NULL, cut = 2, n_boot = 0, seed = 1, to_scale = NULL,
                          spread = c("sd", "mad", "se"), unit = c("step", "item")) {
+  # 容器：存著的連結從點重建（study_link_objects()，R/study_link.R）。其他參數不用
+  if (inherits(from, "kits")) {
+    abort_if(!missing(step) || !missing(cut) || !missing(n_boot) || !missing(seed) || !missing(to_scale) ||
+               !missing(spread) || !missing(unit),
+             "With a study, kits_linking() rebuilds the links it keeps, with their own settings: give only `to` ",
+             "(the names of links), not step, cut, n_boot, seed, to_scale, spread or unit.")
+    to <- if (missing(to)) NULL else to
+    abort_if(!is.null(to) && (!is.character(to) || anyNA(to)),
+             "With a study, `to` must be NULL (every link) or the names of links, e.g. \"lan M36\" or \"D\".")
+    validate_study(from)
+    return(study_link_objects(from, to))
+  }
   call <- call_text(sys.call())
   spread <- match_option(spread, c("sd", "mad", "se"), "spread")
   unit <- match_option(unit, c("step", "item"), "unit")

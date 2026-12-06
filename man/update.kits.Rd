@@ -11,7 +11,7 @@
 
 \item{data, anchors, steps, settings}{Give exactly one.}
 
-\item{...}{Options of \code{data} (see above).}
+\item{...}{Options of \code{data} and \code{anchors} (see above).}
 }
 \value{
 The new study. Giving none or more than one of \code{data}, \code{anchors}, \code{steps}, \code{settings}
@@ -41,7 +41,10 @@ it too. If the round stops, the error holds the details of the scales that did n
 \verb{$details}.
 \item \code{anchors}: an anchor table (\code{item_id}, \code{tau}, one key, e.g.
 \code{gsed_anchors[gsed_anchors$key == "gsed2406", ]}) to make the internal links and the link to D,
-or \code{FALSE} for the internal links only. Links already made are kept (frozen).
+or \code{FALSE} for the internal links only. Links already made are kept (frozen). Option in \code{...}:
+\code{link}, the names of the links to make (e.g. \code{"lan M36"}, an internal link named by its scale, or
+\code{"D"}); by default every link still to make. \code{\link[=kits_linking]{kits_linking()}} on the study gives the links as
+\code{kits_link} objects.
 \item \code{steps}: the pass steps of items: a data.frame with \code{item_id} and \code{step}, or whole numbers
 named by item, e.g. \code{c(lanc02 = 2)}. A score of at least \code{step} passes; items not listed keep
 their step (1 by default), and \code{step = 1} sets an item back. Give the original item id; a new

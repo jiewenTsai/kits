@@ -18,10 +18,12 @@ kits_linking(
 }
 \arguments{
 \item{from}{The calibration to be converted: a \code{\link[=kits_item]{kits_item()}} result (for example the M36 cohort), a \code{\link[=kits_omni]{kits_omni()}},
-its thresholds table (optionally with a \code{domain} column), or a named list of them, one per domain.}
+its thresholds table (optionally with a \code{domain} column), or a named list of them, one per domain.
+Or a study from \code{\link[=kits]{kits()}}, to get its stored links (see above).}
 
 \item{to}{The target: a calibration (\code{\link[=kits_item]{kits_item()}}, \code{\link[=kits_omni]{kits_omni()}} or a thresholds table), or a
-data.frame of anchor items with \code{item_id}, \code{tau} and optionally \code{step} (the pass step).}
+data.frame of anchor items with \code{item_id}, \code{tau} and optionally \code{step} (the pass step).
+With a study: \code{NULL} (every link) or the names of links (\code{as.data.frame(study, what = "links")$link}).}
 
 \item{step}{Which step of each item gives the points.
 Between two calibrations: \code{NULL} (every common step) or one whole number.
@@ -64,6 +66,9 @@ be computed. All three are NA when there are no resamples (\code{n_boot = 0}).
 \item \code{n_items} and, between two calibrations, \code{items_total}.
 \item \code{domains} (with domains): \code{domain}, \code{n}, \code{intercept}, and the shared \code{slope}.
 }
+
+With a study: a list of \code{kits_link}, named by link (in the order of
+\code{as.data.frame(study, what = "links")}); an empty list when the study has no links yet.
 }
 \description{
 Fits a straight mean/sigma line, new value = intercept + slope x old value, with one round of
@@ -72,6 +77,11 @@ Between two calibrations each common step is one point; to an external scale eac
 is one point (its pass step on this scale against its \code{tau}). Several domains can share one
 line.
 Details: \code{jw.tutor::tutor("link")} and tutorial_algorithms/03_linking.html.
+}
+\details{
+A study from \code{\link[=kits]{kits()}} keeps each link it made as points and settings. \code{kits_linking(study)}
+rebuilds those links from the points: the same coefficients, linking error and checks as when the
+link was made. Give \code{to} to rebuild only some of them; the other arguments are not used.
 }
 \examples{
 library(dplyr)

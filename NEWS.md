@@ -12,6 +12,7 @@ The third generation. Breaking changes follow the gen-3 object spec. Work so far
 * The anchors are package data `gsed_anchors` (every key, with a `key` column; was `kits_anchors(key)`). `kits_linking()` warns for gsed2510 anchors.
 * `kits()` is now `kits_omni()` (class `kits_omni`); the name `kits()` is kept for the study container.
 * New `kits()`: the study container (class `kits`). It holds the item bank, versions, links, rounds, log and settings, and grows with `update(x, data = | anchors = | settings = )`, one thing per call. Save it with `saveRDS()`. Rounds and links reproduce kitsUI's pipeline number for number.
+* `update(x, anchors = , link = )` makes only the named links (e.g. `"lan M36"` or `"D"`); `kits_linking(x)` on a study gives its links as `kits_link` objects, rebuilt from the stored points.
 * The package is described as a measurement workflow (new title and description).
 * `coef(item, rp = )` works on a kits_item converted with `kits_convert()`: the RP thresholds are computed on the calibration and converted with the same links, so `as.data.frame(item_d, what = "table", rp = 0.8)` gives the RP80 item table on D (as `kits_item_table()` did in 0.35).
 

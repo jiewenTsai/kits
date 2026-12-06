@@ -416,7 +416,10 @@ print.summary.kits <- function(x, ...) {
 #'   `$details`.
 #' * `anchors`: an anchor table (`item_id`, `tau`, one key, e.g.
 #'   `gsed_anchors[gsed_anchors$key == "gsed2406", ]`) to make the internal links and the link to D,
-#'   or `FALSE` for the internal links only. Links already made are kept (frozen).
+#'   or `FALSE` for the internal links only. Links already made are kept (frozen). Option in `...`:
+#'   `link`, the names of the links to make (e.g. `"lan M36"`, an internal link named by its scale, or
+#'   `"D"`); by default every link still to make. [kits_linking()] on the study gives the links as
+#'   `kits_link` objects.
 #' * `steps`: the pass steps of items: a data.frame with `item_id` and `step`, or whole numbers
 #'   named by item, e.g. `c(lanc02 = 2)`. A score of at least `step` passes; items not listed keep
 #'   their step (1 by default), and `step = 1` sets an item back. Give the original item id; a new
@@ -430,7 +433,7 @@ print.summary.kits <- function(x, ...) {
 #'
 #' @param object A study from [kits()].
 #' @param data,anchors,steps,settings Give exactly one.
-#' @param ... Options of `data` (see above).
+#' @param ... Options of `data` and `anchors` (see above).
 #' @return The new study. Giving none or more than one of `data`, `anchors`, `steps`, `settings`
 #'   is an error of class `kits_error_update`, with `$given`.
 #' @seealso [predict.kits()] for the person scores; `as.data.frame(x, what = )` ([kits()]) for the

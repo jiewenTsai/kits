@@ -140,6 +140,39 @@ test_that("links that cannot be made are logged and said, not fatal", {
   expect_message(update(st6, anchors = FALSE), "cog M03 is not in the bank yet")
 })
 
+test_that("link = makes only the named links; kits_linking(study) rebuilds them", {
+  local_study_link()
+  st <- study_of()
+  a <- link_fixture()$anchors
+  pts <- \(x, l) {
+    p <- x$link_points[x$link_points$link == l, ]
+    rownames(p) <- NULL
+    p
+  }
+  x <- update(st, anchors = FALSE, link = "lan M36")
+  expect_identical(x$link_info$link, "lan M36")
+  # 和一次全做的那條相同
+  all <- update(st, anchors = a)
+  expect_identical(pts(x, "lan M36"), pts(all, "lan M36"))
+  # 已做過的名字照樣接受，不重做；D 只在點名時做
+  x2 <- update(x, anchors = a, link = c("lan M36", "D"))
+  expect_identical(x2$link_info$link, c("lan M36", "D"))
+  expect_identical(pts(x2, "D"), pts(all, "D"))
+  expect_error(update(st, anchors = FALSE, link = "motor M36"), "Links still to make: cog M36, lan M36, D",
+               class = "kits_error_input")
+  expect_error(update(st, anchors = FALSE, link = "D"), "needs an anchor table", class = "kits_error_input")
+  expect_error(update(st, anchors = FALSE, link = 1), "names of links", class = "kits_error_input")
+
+  # kits_linking(study)：和 study_link_objects() 相同，照 link_info 的順序
+  links <- kits_linking(all)
+  expect_identical(names(links), c("cog M36", "lan M36", "D"))
+  expect_identical(links, study_link_objects(all))
+  expect_identical(kits_linking(all, "D"), study_link_objects(all, "D"))
+  expect_identical(kits_linking(st), stats::setNames(list(), character()))
+  expect_error(kits_linking(all, "nope"), "No link named nope", class = "kits_error_input")
+  expect_error(kits_linking(all, n_boot = 10), "give only `to`", class = "kits_error_input")
+})
+
 test_that("input is checked: a round is needed, anchors must be a table or FALSE", {
   local_study_link()
   expect_error(update(kits(), anchors = FALSE), "no round yet", class = "kits_error_input")

@@ -17,12 +17,15 @@ STUDY_LINK_LOG_IDS <- c("link_internal", "link_d", "link_skipped")
 # 錨題表有好幾個 key 時一開始就停下來（不同 key 的 D 在不同量尺上），不要等到連結時才變成 link_skipped。
 # 已凍結的連結不重做。做不了的連結（例如共同步驟不到 3 個、錨題太少）不讓整個 update 停下來：紀錄 link_skipped，
 # 並說一聲（kits_message_scale）。新連結的 round 是 rounds 的最後一輪
-study_link_impl <- function(x, anchors, ...) {
+study_link_impl <- function(x, anchors, link = NULL, ...) {
   no_extra_args(..., fun = "update")
   internal_only <- isFALSE(anchors)
   abort_if(!internal_only && !(is.data.frame(anchors) && all(c("item_id", "tau") %in% names(anchors))),
            "`anchors` must be an anchor table with item_id and tau (like filter(gsed_anchors, key == \"gsed2406\")), ",
            "or FALSE for the internal links only.")
+  only <- link
+  abort_if(!is.null(only) && (!is.character(only) || length(only) == 0 || anyNA(only)),
+           "`link` must be NULL (every link still to make) or the names of links, e.g. \"lan M36\" or \"D\".")
   keys <- if (!internal_only && "key" %in% names(anchors)) unique(as.character(anchors$key)) else character()
   abort_if(length(keys) > 1, "The anchors hold more than one key (", paste(keys, collapse = ", "), "), which put D ",
            "on different metrics: choose one key, e.g. filter(gsed_anchors, key == \"gsed2406\").")
@@ -38,6 +41,16 @@ study_link_impl <- function(x, anchors, ...) {
 
   # 內部連結：每個（非參照世代 × 領域）一條
   todo <- study_internal_todo(x)
+  # link：只做這幾條（kitsUI 一次做一條）。已做過的名字照樣接受（凍結，不重做）
+  if (!is.null(only)) {
+    known <- c(study_scale_label(todo$domain, todo$cohort), "D", x$link_info$link)
+    bad <- setdiff(only, known)
+    abort_if(length(bad) > 0, "No link to make named ", paste(bad, collapse = ", "), ". Links still to make: ",
+             paste(c(study_scale_label(todo$domain, todo$cohort),
+                     if (!any(x$link_info$kind == "anchors")) "D"), collapse = ", "), ".")
+    abort_if(internal_only && "D" %in% only, "link = \"D\" needs an anchor table, not anchors = FALSE.")
+    todo <- todo[study_scale_label(todo$domain, todo$cohort) %in% only, , drop = FALSE]
+  }
   for (i in seq_len(nrow(todo))) {
     d <- todo$domain[i]
     co <- todo$cohort[i]
@@ -60,7 +73,7 @@ study_link_impl <- function(x, anchors, ...) {
   }
 
   # D 連結：參照世代的所有領域共用一條
-  if (!internal_only && !any(x$link_info$kind == "anchors")) {
+  if (!internal_only && !any(x$link_info$kind == "anchors") && (is.null(only) || "D" %in% only)) {
     x_log <- study_link_d(x, anchors, s, round)
     x <- x_log$x
     log <- c(log, x_log$log)
