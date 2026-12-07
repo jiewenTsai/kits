@@ -229,7 +229,8 @@ test_that("algo_jme() solves in blocks with the same numbers as one block", {
   one <- algo_jme(betas, raw, items)
   testthat::local_mocked_bindings(JME_BLOCK = 4L)
   blocks <- algo_jme(betas, raw, items)
-  expect_identical(blocks, one)
+  # the last digits may differ between BLAS libraries (Windows, Ubuntu)
+  expect_equal(blocks, one, tolerance = 1e-12)
   expect_equal(nrow(blocks), length(raw))
 })
 
