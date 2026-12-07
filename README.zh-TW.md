@@ -109,7 +109,7 @@ plot(link)
 | 4 | 每個作答組合的換算表 | `as.data.frame(item, what = "raw_table")` | 校準 | 每個作答組合每原始分一列 | 不用資料 |
 | 5 | 常模 | `kits_norm_screen()` → `kits_norms()` → `predict(norm, s)` | 分數＋`wave_m`、`age_m` | 百分位表；同齡 z（`type = "pct"` 是百分等級） | 不給 `ages` 時，月齡從第一波的第 1 百分位到最後一波的第 99 百分位（`ages = list(probs = , by = )` 換規則）；波次少時用 `degrees = c(3, 2, 1, 1)` |
 | 5 | 照組的常模 | `kits_norms(s, by = "sex")` | 分數＋組的欄 | 一張表，組的欄在前 | 每組和只用這組的孩子配的常模相同；`plot(norm, scores = s)` 一組一格 |
-| 6 | 題目適配、題目–其餘分數、信度 | `summary(item, data = X)` | 校準、作答 | `$fit`（infit、outfit、flag）、`$restscore`、`$reliability` | `type =` 選其中幾種；題目適配預設是條件的（給定題本內的原始分），題數少時也不偏低；`fit_type = "wle"` 在題數少時會小於 1 |
+| 6 | 題目適配、題目–其餘分數、信度 | `summary(item, data = X)` | 校準、作答 | `$fit`（infit、outfit、flag）、`$restscore`、`$reliability`（每一波：估計能力值的信度 `bechger`；1.0.2 起另有原始總分的 `alpha`、`omega`，只用每一題都有作答的 `n_complete` 人） | `type =` 選其中幾種；題目適配預設是條件的（給定題本內的原始分），題數少時也不偏低；`fit_type = "wle"` 在題數少時會小於 1 |
 | 6 | 全部檢查 | `kits_check(...)` | 多個結果 | 警告和註記 | 疊過的表也可以給 |
 | 6 | 來源 | `summary(x)`；`x$info`（list 的結果）或 `attr(x, "info")`（表） | 任何結果 | 呼叫、版本、設定、md5 | |
 | 6 | 一列的摘要 | `summary(x)$overview` | 連結、校準、drift、單次整包 | 一列的 data.frame | 幾個結果用 `bind_rows()` 疊起來比較 |
