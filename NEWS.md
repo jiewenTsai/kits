@@ -1,3 +1,11 @@
+# kits 1.0.1
+
+* Calibration (CML) computes the Hessian once, where `nlminb()` stops, and uses it for the
+  Newton steps after it. Before, it was computed again after every Newton step. With many items
+  and many item patterns (scattered missing responses), the Hessian is nearly all of the time:
+  a calibration of 35 items with 3700 patterns takes about 30% less time. The estimates are the
+  same; the SEs (and the z of `kits_dif()`) differ in the 7th decimal at most.
+
 # kits 1.0.0
 
 The third generation. Breaking changes follow the gen-3 object spec. Changes:

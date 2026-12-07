@@ -1,6 +1,6 @@
 Package: kits
 Title: Measurement Workflow for the Kids in Taiwan Study
-Version: 1.0.0
+Version: 1.0.1
 Date: 2026-12-07
 Authors@R: person("Jie-Wen", "Tsai", email = "tsai.jiewen@gmail.com", role = c("aut", "cre"))
 Description: A measurement workflow for KIT (Kids in Taiwan: National

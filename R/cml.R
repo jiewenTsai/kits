@@ -213,7 +213,7 @@ times_item_poly <- function(g, beta_i, centre) {
   poly_times(g, e, ncol(g))
 }
 
-# 最佳化：交給 fit_ad()（RTMB 給梯度和 Hessian）；共變異用最後那一點的 Hessian。
+# 最佳化：交給 fit_ad()（RTMB 給梯度和 Hessian）；共變異用 fit_ad() 的 Hessian（nlminb 停下的那一點）。
 # 收斂的紀錄（給 kits_item() 的診斷）：nlminb 的代碼和訊息、最後的最大梯度、Hessian 是否正定
 # 起始值 b：stats$start 的 beta 照步驟對上，平移到總和 0（沒有固定參數時 beta = A b，最後一個步驟是其他的負和）。
 # 有固定參數、或有步驟對不上時，從 0 開始
@@ -248,7 +248,9 @@ cml_optimize <- function(nll, con, start = NULL) {
 # 1. nlminb 只用梯度（準牛頓法；參數多時每一步也很快）。
 # 2. 再用精確的 Hessian 走牛頓步 par - H^-1 g：nlminb 在很嚴的容許誤差下常提早停（false convergence），
 #    牛頓步才走到最大值。-log L 沒有變大（超過捨入誤差 1e-9 + 1e-12 |-log L|）才走，最多 max_newton 步，
-#    步子小於 1e-10 就停（最後的 Hessian 是走這一步前算的，差別小到可以忽略）。Hessian 最花時間，所以只算幾次。
+#    步子小於 1e-10 就停。Hessian 只算一次（nlminb 停下的那一點），每一步都用它：Hessian 最花時間
+#    （題目多、作答組合多時是幾乎全部的時間，約隨題數的 4 到 5 次方長），而 nlminb 停下的點離最大值
+#    很近，Hessian 在這幾步裡幾乎不變。
 # 走太遠溢位時，目標函數給很大的值、梯度的 NaN 給 0，讓 nlminb 退回來。
 # 回傳 par、value（-log L）、hessian（最後一點），和收斂的紀錄 convergence、message、max_gradient、hessian_pd
 fit_ad <- function(obj, max_newton = 5) {
@@ -275,7 +277,6 @@ fit_ad <- function(obj, max_newton = 5) {
     par <- par_new
     value <- v_new
     if (max(abs(delta)) < 1e-10) break
-    H <- obj$he(par)
   }
   list(par = par, value = value, hessian = H, convergence = opt$convergence, message = opt$message,
        max_gradient = max(abs(obj$gr(par))), hessian_pd = is_pd(H))
