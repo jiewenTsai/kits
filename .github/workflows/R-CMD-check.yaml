@@ -44,5 +44,7 @@ jobs:
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
-          build_args: 'c("--no-manual")'
-          args: 'c("--no-manual")'
+          # Windows: Quarto renders the vignettes in a new R that does not see the just-built kits;
+          # the vignettes are built on Ubuntu and macOS (r-universe builds them on Linux)
+          build_args: ${{ matrix.os == 'windows-latest' && 'c("--no-manual", "--no-build-vignettes")' || 'c("--no-manual")' }}
+          args: ${{ matrix.os == 'windows-latest' && 'c("--no-manual", "--ignore-vignettes")' || 'c("--no-manual")' }}
