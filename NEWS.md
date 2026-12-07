@@ -1,3 +1,11 @@
+# kits 1.0.2
+
+* `summary(item, data = , type = "reliability")` also gives the reliability of the raw total
+  score, on the persons who answered every item (`n_complete`): `alpha` (coefficient alpha) and
+  `omega` (omega total from a one-factor model fitted by maximum likelihood to the covariance
+  matrix, so it is the reliability of the unweighted sum, as JASP's omega; items treated as
+  continuous). The new columns come after the old ones.
+
 # kits 1.0.1
 
 * Calibration (CML) computes the Hessian once, where `nlminb()` stops, and uses it for the

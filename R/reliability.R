@@ -45,7 +45,15 @@
 #'   * `bechger`: the reliability of the WLE itself, rho_B (Bechger et al., 2003; see below);
 #'   * `var_wle`: the variance of the WLE; `error_var`: (1 - rho_B) `var_wle`, for SI;
 #'   * `zero`, `perfect`: the shares of zero and perfect scores (on the items answered);
-#'   * `converged`: whether the estimate of mu and sigma converged.
+#'   * `converged`: whether the estimate of mu and sigma converged;
+#'   * `alpha`, `omega`: the reliability of the raw total score (classical test theory), on the
+#'     persons who answered every item (`n_complete`): coefficient alpha (Cronbach, 1951) and omega
+#'     total (McDonald, 1999) from a one-factor model fitted by maximum likelihood to the covariance
+#'     matrix, omega = (sum lambda)^2 / ((sum lambda)^2 + sum psi) with the loadings lambda and the
+#'     unique variances psi in raw-score units (the reliability of the unweighted sum; JASP's
+#'     frequentist omega). Items are treated as continuous (linear); an omega for ordinal items
+#'     (Green & Yang, 2009) is not computed. `NA` with fewer than 2 items (alpha), 3 items (omega),
+#'     or when the factor model fails.
 #'
 #'   `attr(, "diagnostics")` notes more than 15% zero or perfect scores and no convergence.
 #' @references
@@ -56,6 +64,15 @@
 #' Bechger, T. M., Maris, G., Verstralen, H. H. F. M., & Béguin, A. A. (2003). Using classical
 #' test theory in combination with item response theory. *Applied Psychological Measurement,
 #' 27*(5), 319-334. \doi{10.1177/0146621603257518}
+#'
+#' Cronbach, L. J. (1951). Coefficient alpha and the internal structure of tests. *Psychometrika,
+#' 16*(3), 297-334. \doi{10.1007/BF02310555}
+#'
+#' McDonald, R. P. (1999). *Test theory: A unified treatment*. Lawrence Erlbaum Associates.
+#'
+#' Green, S. B., & Yang, Y. (2009). Reliability of summed item scores using structural equation
+#' modeling: An alternative to coefficient alpha. *Psychometrika, 74*(1), 155-167.
+#' \doi{10.1007/s11336-008-9099-3}
 #'
 #' Kim, S. (2012). A note on the reliability coefficients for item response model-based ability
 #' estimates. *Psychometrika, 77*(1), 153-162. \doi{10.1007/s11336-011-9238-0}
@@ -102,6 +119,7 @@ kits_marginal_rel <- function(data, item, ...) {
                     error_var = (1 - bechger) * var_wle,
                     zero = mean(persons$raw == 0), perfect = mean(persons$raw == persons$raw_max),
                     converged = dist[["convergence"]] == 0)
+  out <- cbind(out, total_score_rel(resp))
   out <- kits_table(out, "kits_marginal_rel")
   attr(out, "scale") <- beta_scale_of(item)
   attr(out, "diagnostics") <- marginal_rel_diagnostics(out)
@@ -112,6 +130,32 @@ kits_marginal_rel <- function(data, item, ...) {
   attr(out, "info") <- make_info(call, settings, data_fingerprint(resp),
                                  item_data = source_of(item))
   out
+}
+
+# 原始總分的信度（古典測驗理論），只用每一題都有作答的人次（complete cases）：
+# alpha，和單因素模式（stats::factanal() 的最大概似）的 omega total。factanal() 在相關矩陣上估計，
+# 負荷量與獨特變異乘回每一題的標準差（最大概似和量尺無關，等於在共變數矩陣上估計），所以 omega 是
+# 原始分數直接加總的信度（JASP 的 omega）。負荷量照估計的正負號加總：反向題會讓它變低，和總分一樣。
+total_score_rel <- function(resp) {
+  na <- data.frame(alpha = NA_real_, omega = NA_real_, n_complete = 0L)
+  X <- tapply(resp$item_score, list(resp$visit_id, resp$item_id), \(v) v[1])
+  cc <- X[stats::complete.cases(X), , drop = FALSE]
+  na$n_complete <- nrow(cc)
+  if (nrow(cc) < 3) return(na)
+  cc <- cc[, apply(cc, 2, stats::var) > 0, drop = FALSE]
+  k <- ncol(cc)
+  if (k >= 2) na$alpha <- k / (k - 1) * (1 - sum(apply(cc, 2, stats::var)) / stats::var(rowSums(cc)))
+  if (k >= 3 && nrow(cc) > k) {
+    na$omega <- tryCatch({
+      S <- stats::cov(cc)
+      f <- suppressWarnings(stats::factanal(covmat = S, factors = 1, n.obs = nrow(cc)))
+      sd <- sqrt(diag(S))
+      lam <- as.numeric(f$loadings) * sd
+      psi <- as.numeric(f$uniquenesses) * sd^2
+      sum(lam)^2 / (sum(lam)^2 + sum(psi))
+    }, error = \(e) NA_real_)
+  }
+  na
 }
 
 # 題目組合的邊際信度：sigma^2 I / (sigma^2 I + 1) 在 N(mu, sigma^2) 上的積分（I 是這些題的測驗訊息）。

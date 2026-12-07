@@ -115,6 +115,9 @@ averaged over N(mean, sd^2); Green et al., 1984, with sigma^2 in its place), \co
 reliability of the WLE itself, rho_B; Bechger et al., 2003), \code{var_wle}, \code{error_var} ((1 -
 rho_B) \code{var_wle}, the error variance for a single-indicator correction in SEM), \code{zero},
 \code{perfect} (shares) and \code{converged}. Several item patterns are weighted by their persons.
+Then the reliability of the raw total score, on the persons who answered every item
+(\code{n_complete}): \code{alpha} (coefficient alpha) and \code{omega} (omega total from a one-factor model
+by maximum likelihood on the covariance matrix; items treated as continuous).
 \item for a calibration with \code{forms}: \code{precision} (class \code{kits_precision}), one row per form and
 theta: \code{form}, \code{theta}, \code{expected} (E[theta-hat | theta] of the WLE, from the raw-score
 distribution of the Lord-Wingersky recursion; Thissen et al., 1995), \code{bias}, \code{sd}, \code{rmse};

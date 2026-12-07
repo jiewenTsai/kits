@@ -83,3 +83,24 @@ test_that("lw_of_sets() shares common leading items and equals lw_of_probs() set
   expect_equal(got, want, tolerance = 1e-14)
   expect_equal(unname(rowSums(got[[2]])), rep(1, length(theta)), tolerance = 1e-14)
 })
+
+test_that("the reliability summary also gives alpha and omega of the total score (complete cases)", {
+  set.seed(3)
+  betas <- list(a1 = c(-1, 0), a2 = c(0, 1), a3 = 0.5, a4 = c(-0.5, 0.3, 1), a5 = c(-0.5, 0.5), a6 = 1.2)
+  X <- kits_sim(rnorm(600, 0.3, 1), betas, seed = 1)
+  X[sample(length(X), 150)] <- NA
+  item <- kits_item(X)
+  r <- summary(item, data = X, type = "reliability")$reliability
+  cc <- X[stats::complete.cases(X), ]
+  expect_equal(r$n_complete, nrow(cc))
+  k <- ncol(cc)
+  expect_equal(r$alpha, k / (k - 1) * (1 - sum(apply(cc, 2, stats::var)) / stats::var(rowSums(cc))))
+  # omega: one-factor ML on the covariance matrix (the same as lavaan::cfa(); 0.707309)
+  expect_equal(r$omega, 0.707309, tolerance = 1e-5)
+  expect_equal(names(r)[seq_len(13)], c("n", "n_items", "n_patterns", "mean", "sd", "marginal", "bechger",
+                                         "var_wle", "error_var", "zero", "perfect", "converged", "alpha"))
+  # fewer than 3 items: no omega
+  r2 <- summary(kits_item(X[, 1:2]), data = X[, 1:2], type = "reliability")$reliability
+  expect_true(is.na(r2$omega))
+  expect_false(is.na(r2$alpha))
+})

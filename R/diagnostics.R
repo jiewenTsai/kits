@@ -361,6 +361,9 @@ print.kits_check <- function(x, ...) {
 #'     reliability of the WLE itself, rho_B; Bechger et al., 2003), `var_wle`, `error_var` ((1 -
 #'     rho_B) `var_wle`, the error variance for a single-indicator correction in SEM), `zero`,
 #'     `perfect` (shares) and `converged`. Several item patterns are weighted by their persons.
+#'     Then the reliability of the raw total score, on the persons who answered every item
+#'     (`n_complete`): `alpha` (coefficient alpha) and `omega` (omega total from a one-factor model
+#'     by maximum likelihood on the covariance matrix; items treated as continuous).
 #'   * for a calibration with `forms`: `precision` (class `kits_precision`), one row per form and
 #'     theta: `form`, `theta`, `expected` (E\[theta-hat | theta\] of the WLE, from the raw-score
 #'     distribution of the Lord-Wingersky recursion; Thissen et al., 1995), `bias`, `sd`, `rmse`;
