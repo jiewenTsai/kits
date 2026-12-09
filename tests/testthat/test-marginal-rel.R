@@ -97,6 +97,9 @@ test_that("the reliability summary also gives alpha and omega of the total score
   expect_equal(r$alpha, k / (k - 1) * (1 - sum(apply(cc, 2, stats::var)) / stats::var(rowSums(cc))))
   # omega: one-factor ML on the covariance matrix (the same as lavaan::cfa(); 0.707309)
   expect_equal(r$omega, 0.707309, tolerance = 1e-5)
+  expect_equal(r$var_sum, stats::var(rowSums(cc)))
+  expect_equal(r$error_var_omega, (1 - r$omega) * r$var_sum)
+  expect_equal(kits::kits_marginal_rel(X, item)$error_var_omega, r$error_var_omega)
   expect_equal(names(r)[seq_len(13)], c("n", "n_items", "n_patterns", "mean", "sd", "marginal", "bechger",
                                          "var_wle", "error_var", "zero", "perfect", "converged", "alpha"))
   # fewer than 3 items: no omega

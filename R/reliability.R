@@ -53,7 +53,9 @@
 #'     unique variances psi in raw-score units (the reliability of the unweighted sum; JASP's
 #'     frequentist omega). Items are treated as continuous (linear); an omega for ordinal items
 #'     (Green & Yang, 2009) is not computed. `NA` with fewer than 2 items (alpha), 3 items (omega),
-#'     or when the factor model fails.
+#'     or when the factor model fails;
+#'   * `var_sum`, `error_var_omega`: the variance of the raw total score on complete cases and
+#'     `(1 - omega) * var_sum`, for single-indicator (SI) correction using sum scores + omega.
 #'
 #'   `attr(, "diagnostics")` notes more than 15% zero or perfect scores and no convergence.
 #' @references
@@ -97,7 +99,7 @@
 #'   split(~wave_m) |>
 #'   map(\(r) kits_marginal_rel(r, item_lan)) |>
 #'   list_rbind(names_to = "wave_m")
-#' @noRd
+#' @export
 kits_marginal_rel <- function(data, item, ...) {
   no_extra_args(..., fun = "kits_marginal_rel")
   call <- call_text(sys.call())
@@ -137,11 +139,18 @@ kits_marginal_rel <- function(data, item, ...) {
 # 負荷量與獨特變異乘回每一題的標準差（最大概似和量尺無關，等於在共變數矩陣上估計），所以 omega 是
 # 原始分數直接加總的信度（JASP 的 omega）。負荷量照估計的正負號加總：反向題會讓它變低，和總分一樣。
 total_score_rel <- function(resp) {
-  na <- data.frame(alpha = NA_real_, omega = NA_real_, n_complete = 0L)
+  na <- data.frame(
+    alpha = NA_real_,
+    omega = NA_real_,
+    n_complete = 0L,
+    var_sum = NA_real_,
+    error_var_omega = NA_real_
+  )
   X <- tapply(resp$item_score, list(resp$visit_id, resp$item_id), \(v) v[1])
   cc <- X[stats::complete.cases(X), , drop = FALSE]
   na$n_complete <- nrow(cc)
   if (nrow(cc) < 3) return(na)
+  na$var_sum <- stats::var(rowSums(cc))
   cc <- cc[, apply(cc, 2, stats::var) > 0, drop = FALSE]
   k <- ncol(cc)
   if (k >= 2) na$alpha <- k / (k - 1) * (1 - sum(apply(cc, 2, stats::var)) / stats::var(rowSums(cc)))
@@ -154,6 +163,9 @@ total_score_rel <- function(resp) {
       psi <- as.numeric(f$uniquenesses) * sd^2
       sum(lam)^2 / (sum(lam)^2 + sum(psi))
     }, error = \(e) NA_real_)
+    if (is.finite(na$omega) && is.finite(na$var_sum)) {
+      na$error_var_omega <- (1 - na$omega) * na$var_sum
+    }
   }
   na
 }

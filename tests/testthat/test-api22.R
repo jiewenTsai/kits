@@ -133,7 +133,8 @@ test_that("0.22.0 停用的函數拿掉了；平常的用法沒有 kits_warning_
             "kits_thresholds", "kits_save_plot", "kits_provenance", "kits_info", "kits_item_table",
             "kits_subj_table", "kits_vertical", "kits_anchors", "AGE_TICKS", "NORM_PCT",
             # 1.0（spec §7.2、§7.3）：改走 summary(item, data = , forms = )、kits_norms(ages = )；kits_esf 只留內部
-            "kits_itemfit", "kits_item_restscore", "kits_marginal_rel", "kits_precision", "kits_norm_ages",
+            # 1.0.3：重新公開 kits_marginal_rel() 以提供直接信度與 SI 誤差變異數介面
+            "kits_itemfit", "kits_item_restscore", "kits_precision", "kits_norm_ages",
             "kits_esf")
   expect_false(any(gone %in% getNamespaceExports("kits")))
   # 0.23.0：加 kits_esf、kits_item_restscore、kits_lrtest、kits_pcm_prob；0.23.1：拿掉 kits_inter；
@@ -142,7 +143,9 @@ test_that("0.22.0 停用的函數拿掉了；平常的用法沒有 kits_warning_
   # 0.34.0：加 kits_provenance()（kits_info() 留到 1.0）
   # 1.0：拿掉 25 個（上面），kits() 改名 kits_omni()；algo_ 留在內部；再拿掉 6 個，剩 spec §7.1 的 15 個
   # 再加容器 kits()，共 16 個；再轉出 generics 的 tidy()、glance()（D9），共 18 個
-  expect_length(grep("^algo_", getNamespaceExports("kits"), invert = TRUE, value = TRUE), 18)
+  # 1.0.3：公開 kits_marginal_rel()，共 19 個
+  expect_length(grep("^algo_", getNamespaceExports("kits"), invert = TRUE, value = TRUE), 19)
+  expect_true("kits_marginal_rel" %in% getNamespaceExports("kits"))
   expect_true(all(c("tidy", "glance") %in% getNamespaceExports("kits")))
   expect_length(grep("^algo_", getNamespaceExports("kits"), value = TRUE), 0)
   no_old <- function(expr) {
