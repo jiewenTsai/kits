@@ -44,7 +44,14 @@ kits_dif(
 
 \method{nobs}{kits_dif}(object, ...)
 
-\method{autoplot}{kits_dif}(object, type = c("items", "steps"), items = NULL, cut = 0.3, ...)
+\method{autoplot}{kits_dif}(
+  object,
+  type = c("items", "steps"),
+  items = NULL,
+  cut = 0.64,
+  ref = 0.43,
+  ...
+)
 }
 \arguments{
 \item{data}{Responses: a matrix (one row per person-wave, one column per item, row names are
@@ -65,8 +72,8 @@ Not given: the column \code{by} of a \code{\link[=kits_resp]{kits_resp()}}.}
 \item{item}{Optional: the \code{\link[=kits_item]{kits_item()}} calibration of the same \code{data}, used as the joint model
 (a calibration of other data stops with an error). By default it is calibrated here.}
 
-\item{ref}{The reference group of the item DIF (two groups). By default \code{"boy"} when the groups
-are boy and girl, otherwise the first group.}
+\item{ref}{For \code{type = "items"}: optional secondary reference line (logits; default \code{0.43},
+drawn as dotted lines at \verb{+/- ref}; set \code{NULL} to omit).}
 
 \item{by}{With a \code{\link[=kits_resp]{kits_resp()}} and no \code{group}: the column with the groups, by default \code{"sex"}.}
 
@@ -86,16 +93,16 @@ In \code{print()}: passed to \code{print()} for a data.frame.}
 
 \item{x}{A \code{kits_dif} (or its summary).}
 
-\item{row.names, optional}{Not used.}
-
-\item{what}{\code{"items"} (default) or \code{"steps"}: the DIF table of the items or of the steps.}
-
 \item{digits}{Decimals to print (only the printout is rounded; the object keeps full precision).}
 
 \item{n}{Rows to print (see \code{\link[=print.kits_table]{print.kits_table()}}); for \code{summary()}, the number of step
 differences to show (largest |difference| first).}
 
 \item{object}{A \code{kits_dif}.}
+
+\item{row.names, optional}{Not used.}
+
+\item{what}{\code{"items"} (default) or \code{"steps"}: the DIF table of the items or of the steps.}
 
 \item{type}{What \code{autoplot()} draws (ggplot2): \code{"items"} (the default with two groups; each
 item's \code{dif} with its 95\% CI, beyond +/- \code{cut} in colour) or \code{"steps"} (the graphical model
@@ -105,8 +112,7 @@ the joint calibration; the points are \code{as.data.frame(x, what = "steps")}).}
 
 \item{items}{Which items to draw (item ids); by default all of them.}
 
-\item{cut}{For \code{type = "items"}: the size of DIF highlighted (logits; the \code{cut} of
-\code{\link[=kits_dif_combine]{kits_dif_combine()}}).}
+\item{cut}{For \code{type = "items"}: the size of DIF highlighted (logits; default \code{0.64}).}
 }
 \value{
 A \code{kits_dif}, a list (since 1.0; before, a table with attributes) with the fields

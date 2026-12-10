@@ -101,9 +101,11 @@ test_that("autoplot(kits_dif)：每題的 dif 和 95% 信賴區間；超過 cut 
   expect_identical(as.character(flagged$item_id), "a3")
   expect_equal(flagged$upper - flagged$dif, 1.96 * unname(se["a3"]))
   expect_equal(unname(legend_values(p)[grepl("Favors boy", names(legend_values(p)))]), "#0072B2")
-  expect_equal(layer_input(p, 1)$xintercept %||% layer_of(p, 1)$xintercept, c(-0.3, 0, 0.3))   # cut 的線
+  expect_equal(layer_input(p, 1)$xintercept %||% layer_of(p, 1)$xintercept, c(-0.64, -0.43, 0, 0.43, 0.64))   # ref 與 cut 的線
+  expect_equal(layer_input(autoplot(dif, ref = NULL), 1)$xintercept %||% layer_of(autoplot(dif, ref = NULL), 1)$xintercept, c(-0.64, 0, 0.64))
   expect_identical(legend_labels(autoplot(dif, items = c("a1", "a2"))), "Within the cut")
   expect_error(autoplot(dif, cut = -1), "cut", class = "kits_error_input")
+  expect_error(autoplot(dif, ref = -1), "ref", class = "kits_error_input")
 })
 
 test_that("autoplot(kits_itemfit)：infit 和 outfit 每題一點，可以接受的範圍畫成灰色的帶", {

@@ -84,7 +84,7 @@ test_that("ref = \"girl\"：符號相反，標籤仍然是對的組（三處相�
   # autoplot()：a5 在 "Favors boy" 那一組
   if (requireNamespace("ggplot2", quietly = TRUE)) {
     d <- layer_input(autoplot(d1_girl), 3)
-    expect_identical(as.character(d$legend[d$item_id == "a5"]), "Favors boy (> 0.3)")
+    expect_identical(as.character(d$legend[d$item_id == "a5"]), "Favors boy (> 0.64)")
   }
   # 兩個 kits_dif() 的 ref 不同：停下來
   expect_error(kits_dif_combine(d1_boy, d2_girl), "same `ref`", class = "kits_error_input")

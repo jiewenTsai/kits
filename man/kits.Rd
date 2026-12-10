@@ -2,8 +2,8 @@
 % Please edit documentation in R/study.R
 \name{kits}
 \alias{kits}
-\alias{as.data.frame.kits}
 \alias{summary.kits}
+\alias{as.data.frame.kits}
 \title{A measurement study: the container of kits}
 \usage{
 kits(
@@ -12,6 +12,8 @@ kits(
   settings = NULL,
   tables = NULL
 )
+
+\method{summary}{kits}(object, ...)
 
 \method{as.data.frame}{kits}(
   x,
@@ -22,8 +24,6 @@ kits(
   bank = NULL,
   ...
 )
-
-\method{summary}{kits}(object, ...)
 }
 \arguments{
 \item{reference}{The reference cohort, e.g. \code{"M03"}: the target of the internal links and the
@@ -36,6 +36,10 @@ start of the link to D. It cannot change later.}
 
 \item{tables}{Tables to build the study from (for example a study kept by another program), named
 as the tables of the study; tables not given are empty. They are checked, with their types fixed.}
+
+\item{object}{A study from \code{\link[=kits]{kits()}}.}
+
+\item{...}{Not used.}
 
 \item{x}{A study from \code{\link[=kits]{kits()}}.}
 
@@ -74,10 +78,6 @@ Without \code{newdata}, every point comes from \code{wave_summary}.
 \code{\link[=predict.kits]{predict.kits()}}); the study does not keep scores.}
 
 \item{bank}{Optional manual choice of banks for \code{newdata}, as in \code{update(x, data = , bank = )}.}
-
-\item{...}{Not used.}
-
-\item{object}{A study from \code{\link[=kits]{kits()}}.}
 }
 \value{
 A \code{kits} object: a list with \code{design}, \code{settings}, the tables (\code{rounds}, \code{sources}, \code{bank},

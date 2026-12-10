@@ -333,8 +333,9 @@ group_colours <- function(n) {
 #'   against the first, orange beyond Wald |z| 1.96; with more groups one panel per group against
 #'   the joint calibration; the points are `as.data.frame(x, what = "steps")`).
 #' @param items Which items to draw (item ids); by default all of them.
-#' @param cut For `type = "items"`: the size of DIF highlighted (logits; the `cut` of
-#'   [kits_dif_combine()]).
+#' @param cut For `type = "items"`: the size of DIF highlighted (logits; default `0.64`).
+#' @param ref For `type = "items"`: optional secondary reference line (logits; default `0.43`,
+#'   drawn as dotted lines at `+/- ref`; set `NULL` to omit).
 #' @examples
 #'
 #' # Each item with its 95% CI; beyond +/- cut in colour; then each step in both groups
@@ -342,7 +343,7 @@ group_colours <- function(n) {
 #' autoplot(dif)
 #' autoplot(dif, type = "steps")
 #' @exportS3Method ggplot2::autoplot
-autoplot.kits_dif <- function(object, type = c("items", "steps"), items = NULL, cut = 0.3, ...) {
+autoplot.kits_dif <- function(object, type = c("items", "steps"), items = NULL, cut = 0.64, ref = 0.43, ...) {
   need_ggplot()
   x <- object
   if (identical(type, c("items", "steps")) && is.null(x$groups)) type <- "steps"
@@ -352,8 +353,15 @@ autoplot.kits_dif <- function(object, type = c("items", "steps"), items = NULL, 
   }
   abort_if(is.null(x$groups), "type = \"items\" needs the item DIF of two groups; use type = \"steps\".")
   need_dif_cut(cut)
+  if (!is.null(ref)) need_dif_cut(ref, "ref")
+  show_ref <- !is.null(ref) && !isTRUE(all.equal(ref, cut))
+  title <- if (show_ref) {
+    gg_text(sprintf(LAB$title_dif_ref, x$groups$ref, x$groups$focal, ref, cut))
+  } else {
+    gg_text(sprintf(LAB$title_dif, x$groups$ref, x$groups$focal, cut))
+  }
   d <- dif_items_plot_data(x, pick_items(x$items$item_id, items), cut)
-  draw_dif_items(d, cut, gg_text(sprintf(LAB$title_dif, x$groups$ref, x$groups$focal, cut)))
+  draw_dif_items(d, cut, title, ref = if (show_ref) ref else NULL)
 }
 
 # 每題 DIF 的圖的資料（內部用）：as.data.frame(dif) 的這些題，照 dif 排，加上 side（up、down、none：
@@ -377,13 +385,20 @@ dif_items_plot_data <- function(x, shown, cut) {
   drop_table_class(d)
 }
 
-draw_dif_items <- function(d, cut, title) {
+draw_dif_items <- function(d, cut, title, ref = NULL) {
   force(d)
   cols <- stats::setNames(c(up = PAL$orange, down = PAL$blue, none = PAL$gray)[
     vapply(levels(d$legend), \(l) d$side[match(l, as.character(d$legend))], "")], levels(d$legend))
+  if (!is.null(ref)) {
+    v_x <- c(-cut, -ref, 0, ref, cut)
+    v_lt <- c("dashed", "dotted", "solid", "dotted", "dashed")
+  } else {
+    v_x <- c(-cut, 0, cut)
+    v_lt <- c("dashed", "solid", "dashed")
+  }
   ggplot2::ggplot(d, ggplot2::aes(.data$dif, .data$item_id, colour = .data$legend)) +
-    ggplot2::geom_vline(xintercept = c(-cut, 0, cut), colour = PAL$gray, linewidth = LW$thin,
-                        linetype = c("dashed", "solid", "dashed")) +
+    ggplot2::geom_vline(xintercept = v_x, colour = PAL$gray, linewidth = LW$thin,
+                        linetype = v_lt) +
     ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$lower, xmax = .data$upper), width = 0, orientation = "y",
                            na.rm = TRUE) +
     ggplot2::geom_point(size = 2.5) +

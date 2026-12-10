@@ -58,6 +58,7 @@ LAB <- list(
   model = "Model",
   all_children = "All",
   title_dif = "DIF per item: %s minus %s, with 95%% CI (dashed: +/- %g)",
+  title_dif_ref = "DIF per item: %s minus %s, with 95%% CI (dotted: +/- %g, dashed: +/- %g)",
   dif_axis = "DIF (logits)",
   title_itemfit = "%s: mean squares (shaded: %g to %g)",
   mean_square = "Mean square",
