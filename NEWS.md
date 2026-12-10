@@ -1,3 +1,11 @@
+# kits 1.0.5
+
+* Performance and memory improvements with numerically equivalent results:
+  * `kits_dif()` (2 groups) reuses the per-group CML fits from the Andersen LR test when the item set and score ranges match, and shares the centered step covariance matrix across overall test, SE, vcov and Gini anchor calculations.
+  * `kits_item_restscore()` computes Goodman–Kruskal gamma and its asymptotic SE in $O(rc)$ time via 2D prefix sums and the analytical gradient (removing the $O(L^2)$ concordance matrix and RTMB tape), and skips SE computation for expected tables.
+  * CML calibration skips zero-count cells in the log-likelihood, vectorises `has_item` booklet indexing, and trims polynomial multiplication width to the active degree per item, reducing peak memory on multi-pattern missing data by ~20%.
+  * `wle_grid()` deduplicates identical item-response patterns before evaluating the grid.
+
 # kits 1.0.2
 
 * `summary(item, data = , type = "reliability")` also gives the reliability of the raw total

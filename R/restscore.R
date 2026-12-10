@@ -106,8 +106,8 @@ restscore_pattern <- function(resp, visits, items, beta_of) {
   cols <- map(seq_along(items), \(j) {
     obs <- item_rest_table(X[, j], total - X[, j], esf$m[j] + 1, esf$max_score - esf$m[j] + 1)
     exp <- expected_rest_table(esf$prob[[j]], n_total)
-    g_obs <- gk_gamma(obs)
-    data.frame(item_id = items[j], gamma_obs = g_obs$gamma, gamma_exp = gk_gamma(exp)$gamma,
+    g_obs <- gk_gamma(obs, se = TRUE)
+    data.frame(item_id = items[j], gamma_obs = g_obs$gamma, gamma_exp = gk_gamma(exp, se = FALSE)$gamma,
                se = g_obs$se)
   })
   list_rbind(cols)
@@ -134,31 +134,47 @@ expected_rest_table <- function(P, n_total) {
   outer(rest, seq_len(ncol(P)) - 1, \(k, x) n_total[k + x + 1] * P[cbind(k + x + 1, x + 1)])
 }
 
-# Goodman–Kruskal gamma 和它的漸近 SE（和 vcdExtra::GKgamma() 相同）。只寫 gamma，導數由 RTMB 給：
-#   n：格子的次數（一格一個）；C、D：一致、不一致的配對數，C = n' K_C n / 2、D = n' K_D n / 2
-#   （K_C[a, b] = 1：格子 a、b 的列和欄同方向不同；K_D：反方向）；gamma = (C - D) / (C + D)
-#   delta method（多項分布）：SE^2 = sum n J^2 - (sum n J)^2，J = d gamma / d n
-gk_gamma <- function(tab) {
-  n <- as.vector(tab)
-  K <- concordance_signs(nrow(tab), ncol(tab))
-  gamma_of <- function(n) {
-    C <- sum(n * drop((K > 0) %*% n)) / 2
-    D <- sum(n * drop((K < 0) %*% n)) / 2
-    (C - D) / (C + D)
+# Goodman–Kruskal gamma 和它的漸近 SE（和 vcdExtra::GKgamma() 相同）。
+# 用 2D 前綴和在 O(rc) 時間內直接算出每格的一致/不一致鄰居總和 c_ij、d_ij，不需建立 O(L^2) 矩陣或 RTMB tape：
+#   C = sum(n * c) / 2、D = sum(n * d) / 2、gamma = (C - D) / (C + D)
+#   解析導數：J_ij = d gamma / d n_ij = 2 * (D * c_ij - C * d_ij) / (C + D)^2
+#   delta method（多項分布）：SE^2 = sum n J^2 - (sum n J)^2
+gk_gamma <- function(tab, se = TRUE) {
+  nr <- nrow(tab)
+  nc <- ncol(tab)
+  if (nr < 2L || nc < 2L) {
+    return(list(gamma = NA_real_, se = NA_real_))
   }
-  C_plus_D <- sum(n * drop((K != 0) %*% n)) / 2
+  P <- tab
+  storage.mode(P) <- "double"
+  for (i in 2:nr) P[i, ] <- P[i - 1L, ] + P[i, ]
+  for (j in 2:nc) P[, j] <- P[, j - 1L] + P[, j]
+  PP <- matrix(0, nr + 1L, nc + 1L)
+  PP[-1L, -1L] <- P
+  tot <- PP[nr + 1L, nc + 1L]
+
+  ri <- seq_len(nr)
+  cj <- seq_len(nc)
+  # 左上 (a < i, b < j)、右下 (a > i, b > j)、左下 (a > i, b < j)、右上 (a < i, b > j)
+  TL <- PP[ri, cj, drop = FALSE]
+  BR <- tot - PP[ri + 1L, nc + 1L] - rep(PP[nr + 1L, cj + 1L], each = nr) + PP[ri + 1L, cj + 1L, drop = FALSE]
+  BL <- rep(PP[nr + 1L, cj], each = nr) - PP[ri + 1L, cj, drop = FALSE]
+  TR <- PP[ri, nc + 1L] - PP[ri, cj + 1L, drop = FALSE]
+
+  c_mat <- TL + BR
+  d_mat <- BL + TR
+  C <- sum(tab * c_mat) / 2
+  D <- sum(tab * d_mat) / 2
+  C_plus_D <- C + D
   if (!is.finite(C_plus_D) || C_plus_D <= 0) {
     return(list(gamma = NA_real_, se = NA_real_))
   }
-  J <- drop(RTMB::MakeTape(gamma_of, n)$jacobian(n))
-  list(gamma = gamma_of(n), se = sqrt(max(sum(n * J^2) - sum(n * J)^2, 0)))
-}
-
-# 兩兩格子的方向（照 as.vector() 的格子順序）：+1 一致（列和欄同方向不同），-1 不一致，0 同列或同欄
-concordance_signs <- function(n_row, n_col) {
-  i <- rep(seq_len(n_row), n_col)
-  j <- rep(seq_len(n_col), each = n_row)
-  sign(outer(i, i, "-") * outer(j, j, "-"))
+  gamma <- (C - D) / C_plus_D
+  if (!se) {
+    return(list(gamma = gamma, se = NA_real_))
+  }
+  J <- 2 * (D * c_mat - C * d_mat) / (C_plus_D * C_plus_D)
+  list(gamma = gamma, se = sqrt(max(sum(tab * J^2) - sum(tab * J)^2, 0)))
 }
 
 restscore_diagnostics <- function(out, used, skipped, min_n) {

@@ -148,12 +148,17 @@ cml_constraint <- function(inp, fixed) {
 # 和一個題本一個迴圈（教學程式 cml.R 的寫法）的數學完全相同；一起算時 RTMB 記錄的速度快很多（題本多的時候）。
 cml_nll <- function(inp, con) {
   design <- cml_book_design(inp)
+  nz <- which(design$n > 0)
+  cells_nz <- design$cells[nz, , drop = FALSE]
+  raw_nz <- design$raw[nz]
+  book_nz <- design$book[nz]
+  n_nz <- design$n[nz]
   function(par) {
     beta <- con$beta0 + drop(con$A %*% par$b)
     centre <- cml_centre(beta, design)                                 # c_b：每個題本的步驟的平均
     G <- cml_gamma_matrix(beta, centre, inp, design)                    # gamma_br(beta - c_b)
-    log_gamma <- log(G[design$cells]) - design$raw * centre[design$book]
-    sum(beta * inp$n_ge) + sum(design$n * log_gamma)                    # -log L
+    log_gamma <- log(G[cells_nz]) - raw_nz * centre[book_nz]
+    sum(beta * inp$n_ge) + sum(n_nz * log_gamma)                        # -log L
   }
 }
 
@@ -176,41 +181,57 @@ cml_centre <- function(beta, design) drop(design$has_step %*% beta) / design$n_s
 # 題本的設計（數值的部分要的索引）：每個題本有哪些題、哪些步驟、滿分，和 n_br 的每一格（題本、原始分）
 cml_book_design <- function(inp) {
   n_book <- length(inp$book_items)
-  has_item <- vapply(seq_along(inp$items), \(i) map_lgl(inp$book_items, \(its) i %in% its), logical(n_book))
-  has_item <- matrix(has_item, nrow = n_book)
-  has_step <- has_item[, rep(seq_along(inp$items), inp$m), drop = FALSE] * 1
-  max_raw <- map_int(inp$book_items, \(its) sum(inp$m[its]))
-  book <- rep(seq_len(n_book), max_raw + 1)
-  raw <- sequence(max_raw + 1) - 1
-  list(has_item = has_item, has_step = has_step, n_steps = rowSums(has_step), width = max(max_raw) + 1,
+  n_item <- length(inp$items)
+  has_item <- matrix(FALSE, nrow = n_book, ncol = n_item)
+  if (n_book > 0L) {
+    idx <- cbind(rep(seq_len(n_book), lengths(inp$book_items)), unlist(inp$book_items, use.names = FALSE))
+    if (nrow(idx) > 0L) has_item[idx] <- TRUE
+  }
+  has_step <- has_item[, rep(seq_len(n_item), inp$m), drop = FALSE] * 1
+  max_raw <- as.integer(has_item %*% inp$m)
+  book <- rep(seq_len(n_book), max_raw + 1L)
+  raw <- sequence(max_raw + 1L) - 1L
+  list(has_item = has_item, has_step = has_step, n_steps = rowSums(has_step), width = max(max_raw) + 1L,
        steps_of = split(seq_along(inp$step_item), factor(inp$step_item, levels = inp$items)),
-       cells = cbind(book, raw + 1), book = book, raw = raw, n = unlist(inp$n_raw, use.names = FALSE))
+       cells = cbind(book, raw + 1L), book = book, raw = raw, n = unlist(inp$n_raw, use.names = FALSE))
 }
 
 # gamma 的多項式，所有題本一起：G 一列一個題本，第 r + 1 欄是 z^r 的係數。
 # 一開始每個題本是 1；第 i 題把答它的題本乘上 (1, exp(-(beta_i1 - c)), exp(-(beta_i1 - c) - (beta_i2 - c)), ...)：
-# 乘上 z^k 的項就是整列往右移 k 欄。beta 可以是數值（cml_log_gamma()）或 RTMB 的 advector（cml_nll()）。
+# 只對目前有效的最高次方寬度 cur_w 做位移累加，避免在 RTMB tape 上建大量 0 欄與無效乘法。
 cml_gamma_matrix <- function(beta, centre, inp, design) {
   "[<-" <- RTMB::ADoverload("[<-")   # 套件裡要明說：把 advector 放進數值矩陣
-  G <- matrix(0, nrow(design$has_item), design$width)
+  n_book <- nrow(design$has_item)
+  G <- matrix(0, n_book, design$width)
   G[, 1] <- 1
+  deg <- integer(n_book)
   for (i in seq_along(inp$items)) {
     rows <- which(design$has_item[, i])
-    G[rows, ] <- times_item_poly(G[rows, , drop = FALSE], beta[design$steps_of[[i]]], centre[rows])
+    if (length(rows) == 0L) next
+    cur_w <- max(deg[rows]) + 1L
+    m_i <- inp$m[i]
+    new_w <- min(cur_w + m_i, design$width)
+    G[rows, seq_len(new_w)] <- times_item_poly(
+      G[rows, seq_len(cur_w), drop = FALSE],
+      beta[design$steps_of[[i]]],
+      centre[rows],
+      new_w
+    )
+    deg[rows] <- deg[rows] + m_i
   }
   G
 }
 
 # 一題的多項式乘上去（這些題本）：g(z) (1 + e_1 z + e_2 z^2 + ...)，e_k = exp(-sum_{h <= k} (beta_h - c))；
-# 相乘用 poly_times()（pcm_core.R），寬度不變
-times_item_poly <- function(g, beta_i, centre) {
+# 相乘用 poly_times()（pcm_core.R），只展開到目前有效寬度 width，避免對 advector 多次 [<- 覆寫
+times_item_poly <- function(g, beta_i, centre, width = ncol(g)) {
   e <- list(1)
   cum <- 0
   for (k in seq_along(beta_i)) {
     cum <- cum + (beta_i[k] - centre)
-    e[[k + 1]] <- exp(-cum)
+    e[[k + 1L]] <- exp(-cum)
   }
-  poly_times(g, e, ncol(g))
+  poly_times(g, e, width)
 }
 
 # 最佳化：交給 fit_ad()（RTMB 給梯度和 Hessian）；共變異用 fit_ad() 的 Hessian（nlminb 停下的那一點）。

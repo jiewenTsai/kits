@@ -444,14 +444,22 @@ wle_derivs <- function(theta, setup) {
 }
 
 # 每個組合在格點上 f 最高的點（theta）和它的 f（只算模型的值）。格點是所有組合共用的：從最小的步驟參數 - 2
-# 到最大的 + 2，每 0.05 一點；每題在格點上的 log S_i、Var_i 算一次，再用「組合 × 題」的 0/1 矩陣加起來
+# 到最大的 + 2，每 0.05 一點；先對唯一的題目組合去重，算一次 -sum log S_i + 1/2 log(sum Var_i)，再展開回每列
 wle_grid <- function(setup, raw, range = range(unlist(setup$beta_of))) {
   n <- length(raw)
   theta <- seq(range[1] - 2, range[2] + 2, by = 0.05)
   m <- map(setup$beta_of, \(b) algo_pcm(theta, b))
-  A <- matrix(vapply(setup$rows_of, \(rows) seq_len(n) %in% rows, logical(n)), n)   # 組合 j 答第 i 題嗎
-  sum_items <- \(v) A %*% do.call(rbind, map(m, v))   # 組合 × 格點：答的題加起來
-  f <- outer(raw, theta) - sum_items("log_S") + 0.5 * log(sum_items("Var"))
+  n_item <- length(setup$rows_of)
+  A <- matrix(0, n, n_item)
+  for (j in seq_len(n_item)) A[setup$rows_of[[j]], j] <- 1
+  key <- do.call(paste, c(as.data.frame(A), sep = "\r"))
+  u_key <- unique(key)
+  pat_id <- match(key, u_key)
+  A_u <- A[match(u_key, key), , drop = FALSE]
+  log_S_u <- A_u %*% do.call(rbind, map(m, "log_S"))
+  var_u <- A_u %*% do.call(rbind, map(m, "Var"))
+  base_u <- -log_S_u + 0.5 * log(var_u)
+  f <- outer(raw, theta) + base_u[pat_id, , drop = FALSE]
   f[is.na(f)] <- -Inf
   best <- max.col(f, ties.method = "first")
   list(theta = theta[best], f = f[cbind(seq_len(n), best)])

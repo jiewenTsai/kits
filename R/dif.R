@@ -153,8 +153,8 @@ kits_dif <- function(data, group, item = NULL, ref = NULL, by = NULL, persons = 
                                                   start = full$coef))
   res <- lrt_result(fits, full, names(use$groups))
 
-  # 4 兩組時每題的 DIF
-  out <- dif_items(resp, levels, ref, anchor)
+  # 4 兩組時每題的 DIF（能重用第 3 步已估好的各組 CML 時不再重複校準）
+  out <- dif_items(resp, levels, ref, anchor, fits = fits)
   attr(out, "lrtest") <- c(res[c("LR", "df", "p")], list(split = sp$label, rule = unobserved,
                                                          groups = res$groups))
   for (a in c("steps", "full", "diff")) attr(out, a) <- res[[a]]
@@ -485,7 +485,8 @@ lrt_group_fit <- function(found, n, start = NULL) {
     list_rbind()
   coef$item_score <- as.integer(coef$item_score + found$lo[coef$item_id])
   list(coef = coef, nll = sum(map_dbl(fits, \(f) f$est$nll)), n_par = nrow(coef) - length(fits),
-       n = n, n_info = found$n_info)
+       n = n, n_info = found$n_info,
+       fit = if (length(fits) == 1L) fits[[1]] else NULL, lo = found$lo)
 }
 
 # 結果：檢定、組、每組的步驟參數（共同的原點）、全部一起的校準、組間的差和 Wald z
@@ -540,7 +541,7 @@ lrt_diff <- function(steps, levels) {
 # 每組各自用它所有的作答校準（和 dexter 的 DIF() 相同）；這組不能校準的題（沒有 0 分、只有一種分數、
 # 分數有缺）這組不用。兩組都有、分數也相同的題才比較。多於兩組（或可以比的題少於 2 題、一組不能
 # 校準）時沒有列
-dif_items <- function(resp, levels, ref, anchor = "mean") {
+dif_items <- function(resp, levels, ref, anchor = "mean", fits = NULL) {
   out <- kits_table(data.frame(item_id = character(), dif = numeric()))   # 計算時的表；kits_dif() 最後改成 list
   if (length(levels) != 2) {
     return(out)
@@ -558,9 +559,16 @@ dif_items <- function(resp, levels, ref, anchor = "mean") {
     return(out)
   }
   # 一組不能校準（例如題分成沒有共同題的兩片）：沒有每題的 DIF（lapply：錯誤保留 kits 的類別）
-  steps <- tryCatch(lapply(by_group, group_steps, compared$common), kits_error = function(e) {
-    kits_inform("No item DIF: ", conditionMessage(e), class = "kits_message_fit")
-  })
+  steps <- tryCatch(
+    stats::setNames(
+      lapply(groups, \(k) group_steps(by_group[[k]], compared$common,
+                                      cached = if (!is.null(fits)) fits[[k]] else NULL)),
+      groups
+    ),
+    kits_error = function(e) {
+      kits_inform("No item DIF: ", conditionMessage(e), class = "kits_message_fit")
+    }
+  )
   if (is.null(steps)) {
     return(out)
   }
@@ -569,11 +577,13 @@ dif_items <- function(resp, levels, ref, anchor = "mean") {
     summarise(dif = mean(dif), .by = item_id) |>
     arrange(sort_rank(item_id)) |>
     kits_table()
-  attr(out, "overall") <- dif_overall(steps)
-  attr(out, "se") <- dif_se(steps, out$item_id)
-  attr(out, "vcov") <- dif_vcov(steps, out$item_id)
+  S <- dif_centered_vcov(steps)
+  V <- dif_vcov(steps, out$item_id, S = S)
+  attr(out, "overall") <- dif_overall(steps, S = S)
+  attr(out, "se") <- stats::setNames(sqrt(pmax(diag(V), 0)), out$item_id)
+  attr(out, "vcov") <- V
   attr(out, "anchor") <- list(method = "mean", items = character(0))
-  if (anchor == "gini") out <- dif_anchor_gini(out, steps)
+  if (anchor == "gini") out <- dif_anchor_gini(out, steps, S = S)
   attr(out, "groups") <- list(ref = ref, focal = focal, n = n)
   attr(out, "left_out") <- c(compared$only_one, compared$differ)
   out
@@ -611,22 +621,39 @@ dif_comparable <- function(items, groups) {
   list(common = common, only_one = only_one, differ = differ$item_id)
 }
 
-# 一組的 CML：比較的題的步驟參數和它們的共變異
-group_steps <- function(g, common) {
-  fit <- cml_fit(g)
+# 一組的 CML：比較的題的步驟參數和它們的共變異；若 lrt_group_fit() 已對完全相同的題與分數範圍校準過則直接重用
+group_steps <- function(g, common, cached = NULL) {
+  fit <- if (can_reuse_group_fit(g, cached)) cached$fit else cml_fit(g)
   keep <- fit$coef$item_id %in% common
   list(item_id = fit$coef$item_id[keep], beta = fit$est$beta[keep], V = fit$est$vcov[keep, keep, drop = FALSE])
+}
+
+can_reuse_group_fit <- function(g, cached) {
+  if (is.null(cached) || is.null(cached$fit) || any(cached$lo != 0)) {
+    return(FALSE)
+  }
+  fc <- cached$fit$coef
+  g_max <- tapply(g$item_score, g$item_id, max)
+  f_max <- tapply(fc$item_score, fc$item_id, max)
+  length(g_max) == length(f_max) &&
+    all(names(g_max) %in% names(f_max)) &&
+    all(g_max == f_max[names(g_max)])
+}
+
+dif_centered_vcov <- function(steps) {
+  n <- length(steps[[1]]$beta)
+  C <- diag(n) - matrix(1 / n, n, n)
+  C %*% (steps[[1]]$V + steps[[2]]$V) %*% t(C)
 }
 
 # 整體檢定：比較的步驟先各自置中（減去這組比較的步驟的平均，C = I - 11'/S），再算拿掉第一個步驟的 Mahalanobis 距離。
 # 每組各自校準，原點（所有步驟的和是 0）定在這組答的所有題上；有題沒有比較（只有一組有、分數不同）時，
 # 兩組比較的步驟差了一個未知的常數。置中把這個常數拿掉，所以檢定只看相對的差（和 dif 相同）。
 # 沒有拿掉題時，兩組比較的步驟的和都是 0，C d = d、C S C' = S，和 dexter 的 DIF_overall 相同。
-dif_overall <- function(steps) {
+dif_overall <- function(steps, S = dif_centered_vcov(steps)) {
   n <- length(steps[[1]]$beta)
-  C <- diag(n) - matrix(1 / n, n, n)
-  d <- drop(C %*% (steps[[1]]$beta - steps[[2]]$beta))
-  S <- C %*% (steps[[1]]$V + steps[[2]]$V) %*% t(C)
+  d <- steps[[1]]$beta - steps[[2]]$beta
+  d <- d - mean(d)
   stat <- stats::mahalanobis(d[-1], rep(0, n - 1), S[-1, -1, drop = FALSE])
   list(stat = stat, df = n - 1L, p = stats::pchisq(stat, n - 1L, lower.tail = FALSE))
 }
@@ -639,7 +666,7 @@ dif_overall <- function(steps) {
 # 選讓 |d_i - d_j| 最不平均（Gini 係數最大：DIF 集中在少數幾題）的 j，假設它沒有 DIF。
 # 錨題的 dif 是 0，SE 是 NA（它不檢定）。其他題的 SE：差 d_i - d_j = (w_i - w_j)' delta 的共變異
 # A (W S W') A'，A = I - 1 e_j'（和置中無關：w_i - w_j 的和是 0）。題少於 3 題時不選，用 "mean"（有訊息）。
-dif_anchor_gini <- function(out, steps) {
+dif_anchor_gini <- function(out, steps, S = dif_centered_vcov(steps)) {
   k <- nrow(out)
   if (k < 3) {
     kits_inform("Fewer than 3 items to compare: the item DIF uses the mean of all items as its origin ",
@@ -648,8 +675,6 @@ dif_anchor_gini <- function(out, steps) {
   }
   j <- which.max(vapply(out$dif, \(d0) gini_index(abs(out$dif - d0)), numeric(1)))
   n <- length(steps[[1]]$beta)
-  C <- diag(n) - matrix(1 / n, n, n)
-  S <- C %*% (steps[[1]]$V + steps[[2]]$V) %*% t(C)
   ids <- steps[[1]]$item_id
   W <- t(vapply(out$item_id, \(it) (ids == it) / sum(ids == it), numeric(n)))
   A <- diag(k)
@@ -673,23 +698,14 @@ gini_index <- function(x) {
   sum((2 * seq_len(n) - n - 1) * x) / (n * sum(x))
 }
 
-dif_se <- function(steps, items) {
-  n <- length(steps[[1]]$beta)
-  C <- diag(n) - matrix(1 / n, n, n)
-  S <- C %*% (steps[[1]]$V + steps[[2]]$V) %*% t(C)
-  ids <- steps[[1]]$item_id
-  se <- map_dbl(items, \(it) {
-    w <- (ids == it) / sum(ids == it)
-    sqrt(drop(t(w) %*% S %*% w))
-  })
-  stats::setNames(se, items)
+dif_se <- function(steps, items, S = dif_centered_vcov(steps)) {
+  V <- dif_vcov(steps, items, S = S)
+  stats::setNames(sqrt(pmax(diag(V), 0)), items)
 }
 
 # items$dif 的共變異（vcov(dif)）：W C (V_1 + V_2) C' W'，W 的一列是一題的步驟的權重（和 dif_se() 同一個 S）
-dif_vcov <- function(steps, items) {
+dif_vcov <- function(steps, items, S = dif_centered_vcov(steps)) {
   n <- length(steps[[1]]$beta)
-  C <- diag(n) - matrix(1 / n, n, n)
-  S <- C %*% (steps[[1]]$V + steps[[2]]$V) %*% t(C)
   ids <- steps[[1]]$item_id
   W <- matrix(t(vapply(items, \(it) (ids == it) / sum(ids == it), numeric(n))), nrow = length(items))
   structure(W %*% S %*% t(W), dimnames = list(items, items))
